@@ -506,6 +506,9 @@ public sealed partial class SimulationWorld
             candidates[n++] = ((int)(v.Thirst * 12 / 10_000), ActionKind.Drink);
         if (v.Hunger >= cfg.EatStartNeed || current == ActionKind.Eat)
             candidates[n++] = ((int)(v.Hunger / 1_000), ActionKind.Eat);
+        // RD: a town member stranded away from home with no water or food in sight walks home, as urgently as the need.
+        if (HomeForNeedsScore(e, v.Thirst, v.Hunger, current, now) is var homeward and > 0)
+            candidates[n++] = (homeward, ActionKind.Work);
         // Predators hunt only when hungry; a reachable carcass (Eat) is preferred by one point.
         if ((SpeciesOf(e)?.Hunts.Length ?? 0) > 0 && (v.Hunger >= cfg.EatStartNeed || current == ActionKind.Hunt))
             candidates[n++] = ((int)(v.Hunger / 1_000) - 1, ActionKind.Hunt);
@@ -600,6 +603,12 @@ public sealed partial class SimulationWorld
                 huntTarget = tameTarget.Id.Value;
                 break;
             case ActionKind.Work:
+                if (e.Vitals.At(now, options.Vitals) is var hv && HomeForNeedsScore(e, hv.Thirst, hv.Hunger, e.Mind.Kind, now) > 0)
+                {
+                    if (OnCooldown(e.Mind, kind, now)) return false; // the route home was just unreachable
+                    e.WorkGoal = WorkGoal.ReturnHome;                // long route to the town centre; the job is kept
+                    break;
+                }
                 if (OnCooldown(e.Mind, kind, now) || PlanWork(e) is not (var goal and not WorkGoal.None)) return false;
                 e.WorkGoal = goal;
                 e.Job = JobFor(goal, e.Job);

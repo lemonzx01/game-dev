@@ -62,8 +62,14 @@ internal sealed class Opening(SimulationWorld simulation, MapView Map)
         }
     }
 
-    // First grass tile, scanning outward from the map's middle row in the given column, with grass around it.
-    private (int X, int Y)? FindTownSite(int column)
+    // First grass tile, scanning outward from the map's middle row in the given column, with grass around it. RD: towns
+    // are founded by water (within WaterReach tiles, inside the townsfolk's search range); only if the column has no such
+    // site anywhere is a dry site accepted (seed 9 put a town 12 tiles from water and its people died of thirst).
+    private const int WaterReach = 6;
+
+    private (int X, int Y)? FindTownSite(int column) => FindTownSite(column, needWater: true) ?? FindTownSite(column, needWater: false);
+
+    private (int X, int Y)? FindTownSite(int column, bool needWater)
     {
         for (int d = 0; d < Map.Height / 2; d++)
             foreach (int y in new[] { Map.Height / 2 - d, Map.Height / 2 + d })
@@ -75,9 +81,20 @@ internal sealed class Opening(SimulationWorld simulation, MapView Map)
                     for (int oy = -2; oy <= 2; oy++)
                         for (int ox = -2; ox <= 2; ox++)
                             if (Map.At(x + ox, y + oy) == Terrain.Grass) grass++;
-                    if (Map.At(x, y) == Terrain.Grass && grass >= 18) return (x, y);
+                    if (Map.At(x, y) == Terrain.Grass && grass >= 18 && (!needWater || WaterNear(x, y))) return (x, y);
                 }
         return null;
+    }
+
+    private bool WaterNear(int x, int y)
+    {
+        for (int oy = -WaterReach; oy <= WaterReach; oy++)
+            for (int ox = -WaterReach; ox <= WaterReach; ox++)
+            {
+                int wx = x + ox, wy = y + oy;
+                if (wx >= 0 && wy >= 0 && wx < Map.Width && wy < Map.Height && Map.At(wx, wy) == Terrain.Water) return true;
+            }
+        return false;
     }
 
     private void SpawnStarterPopulation(int count)

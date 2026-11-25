@@ -184,6 +184,23 @@ public sealed partial class SimulationWorld
     // ---- Work ----------------------------------------------------------------------------------
 
     /// <summary>What the settlement needs from this member now (deterministic priority), or None.</summary>
+    /// <summary>
+    /// RD (Body on): urgency for a town member outside its town's grounds to walk home because its water or food search
+    /// found nothing within perception (the town has water at hand and food in store). Kept while already heading home and
+    /// still in need. 0 when not applicable. Diagnosed with WorldReport: demon farmers chased 27 tiles out by wolves kept
+    /// fleeing and resting with no water in sight and died of thirst one tile's walk from a town lake.
+    /// </summary>
+    private int HomeForNeedsScore(EntityState e, long thirst, long hunger, ActionKind current, long now)
+    {
+        if (!BodyCfg.Enabled || SettlementOf(e) is not { } home) return 0;
+        if (Math.Max(Math.Abs(e.X - home.X), Math.Abs(e.Y - home.Y)) <= TownCfg.Radius) return 0;
+        bool goingHome = current == ActionKind.Work && e.WorkGoal == WorkGoal.ReturnHome;
+        int score = 0;
+        if (thirst >= MindCfg.DrinkStartNeed && (e.Mind.NoWaterUntil > now || goingHome)) score = (int)(thirst * 12 / 10_000);
+        if (hunger >= MindCfg.EatStartNeed && (e.Mind.NoFoodUntil > now || goingHome)) score = Math.Max(score, (int)(hunger / 1_000));
+        return score;
+    }
+
     private WorkGoal PlanWork(EntityState e)
     {
         if (SettlementOf(e) is not { } s || StageOf(e, tick + 1) == LifeStage.Juvenile || e.Job == Job.Guard) return WorkGoal.None;
