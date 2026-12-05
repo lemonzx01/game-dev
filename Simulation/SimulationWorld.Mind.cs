@@ -615,6 +615,7 @@ public sealed partial class SimulationWorld
                 if (OnCooldown(e.Mind, kind, now) || PlanWork(e) is not (var goal and not WorkGoal.None)) return false;
                 e.WorkGoal = goal;
                 e.Job = JobFor(goal, e.Job);
+                if (goal == WorkGoal.Build) StartHouse(SettlementOf(e)!, e, now); // R3: pays the wood if no site is open
                 break;
             case ActionKind.Sleep:
                 if (!WantsToSleep(e, e.Vitals.At(now, options.Vitals), now)) return false;
@@ -622,12 +623,14 @@ public sealed partial class SimulationWorld
             case ActionKind.Wander:
                 if (AvoidsTowns(e) && InTownGrounds(e.X, e.Y) && LeaveTownPath(e, now) is { Length: > 0 } leave) { path = leave; break; } // RP
                 if (RoamsForNeeds(e, now) && RoamPath(e, now) is { Length: > 0 } roam) { path = roam; break; } // RP: search widely for prey, water, food
+                if (FollowParentPath(e, now) is { } follow) { path = follow; break; } // R3
                 wanderCell = WanderStep(e);
                 if (wanderCell < 0) return false;
                 break;
         }
 
         FinishReading(e, now); // switching away mid-session credits exactly the pages read so far
+        FinishBuilding(e, now);
         EndSleep(e, now);      // switching away from sleep closes the sleep-rate segments first (R1)
         e.Mind.Kind = kind;    // FIX-R3 #1: the incoming kind first, so the rest/heal rates derive from it (as after load)
         e.Action = kind == ActionKind.Sleep ? (int)ActionKind.Wander : (int)kind; // #17: Sleep is published once asleep
@@ -669,6 +672,7 @@ public sealed partial class SimulationWorld
     private void StartIdle(EntityState e, long now)
     {
         FinishReading(e, now);
+        FinishBuilding(e, now);
         EndSleep(e, now);
         e.Mind.Kind = ActionKind.Idle; // FIX-R3 #1: incoming state first
         e.Action = (int)ActionKind.Idle;
@@ -746,6 +750,7 @@ public sealed partial class SimulationWorld
                 }
                 if (e.Mind.Kind == ActionKind.Read) { StartReading(e, now); return; }
                 if (e.Mind.Kind == ActionKind.Sleep) { SleepOrReplan(e, now); return; } // FIX-R3 #3
+                if (e.Mind.Kind == ActionKind.Work && e.WorkGoal == WorkGoal.Build) { BuildStep(e, now); return; } // R3
                 if (e.Mind.Kind == ActionKind.Work) { DoWork(e, now); FinishAction(e, now); return; }
                 if (e.Mind.Kind == ActionKind.Eat && EatFromStorage(e, now)) { FinishAction(e, now); return; }
                 if (e.Mind.Kind == ActionKind.Drink) TryConsume(e.Id, ResourceKind.Water, now);

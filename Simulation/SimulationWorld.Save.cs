@@ -18,7 +18,7 @@ public sealed partial class SimulationWorld
 {
     private static readonly byte[] Magic = "FWSSAVE\0"u8.ToArray();
     public const uint SaveFormatVersion = 1;
-    public const uint StateSchema = 21;
+    public const uint StateSchema = 22;
     private static readonly JsonSerializerOptions OptionsJson = new() { WriteIndented = false };
 
     // ---- Save ----------------------------------------------------------------------------------
@@ -110,6 +110,7 @@ public sealed partial class SimulationWorld
 
         WriteSettlements(w);
         WriteDanger(w);
+        WriteHouses(w);
     }
 
     private static void WriteEvent(BinaryWriter w, in WorldEvent e)
@@ -150,6 +151,7 @@ public sealed partial class SimulationWorld
         WriteMindScan(w, m);
         w.Write(e.SettlementId); w.Write((int)e.Job); w.Write((int)e.WorkGoal); w.Write((byte)e.CarryKind); w.Write(e.CarryAmount);
         w.Write(e.TradePartner); w.Write(e.OnTrip);
+        w.Write(e.HouseId); w.Write(e.BuildSince);
         WriteSkills(w, e);
         WriteAdventure(w, e);
     }
@@ -338,6 +340,7 @@ public sealed partial class SimulationWorld
         }
         ReadSettlements(r, Count);
         ReadDangerFrom(r);
+        ReadHousesFrom(r);
         ValidateCropScheduler();
         ValidateSettlementEntities();
         snapshot = null;
@@ -418,7 +421,7 @@ public sealed partial class SimulationWorld
             ValidateEntityReading(e);
             if (e.LifeState == LifeStates.Dead)
             {
-                Require(e.DeathTick == tick && e.CarryAmount == 0 && e.CarryKind == 0 && !e.OnTrip && e.Mind.Kind == ActionKind.Idle,
+                Require(e.HouseId == 0 && e.BuildSince == 0 && e.DeathTick == tick && e.CarryAmount == 0 && e.CarryKind == 0 && !e.OnTrip && e.Mind.Kind == ActionKind.Idle,
                     "Dead entity retains active state.");
                 continue;
             }
@@ -431,6 +434,9 @@ public sealed partial class SimulationWorld
                 Require(e.CarryKind is ResourceKind.Food or ResourceKind.Wood, "Carried cargo kind invalid.");
                 Require(e.SettlementId > 0 && e.Job != Job.Guard, "Only non-guard settlement members can carry cargo.");
             }
+            RestoreResident(e);
+            Require(e.BuildSince == 0 || (e.BuildSince > 0 && e.BuildSince <= tick && e.Mind.Kind == ActionKind.Work && e.WorkGoal == WorkGoal.Build),
+                "Building shift without a Build action.");
             if (e.TamedTo > 0) Require(e.SettlementId == 0, "Settlement member cannot be tamed.");
             if (e.SettlementId == 0)
             {
@@ -465,6 +471,7 @@ public sealed partial class SimulationWorld
                     case WorkGoal.Harvest:
                     case WorkGoal.GatherFood:
                     case WorkGoal.GatherWood:
+                    case WorkGoal.Build:
                         Require(!e.OnTrip && e.TradePartner == 0 && e.CarryAmount == 0, "Collection or TradeLoad invalid while carrying or on trip.");
                         break;
                 }
@@ -525,6 +532,7 @@ public sealed partial class SimulationWorld
         Require(Enum.IsDefined(e.Job) && Enum.IsDefined(e.WorkGoal), "Job or WorkGoal invalid.");
         e.CarryKind = (ResourceKind)r.ReadByte(); e.CarryAmount = r.ReadInt32();
         e.TradePartner = r.ReadInt32(); e.OnTrip = r.ReadBoolean();
+        e.HouseId = r.ReadInt32(); e.BuildSince = r.ReadInt64();
         ReadSkillsFrom(r, e);
         ReadAdventureFrom(r, e);
         ApplyBodyRates(e); // R1: rates follow from species and the restored rest state

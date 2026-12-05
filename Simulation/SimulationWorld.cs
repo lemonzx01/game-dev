@@ -113,6 +113,7 @@ public sealed partial class SimulationWorld : ISimulation
             LastDiscretionaryRun = scheduler.Run(next, item => RunWork(item, next), () => candidateVisitsThisTick < MindCfg.CandidateVisitBudgetPerTick);
             ProcessPaths(next);
             TickDangerAlarms(next);
+            if (next % HouseholdIntervalTicks == 0) TickHouseholds(next); // R3
             phase?.Invoke();
             if (eventKind.HasValue)
                 Emit(new WorldEvent(0, next, eventKind.Value));
@@ -481,6 +482,7 @@ public sealed partial class SimulationWorld : ISimulation
         WriteLife(writer);
         WriteSettlements(writer);
         WriteDanger(writer);
+        WriteHouses(writer);
         writer.Write(nextMemoryId);
         // 5. RNG streams, retained events, durable milestones.
         writer.Write((uint)streamTags.Length);

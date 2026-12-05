@@ -91,7 +91,8 @@ public sealed partial class SimulationWorld
                     {
                         ActionKind.Eat => CanEatAt(e, cell),
                         ActionKind.Work => IsWorkGoal(e, cell) && (!avoidDanger || !RemembersDangerNear(e, cell % w, cell / w, now)),
-                        ActionKind.Read or ActionKind.Sleep => SettlementOf(e) is { } home && cell == Cell(home.X, home.Y),
+                        ActionKind.Read => SettlementOf(e) is { } home && cell == Cell(home.X, home.Y),
+                        ActionKind.Sleep => SettlementOf(e) is { } town && (cell % w, cell / w) == HomeSpot(e, town),
                         _ => CanConsumeAt(cell, ResourceKind.Water),
                     }, out expanded, canVisit);
             }
@@ -156,6 +157,7 @@ public sealed partial class SimulationWorld
         foreach (var s in settlements)
             if (s.X == c.X && s.Y == c.Y && !TerrainRules.IsPassable(c.Terrain)) return CommandReason.Occupied;
         if (PlotAt(cell) is not null && c.Terrain != Terrain.Grass) return CommandReason.Occupied;
+        if (HouseOnCell(cell) is not null && c.Terrain != Terrain.Grass) return CommandReason.Occupied;
         if (!TerrainRules.IsPassable(c.Terrain) && NearbyIds(c.X, c.Y, 0).Count > 0) return CommandReason.Occupied;
         terrain[cell] = c.Terrain;
         map = new MapView(options.MapWidth, options.MapHeight, System.Collections.Immutable.ImmutableArray.Create(terrain));

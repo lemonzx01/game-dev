@@ -16,6 +16,8 @@ internal sealed class EntityState
     public long ReproReadyTick;
     public readonly Psyche Psyche = new();
     public int SettlementId;          // 0 = none
+    public int HouseId;               // R3: 0 = no house
+    public long BuildSince;           // R3: tick the current building shift started (0 = not on a shift)
     public Job Job;
     public WorkGoal WorkGoal;
     public ResourceKind CarryKind;
@@ -74,7 +76,7 @@ public sealed partial class SimulationWorld
         if (IsSapient(sd)) entity.Mana = MaxMana(entity); // people start rested; mana then follows its anchor
         ApplyBodyRates(entity); // R1: species hunger/thirst rates before the first death booking
         entities.Add(entity); // IDs are monotonic, so the list stays sorted by ID
-        JoinSettlement(entity);
+        JoinSettlement(entity, born && FindLive(mother) is int m and >= 0 ? entities[m].SettlementId : 0);
         grid.Add(id.Value, x, y);
         ScheduleDeath(entity);
         InitLife(entity, now, sex);
@@ -267,6 +269,8 @@ public sealed partial class SimulationWorld
             writer.Write(e.CarryAmount);
             writer.Write(e.TradePartner);
             writer.Write(e.OnTrip);
+            writer.Write(e.HouseId);
+            writer.Write(e.BuildSince);
             WriteSkills(writer, e);
             WriteAdventure(writer, e);
         }

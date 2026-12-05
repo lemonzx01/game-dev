@@ -67,9 +67,17 @@ internal sealed class Opening(SimulationWorld simulation, MapView Map)
     // site anywhere is a dry site accepted (seed 9 put a town 12 tiles from water and its people died of thirst).
     private const int WaterReach = 6;
 
-    private (int X, int Y)? FindTownSite(int column) => FindTownSite(column, needWater: true) ?? FindTownSite(column, needWater: false);
+    // R3: and by timber where the column allows it, so the town can build houses (members search PerceptionRadius tiles).
+    private const int WoodReach = 8, WoodNodesWanted = 4;
 
-    private (int X, int Y)? FindTownSite(int column, bool needWater)
+    private (int X, int Y)? FindTownSite(int column) =>
+        FindTownSite(column, needWater: true, needWood: true) ?? FindTownSite(column, needWater: true, needWood: false)
+        ?? FindTownSite(column, needWater: false, needWood: false);
+
+    private bool WoodNear(int x, int y) => simulation.ReadResourceNodes()
+        .Count(n => n.Kind == ResourceKind.Wood && Math.Abs(n.X - x) <= WoodReach && Math.Abs(n.Y - y) <= WoodReach) >= WoodNodesWanted;
+
+    private (int X, int Y)? FindTownSite(int column, bool needWater, bool needWood)
     {
         for (int d = 0; d < Map.Height / 2; d++)
             foreach (int y in new[] { Map.Height / 2 - d, Map.Height / 2 + d })
@@ -81,7 +89,7 @@ internal sealed class Opening(SimulationWorld simulation, MapView Map)
                     for (int oy = -2; oy <= 2; oy++)
                         for (int ox = -2; ox <= 2; ox++)
                             if (Map.At(x + ox, y + oy) == Terrain.Grass) grass++;
-                    if (Map.At(x, y) == Terrain.Grass && grass >= 18 && (!needWater || WaterNear(x, y))) return (x, y);
+                    if (Map.At(x, y) == Terrain.Grass && grass >= 18 && (!needWater || WaterNear(x, y)) && (!needWood || WoodNear(x, y))) return (x, y);
                 }
         return null;
     }

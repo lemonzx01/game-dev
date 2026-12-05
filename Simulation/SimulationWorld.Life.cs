@@ -55,6 +55,7 @@ public sealed partial class SimulationWorld
         if (FearAt(e, now) > PsyCfg.FearBlocksMatingAbove) return false;
         if (StageOf(e, now) != LifeStage.Adult) return false;
         if (OutOfBreedingSeason(e, now)) return false; // RB: wild animals breed in spring and summer only (Body on)
+        if (!HousingAllowsBirth(e)) return false; // R3
         var v = e.Vitals.At(now, options.Vitals);
         return v.Hunger <= eco.ReproMaxNeed && v.Thirst <= eco.ReproMaxNeed && v.Health >= eco.ReproMinHealth
                && entities.Count < eco.MaxEntities;
@@ -137,7 +138,7 @@ public sealed partial class SimulationWorld
         }
         if (Math.Abs(male.X - e.X) + Math.Abs(male.Y - e.Y) <= 1)
         {
-            Conceive(e, male, now);
+            if (HousingAllowsBirth(e)) Conceive(e, male, now); // R3: the home may have filled on the way
             FinishAction(e, now);
             return;
         }
@@ -152,6 +153,7 @@ public sealed partial class SimulationWorld
         mother.PregnantUntil = now + sd.GestationTicks;
         mother.PregnancyFather = father.Id.Value;
         mother.ReproReadyTick = mother.PregnantUntil + sd.ReproCooldownTicks;
+        JoinMother(father, mother, now);
         scheduler.Schedule(mother.PregnantUntil, 0, mother.Id.Value, new WorkItem(WorkKind.Birth, mother.Id.Value, mother.PregnantUntil), isRequired: true);
         Emit(new WorldEvent(0, now, EventKinds.Conceived, 0, mother.Id.Value, father.Id.Value, mother.X, mother.Y));
         // Mutual bond: both took part, so both directions are justified.
@@ -177,6 +179,8 @@ public sealed partial class SimulationWorld
         // and never more than the global entity cap allows.
         long affordable = sd.BirthHungerCost == 0 ? sd.LitterSize : (VitalsConfig.MaxNeed - v.Hunger) / sd.BirthHungerCost;
         int children = (int)Math.Min(Math.Min(sd.LitterSize, affordable), Math.Max(0, options.Ecology.MaxEntities - entities.Count));
+        // R3: never more children than the house has beds for (her own pregnancy is no longer counted here).
+        if (HousingOn && IsSapient(sd)) children = Math.Min(children, HouseOf(mother) is { } home ? Math.Max(0, FreeBeds(home)) : 0);
         if (children <= 0)
         {
             Emit(new WorldEvent(0, now, EventKinds.BirthFailed, 0, mother.Id.Value, mother.PregnancyFather, mother.X, mother.Y));
@@ -187,6 +191,7 @@ public sealed partial class SimulationWorld
         for (int k = 0; k < children; k++)
         {
             long child = SpawnEntity(mother.X, mother.Y, mother.Species, now, Sex.Unspecified, mother.Id.Value, mother.PregnancyFather, born: true);
+            if (HouseOf(mother) is { } bed) MoveInto(entities[FindLive(child)], bed);
             long sequence = Emit(new WorldEvent(0, now, EventKinds.EntityBorn, 0, mother.Id.Value, child, mother.X, mother.Y, 0, mother.PregnancyFather), critical: true);
             milestones.Add(new WorldEvent(sequence, now, EventKinds.EntityBorn, 0, mother.Id.Value, child, mother.X, mother.Y, 0, mother.PregnancyFather));
             Remember(mother, MemoryKind.BecameParent, child, mother.X, mother.Y, now);

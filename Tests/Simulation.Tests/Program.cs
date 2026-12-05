@@ -32,7 +32,8 @@ using System.Reflection.PortableExecutable;
     .. FixR3Tests.Cases,
     .. RBTests.Cases,
     .. RPTests.Cases,
-    .. RDTests.Cases
+    .. RDTests.Cases,
+    .. R3Tests.Cases
 ];
 int failures = 0;
 foreach (var test in cases)
@@ -122,7 +123,7 @@ static void Replay()
     var baseline = RunHost("42", false);
     Check(baseline.Length == 100 && baseline.SequenceEqual(RunHost("42", true)), "per-tick replay mismatch");
     Check(!baseline.SequenceEqual(RunHost("43", false)), "seed had no effect");
-    Check(baseline[0] == "1 D2228EBB9F6C06BB6C8181B34E4F7D448FD785B1583C66410A40FF8CCD788BD4", "schema 21 canonical byte order");
+    Check(baseline[0] == "1 F0ECE69B0A5E771289D4834760C274F1CF12D90C45C29398B7692BAD686AF892", "schema 22 canonical byte order");
 }
 
 static void Events()

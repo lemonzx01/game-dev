@@ -10,11 +10,12 @@ public enum Faction { None = 0, Human = 1, Demon = 2 }
 public enum Job { None = 0, Farmer = 1, Gatherer = 2, Woodcutter = 3, Guard = 4, Trader = 5 }
 
 /// <summary>What a Work action is doing; values are part of the hash schema.</summary>
-public enum WorkGoal { None = 0, Deliver = 1, Harvest = 2, GatherFood = 3, GatherWood = 4, TradeLoad = 5, TradeTravel = 6, ReturnHome = 7 }
+public enum WorkGoal { None = 0, Deliver = 1, Harvest = 2, GatherFood = 3, GatherWood = 4, TradeLoad = 5, TradeTravel = 6, ReturnHome = 7, Build = 8 }
 
 /// <summary>Settlement tuning (ticks, units). Defaults are provisional.</summary>
 public sealed record SettlementConfig(int Radius = 10, int FarmPlots = 6, int CropMax = 10, int CropGrowTicks = 150,
-    int CarryCapacity = 4, int FoodTarget = 60, int WoodTarget = 30, int HarvestMinCrop = 3, int WorkScore = 150, int WorkCooldownTicks = 60)
+    int CarryCapacity = 4, int FoodTarget = 60, int WoodTarget = 30, int HarvestMinCrop = 3, int WorkScore = 150, int WorkCooldownTicks = 60,
+    int HouseCost = 0, int HouseCapacity = 4, int HouseLabourTicks = 200, int HouseShiftTicks = 20, int BirthFoodReserve = 2, int ChildRadius = 4)
 {
     public static SettlementConfig Default { get; } = new();
 
@@ -26,11 +27,19 @@ public sealed record SettlementConfig(int Radius = 10, int FarmPlots = 6, int Cr
             ArgumentOutOfRangeException.ThrowIfNegative(v);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(FarmPlots, 32);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(HarvestMinCrop, CropMax);
+        // R3: HouseCost 0 turns houses off.
+        ArgumentOutOfRangeException.ThrowIfNegative(HouseCost);
+        ArgumentOutOfRangeException.ThrowIfNegative(BirthFoodReserve);
+        foreach (int v in new[] { HouseLabourTicks, HouseShiftTicks, ChildRadius })
+            ArgumentOutOfRangeException.ThrowIfLessThan(v, 1);
+        ArgumentOutOfRangeException.ThrowIfLessThan(HouseCapacity, 3);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(HouseCapacity, 32);
     }
 
     internal void WriteCanonical(BinaryWriter w)
     {
-        foreach (int v in new[] { Radius, FarmPlots, CropMax, CropGrowTicks, CarryCapacity, FoodTarget, WoodTarget, HarvestMinCrop, WorkScore, WorkCooldownTicks })
+        foreach (int v in new[] { Radius, FarmPlots, CropMax, CropGrowTicks, CarryCapacity, FoodTarget, WoodTarget, HarvestMinCrop, WorkScore, WorkCooldownTicks,
+                     HouseCost, HouseCapacity, HouseLabourTicks, HouseShiftTicks, BirthFoodReserve, ChildRadius })
             w.Write(v);
     }
 }
@@ -38,7 +47,7 @@ public sealed record SettlementConfig(int Radius = 10, int FarmPlots = 6, int Cr
 /// <summary>Read model for UIs. Population and job counts are live members.</summary>
 public sealed record SettlementView(int Id, string Name, Faction Faction, int X, int Y, int Radius, long Food, long Wood,
     int Population, int Farmers, int Gatherers, int Woodcutters, int CropsReady, long FoundedTick,
-    long Coins = 0, int Guards = 0, int TradersOut = 0);
+    long Coins = 0, int Guards = 0, int TradersOut = 0, int Houses = 0, int Homeless = 0);
 
 internal sealed class FarmPlot
 {
@@ -58,6 +67,7 @@ internal sealed class Settlement
     public int Members, Guards, TradersOut;
     public int Books = 1;     // T017: each town keeps one book (Almanac) at its centre
     public long FoundedTick;
+    public bool HousingWanted;      // R3: unsettled adults at the last household pass
     public readonly List<FarmPlot> Plots = new();
     public readonly SortedDictionary<int, long> BlockedBuyers = new(); // buyer settlement id -> cooldown until tick
     // R2 danger alarm state (persisted via WriteDanger/ReadDangerFrom; included in StateHash)
@@ -112,7 +122,7 @@ public sealed partial class SimulationWorld
                 if (distance == 0 || distance > 3 || !InBounds(x, y) || terrain[Cell(x, y)] != Terrain.Grass) continue;
                 int cell = Cell(x, y);
                 if (resources.Find(cell, ResourceKind.Food) >= 0 || resources.Find(cell, ResourceKind.Wood) >= 0) continue;
-                if (PlotAt(cell) is not null) continue;
+                if (PlotAt(cell) is not null || HouseOnCell(cell) is not null) continue;
                 candidates.Add((distance, cell));
             }
         foreach (var (_, cell) in candidates.OrderBy(p => p.Distance).ThenBy(p => p.Cell).Take(TownCfg.FarmPlots))
@@ -126,13 +136,14 @@ public sealed partial class SimulationWorld
     }
 
     /// <summary>A sapient newcomer joins the nearest settlement of its faction within two radii (ties: lower id).</summary>
-    private void JoinSettlement(EntityState e)
+    private void JoinSettlement(EntityState e, int born = 0)
     {
         var faction = FactionOf(e);
         if (faction == Faction.None) return;
-        Settlement? best = null;
+        // R3: a child belongs to the mother's town, wherever it was born.
+        Settlement? best = born > 0 && settlements[born - 1].Faction == faction ? settlements[born - 1] : null;
         int bestDistance = int.MaxValue;
-        foreach (var s in settlements)
+        if (best is null) foreach (var s in settlements)
         {
             if (s.Faction != faction) continue;
             int d = Math.Max(Math.Abs(s.X - e.X), Math.Abs(s.Y - e.Y));
@@ -210,6 +221,7 @@ public sealed partial class SimulationWorld
         if (e.CarryAmount > 0)
             return e.TradePartner != 0 ? WorkGoal.TradeTravel : (e.OnTrip || far > MindCfg.PerceptionRadius) ? WorkGoal.ReturnHome : WorkGoal.Deliver;
         if (e.OnTrip || far > TownCfg.Radius) return WorkGoal.ReturnHome;
+        if (HousingGoal(e, s) is not WorkGoal.None and var housing) return housing;
         foreach (var p in s.Plots)
             if (p.Crop >= TownCfg.HarvestMinCrop) return WorkGoal.Harvest;
         if (s.Food < TownCfg.FoodTarget) return WorkGoal.GatherFood;
@@ -237,6 +249,8 @@ public sealed partial class SimulationWorld
             case WorkGoal.TradeLoad:
             case WorkGoal.ReturnHome:
                 return cell == Cell(s.X, s.Y);
+            case WorkGoal.Build:
+                return UnfinishedHouse(s.Id) is { } site && site.Cell == cell;
             case WorkGoal.TradeTravel:
                 var partner = settlements[e.TradePartner - 1];
                 return cell == Cell(partner.X, partner.Y);
@@ -336,7 +350,7 @@ public sealed partial class SimulationWorld
     {
         WorkGoal.Harvest => Job.Farmer,
         WorkGoal.GatherFood => Job.Gatherer,
-        WorkGoal.GatherWood => Job.Woodcutter,
+        WorkGoal.GatherWood or WorkGoal.Build => Job.Woodcutter,
         WorkGoal.TradeLoad or WorkGoal.TradeTravel => Job.Trader,
         _ => current, // delivering or returning keeps the job that produced the trip
     };
@@ -429,12 +443,14 @@ public sealed partial class SimulationWorld
         var farmers = new int[settlements.Count];
         var gatherers = new int[settlements.Count];
         var woodcutters = new int[settlements.Count];
+        var homeless = new int[settlements.Count];
         SettlementAggregationEntityScans += entities.Count;
         foreach (var e in entities)
         {
             if (e.LifeState != LifeStates.Alive || e.SettlementId <= 0) continue;
             int idx = e.SettlementId - 1;
             pop[idx]++;
+            if (HousingOn && e.HouseId == 0) homeless[idx]++;
             switch (e.Job)
             {
                 case Job.Farmer: farmers[idx]++; break;
@@ -449,7 +465,8 @@ public sealed partial class SimulationWorld
             int ready = 0;
             foreach (var p in s.Plots) if (p.Crop >= TownCfg.HarvestMinCrop) ready++;
             views.Add(new SettlementView(s.Id, s.Name, s.Faction, s.X, s.Y, TownCfg.Radius, s.Food, s.Wood,
-                pop[i], farmers[i], gatherers[i], woodcutters[i], ready, s.FoundedTick, s.Coins, s.Guards, s.TradersOut));
+                pop[i], farmers[i], gatherers[i], woodcutters[i], ready, s.FoundedTick, s.Coins, s.Guards, s.TradersOut,
+                houses.Count(h => h.SettlementId == s.Id && IsBuilt(h)), homeless[i]));
         }
         return settlementViews = views.MoveToImmutable();
     }
