@@ -6,6 +6,10 @@ T001–T014 DONE and merged to main (2026-11-24; T003–T014 merged by owner ins
 
 ## Handoff log
 
+**2026-12-05 | Claude Code | R4 weather, cold and shelter | main | merged**
+
+- Daily weather from seed (rain, snow, drought); cold harms the unsheltered (houses shelter people, forest shelters animals), heat raises thirst, rain/drought change growth. Schema 23, 165/165 tests, 6 Godot acceptances, save/load sweep clean. 60 days: starvation share 16.6% (before 16.0%), 2 townsfolk froze while cut off by a wolf. Not seen on screen; nobody seeks shelter on purpose. docs/reports/R4-weather.md.
+
 **2026-12-05 | Claude Code | R3 houses and households | main | merged**
 
 - Houses from stored wood and shared labour; births need a bed and a food reserve; couples share a house; children stay near a parent; home is the sleeping place and refuge. Review found 5 real defects, all fixed. Schema 22, 157/157 tests, 6 Godot acceptances, save/load sweep clean. 60 days: towns reach 31–41 people in 13–19 houses. Not seen on screen; parents bringing food deferred. docs/reports/R3-houses.md.

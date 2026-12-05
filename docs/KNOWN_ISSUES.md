@@ -28,6 +28,8 @@ Done: FIX-R1 (12/12), FIX-R2 (14 of 15; #13 open), FIX-R2-visuals, R1, R2, FIX-R
 | K13 | L | A town with no reachable timber cannot build, so it has no births. | R3; timber trade and migration belong to R5. |
 | K14 | L | Parents do not bring children food from storage; children feed themselves. | R3 deferred item. |
 | K15 | L | House-site and refuge searches are outside the per-tick path budget; only opening-sized towns are timed. | docs/reports/R3-houses.md |
+| K16 | M | Nobody seeks shelter: guards on watch, injured people resting in place and members far from home stay out in the cold. | R4; a "go to shelter" action is the follow-up. K12 now also means exposure. |
+| K17 | M | A predator between a villager and home pins them outdoors for days; they flee without going round it. | R4 trace, seed 6: two froze this way. |
 
 ## Presentation
 | ID | Sev | Issue | Notes |
