@@ -280,6 +280,7 @@ public sealed partial class SimulationWorld
                 break;
             case WorkGoal.ReturnHome:
                 EndTrip(e, s, now);
+                if (BodyCfg.Enabled) e.Mind.NoWaterUntil = e.Mind.NoFoodUntil = 0; // RD: home again, look for water and food at once
                 break;
             case WorkGoal.GatherFood:
             case WorkGoal.GatherWood:

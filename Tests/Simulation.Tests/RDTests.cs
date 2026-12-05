@@ -13,8 +13,8 @@ internal static class RDTests
 
     public static (string, Action)[] Cases =>
     [
-        ("RD thirsty member far outside the grounds walks to the centre and drinks", () => WalksHome(startX: 27)),
-        ("RD thirsty member inside the grounds but out of sight of water does too", () => WalksHome(startX: 17)),
+        ("RD thirsty member far outside the grounds walks to the centre and drinks", () => WalksHome(startX: 27, within: 120)),
+        ("RD thirsty member inside the grounds but out of sight of water does too", () => WalksHome(startX: 17, within: 100)), // includes up to 60 ticks of the shared work cooldown (a failed Read)
         ("RD stranded townsfolk: live equals saved and loaded", StrandedLiveEqualsLoaded),
     ];
 
@@ -48,7 +48,7 @@ internal static class RDTests
         return (world, id);
     }
 
-    private static void WalksHome(int startX)
+    private static void WalksHome(int startX, int within)
     {
         var (world, id) = Stranded(startX);
         long cursor = world.ReadEvents(0, 1).LatestSequence;
@@ -67,21 +67,31 @@ internal static class RDTests
         var d = world.ReadEntityDetails(W, new EntityId(id))!;
         Check(d.Job == Job.Guard, $"the lone member keeps its job on the way ({d.Job})");
         Check(walkedHomeAt > 0, "started the walk home after finding no water");
-        Check(drankAt > 0, $"drank within 500 ticks (thirst {d.Thirst / 1000}k at {d.X},{d.Y})");
+        Check(drankAt > 0 && drankAt <= within, $"drinks soon after arriving, not after the failed-search cooldown (tick {drankAt}, thirst {d.Thirst / 1000}k at {d.X},{d.Y})");
     }
 
+    // A save taken at any point of the walk (a guard with a Work action) must load and stay equal to the live world.
     private static void StrandedLiveEqualsLoaded()
     {
-        var (world, _) = Stranded(startX: 27);
-        for (int t = 0; t < 60; t++) world.Step(); // thirsty and on the way home
-        using var ms = new MemoryStream();
-        world.Save(ms);
-        var loaded = SimulationWorld.Load(new MemoryStream(ms.ToArray()));
-        for (int t = 1; t <= 600; t++)
+        var (world, id) = Stranded(startX: 27);
+        int savedWalking = 0;
+        for (int t = 1; t <= 80; t++)
         {
             world.Step();
-            loaded.Step();
-            if (t % 50 == 0) Check(world.StateHash() == loaded.StateHash(), $"tick +{t}: live and loaded diverge");
+            if (t % 4 != 0) continue;
+            using var ms = new MemoryStream();
+            world.Save(ms);
+            var loaded = SimulationWorld.Load(new MemoryStream(ms.ToArray()));
+            Check(world.StateHash() == loaded.StateHash(), $"tick {t}: hash after load");
+            if (world.ActionOf(id) != ActionKind.Work) continue;
+            if (++savedWalking != 2) continue;
+            for (int k = 1; k <= 200; k++)
+            {
+                world.Step();
+                loaded.Step();
+                if (k % 20 == 0) Check(world.StateHash() == loaded.StateHash(), $"tick {t}+{k}: live and loaded diverge");
+            }
         }
+        Check(savedWalking >= 2, $"saved during the walk home ({savedWalking})");
     }
 }
