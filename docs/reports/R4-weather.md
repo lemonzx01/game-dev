@@ -40,7 +40,7 @@
 ## Limits
 
 - Nobody seeks shelter on purpose. Townsfolk are sheltered only when they happen to be at home (sleeping, resting, refuge);
-  members more than 8 tiles away sleep outside (K13), and a town without timber has no roofs.
+  members more than 8 tiles away sleep outside (K12), and a town without timber has no roofs.
 - Animals do not move to forest because of cold.
 - Weather has no visuals (no rain or snow drawn), and does not change water sources or movement.
 - Values are provisional balance numbers.
