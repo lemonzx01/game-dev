@@ -26,4 +26,5 @@ No townsfolk died of thirst in 20 runs (10 seeds at 30 and at 60 days). Details 
 ## Tests
 - `RDTests`: member far outside, and inside the grounds out of sight of water, walks home and drinks; save/load at every 4th tick of the walk.
 - Removing the walk-home candidate fails both walk tests.
+- Save/load sweep over six real 60-day games (about 9,000 round trips): no rejects, no hash differences.
 - 144/144 test groups; all six Godot acceptances pass.
