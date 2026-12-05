@@ -188,7 +188,7 @@ public partial class MapRenderer : Node2D
             }
             foreach (var house in bridge.Houses(town.Id)) DrawHouse(house, faction);
             DrawSprite(plants, Prop(town.Faction == Faction.Human ? 7 : 8), town.X, town.Y, 2f);
-            string label = $"{town.Name} ({town.Population})";
+            string label = town.Abandoned ? $"{town.Name} (ruins)" : $"{town.Name} ({town.Population})";
             int fontSize = (int)Mathf.Clamp(14 * scale, 8, 96);
             var at = new Vector2(town.X * CellSize - CellSize, (town.Y - 1.6f) * CellSize);
             DrawStringOutline(font, at, label, HorizontalAlignment.Left, -1, fontSize, Mathf.Max(1, fontSize / 7), new Color(0.05f, 0.05f, 0.08f));

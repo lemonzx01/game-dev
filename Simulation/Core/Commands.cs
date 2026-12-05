@@ -96,6 +96,12 @@ public static class EventKinds
     public const int HouseStarted = 240;
     /// <summary>R3: Actor = last builder, Target = settlement, Reason = house id.</summary>
     public const int HouseBuilt = 241;
+    /// <summary>R5: Target = settlement, Reason = ResourceKind, Amount = units spoiled in storage (explicit sink).</summary>
+    public const int FoodSpoiled = 260;
+    /// <summary>R5: Actor = member who moved, Target = new settlement, Reason = old settlement.</summary>
+    public const int Migrated = 261;
+    /// <summary>R5: durable milestone. Target = settlement that lost its last member.</summary>
+    public const int SettlementAbandoned = 262;
     /// <summary>R3: Target = settlement, X/Y = new site, Reason = house id: a cut-off building site was moved.</summary>
     public const int HouseMoved = 242;
     /// <summary>R4: Reason = <see cref="Weather"/> of the new day, Amount = open-air temperature (°C).</summary>

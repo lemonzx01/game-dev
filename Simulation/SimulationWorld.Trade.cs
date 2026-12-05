@@ -22,6 +22,7 @@ public sealed record TradeConfig(int StartingCoins = 100, int FoodPrice = 2, int
             w.Write(v);
     }
 
+    /// <summary>The base price; a town's own price follows its stock (EconomyConfig, R5).</summary>
     internal int Price(ResourceKind kind) => kind == ResourceKind.Wood ? WoodPrice : FoodPrice;
 }
 
@@ -48,7 +49,8 @@ public sealed partial class SimulationWorld
     internal long TradeDealScans { get; private set; }
 
     private (bool NeedFood, bool NeedWood, bool CanPayFood, bool CanPayWood) BuyerSignature(Settlement s) =>
-        (s.Food < TownCfg.FoodTarget, s.Wood < TownCfg.WoodTarget, s.Coins >= TradeCfg.FoodPrice, s.Coins >= TradeCfg.WoodPrice);
+        (s.Food < TownCfg.FoodTarget, s.Wood < TownCfg.WoodTarget,
+         s.Coins >= Price(s, ResourceKind.Food), s.Coins >= Price(s, ResourceKind.Wood));
 
     private void InvalidateSettlementEconomy(Settlement s, (bool, bool, bool, bool) before)
     {
@@ -83,8 +85,9 @@ public sealed partial class SimulationWorld
             woodBuyers.Clear();
             foreach (var p in settlements) // ascending Id preserves tie-break order
             {
-                if (p.Food < TownCfg.FoodTarget && p.Coins >= TradeCfg.FoodPrice) foodBuyers.Add(p);
-                if (p.Wood < TownCfg.WoodTarget && p.Coins >= TradeCfg.WoodPrice) woodBuyers.Add(p);
+                if (p.Abandoned) continue;
+                if (p.Food < TownCfg.FoodTarget && p.Coins >= Price(p, ResourceKind.Food)) foodBuyers.Add(p);
+                if (p.Wood < TownCfg.WoodTarget && p.Coins >= Price(p, ResourceKind.Wood)) woodBuyers.Add(p);
             }
             buyersCacheRevision = marketRevision;
         }
@@ -152,7 +155,7 @@ public sealed partial class SimulationWorld
         int target = kind == ResourceKind.Food ? TownCfg.FoodTarget : TownCfg.WoodTarget;
         if (stock < (long)TradeCfg.SurplusFactor * Math.Max(1, target)) return;
         if ((kind == ResourceKind.Food ? partner.Food : partner.Wood) >= target) return;
-        int price = TradeCfg.Price(kind);
+        long price = Price(partner, kind);
         long affordable = partner.Coins / price;
         int units = (int)Math.Min(Math.Min(TradeCfg.LoadUnits, stock - target), affordable);
         if (units <= 0) return;
@@ -172,8 +175,8 @@ public sealed partial class SimulationWorld
         var partner = settlements[e.TradePartner - 1];
         if (e.X != partner.X || e.Y != partner.Y || e.CarryAmount <= 0) return;
         var kind = e.CarryKind;
-        int price = TradeCfg.Price(kind);
-        int units = (int)Math.Min(e.CarryAmount, partner.Coins / price);
+        long price = Price(partner, kind); // the buyer's price on arrival, one price for the whole load
+        int units = partner.Abandoned ? 0 : (int)Math.Min(e.CarryAmount, partner.Coins / price);
         e.TradePartner = 0; // whatever happens, the trip now heads home
         if (units <= 0) return;
         long pay = (long)units * price;
@@ -188,7 +191,7 @@ public sealed partial class SimulationWorld
         if (e.CarryAmount == 0) e.CarryKind = 0;
         Emit(new WorldEvent(0, now, EventKinds.TradeSold, 0, e.Id.Value, partner.Id, partner.X, partner.Y, (int)kind, units));
         GainXp(e, Skill.Trading, (long)units * SkillCfg.XpPerTradeUnit, now);
-        Emit(new WorldEvent(0, now, EventKinds.TradePaid, 0, partner.Id, home.Id, partner.X, partner.Y, price, pay));
+        Emit(new WorldEvent(0, now, EventKinds.TradePaid, 0, partner.Id, home.Id, partner.X, partner.Y, (int)price, pay));
     }
 
     // Back home: deposit leftovers and end the trip.
@@ -218,6 +221,8 @@ public sealed partial class SimulationWorld
         if (SettlementOf(e) is not { } s || e.Job == Job.Guard || e.OnTrip || e.CarryAmount > 0
             || e.Mind.Kind == ActionKind.Work || StageOf(e, now) == LifeStage.Juvenile) return;
         if (s.Guards >= GuardsWanted(s)) return;
+        // R5: someone still on the road to their new town cannot guard it (a guard never sets out for it).
+        if (EconomyCfg.MigrateAfterLeanDays > 0 && Math.Max(Math.Abs(e.X - s.X), Math.Abs(e.Y - s.Y)) > TownCfg.Radius) return;
         e.Job = Job.Guard;
         s.Guards++;
         perceptionVersion++;
@@ -236,7 +241,7 @@ public sealed partial class SimulationWorld
 
 
     // Membership bookkeeping when a member dies.
-    private void LeaveSettlement(EntityState e)
+    private void LeaveSettlement(EntityState e, long now)
     {
         if (SettlementOf(e) is not { } s) return;
         MoveInto(e, null); // R3: the bed is free again
@@ -245,6 +250,7 @@ public sealed partial class SimulationWorld
         if (e.OnTrip) { e.OnTrip = false; s.TradersOut--; s.CachedDealRevision = -1; }
         e.TradePartner = 0;
         perceptionVersion++;
+        AbandonIfEmpty(s, now);
     }
 
     // ---- Test hooks ----------------------------------------------------------------------------

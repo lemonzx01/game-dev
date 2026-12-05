@@ -243,6 +243,22 @@ public sealed partial class SimulationWorld
                         MoveInto(child, best);
                 }
             }
+        if (EconomyCfg.MigrateAfterLeanDays > 0) TakeInChildren(now);
+    }
+
+    // R5: a child who arrived with a parent had no house to move from; they join the parent's once there is a bed.
+    private void TakeInChildren(long now)
+    {
+        foreach (var child in entities)
+        {
+            if (child.LifeState != LifeStates.Alive || child.SettlementId == 0 || child.HouseId != 0 || IsGrown(child, now)) continue;
+            var house = HouseAt(child.MotherId) ?? HouseAt(child.FatherId);
+            if (house is not null) MoveInto(child, house);
+
+            House? HouseAt(long parent) =>
+                parent > 0 && FindLive(parent) is int i and >= 0 && entities[i] is { LifeState: LifeStates.Alive } p
+                && p.SettlementId == child.SettlementId && HouseOf(p) is { } h && FreeBeds(h) > 0 ? h : null;
+        }
     }
 
     /// <summary>

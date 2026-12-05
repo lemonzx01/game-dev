@@ -115,7 +115,7 @@ public sealed partial class SimulationWorld
         e.LifeState = LifeStates.Dead;
         StartIdle(e, now);  // actions invalidated immediately (pending step superseded)
         DropCarry(e, now);
-        LeaveSettlement(e);
+        LeaveSettlement(e, now);
         perceptionVersion++;
         e.Mind.ThinkToken++; // pending think superseded
         grid.Remove(e.Id.Value, e.X, e.Y);

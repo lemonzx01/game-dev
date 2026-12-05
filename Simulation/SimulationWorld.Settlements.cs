@@ -47,7 +47,8 @@ public sealed record SettlementConfig(int Radius = 10, int FarmPlots = 6, int Cr
 /// <summary>Read model for UIs. Population and job counts are live members.</summary>
 public sealed record SettlementView(int Id, string Name, Faction Faction, int X, int Y, int Radius, long Food, long Wood,
     int Population, int Farmers, int Gatherers, int Woodcutters, int CropsReady, long FoundedTick,
-    long Coins = 0, int Guards = 0, int TradersOut = 0, int Houses = 0, int Homeless = 0);
+    long Coins = 0, int Guards = 0, int TradersOut = 0, int Houses = 0, int Homeless = 0,
+    long FoodPrice = 0, long WoodPrice = 0, bool Abandoned = false);
 
 internal sealed class FarmPlot
 {
@@ -67,6 +68,10 @@ internal sealed class Settlement
     public int Members, Guards, TradersOut;
     public int Books = 1;     // T017: each town keeps one book (Almanac) at its centre
     public long FoundedTick;
+    public int LeanDays;            // R5: days in a row the store held less than one unit a member
+    public int SpoilRemainder;      // R5: thousandths of a unit of food spoiled but not yet removed
+    public long AbandonedTick;      // R5: when the last member left (0 = lived in)
+    public bool Abandoned => AbandonedTick > 0;
     public bool HousingWanted;      // R3: unsettled adults at the last household pass
     public readonly List<FarmPlot> Plots = new();
     public readonly SortedDictionary<int, long> BlockedBuyers = new(); // buyer settlement id -> cooldown until tick
@@ -141,11 +146,11 @@ public sealed partial class SimulationWorld
         var faction = FactionOf(e);
         if (faction == Faction.None) return;
         // R3: a child belongs to the mother's town, wherever it was born.
-        Settlement? best = born > 0 && settlements[born - 1].Faction == faction ? settlements[born - 1] : null;
+        Settlement? best = born > 0 && settlements[born - 1] is { Abandoned: false } mothers && mothers.Faction == faction ? mothers : null;
         int bestDistance = int.MaxValue;
         if (best is null) foreach (var s in settlements)
         {
-            if (s.Faction != faction) continue;
+            if (s.Faction != faction || s.Abandoned) continue;
             int d = Math.Max(Math.Abs(s.X - e.X), Math.Abs(s.Y - e.Y));
             if (d <= 2 * TownCfg.Radius && d < bestDistance) { best = s; bestDistance = d; }
         }
@@ -169,7 +174,7 @@ public sealed partial class SimulationWorld
     private void ScheduleCrop(Settlement s, int index, long now)
     {
         var plot = s.Plots[index];
-        if (plot.GrowScheduled || plot.Crop >= TownCfg.CropMax) return;
+        if (plot.GrowScheduled || plot.Crop >= TownCfg.CropMax || s.Abandoned) return;
         plot.GrowScheduled = true;
         var (interval, _) = CropGrowth(plot.Cell, now);
         scheduler.Schedule(now + interval, 10, 0, new WorkItem(WorkKind.CropGrow, s.Id, index), isRequired: true);
@@ -188,6 +193,7 @@ public sealed partial class SimulationWorld
         var s = settlements[(int)item.Subject - 1];
         var plot = s.Plots[(int)item.Token];
         plot.GrowScheduled = false;
+        if (s.Abandoned) return; // R5: nobody tends a ruin
         if (CropGrowth(plot.Cell, now).Grows) plot.Crop = Math.Min(TownCfg.CropMax, plot.Crop + 1);
         ScheduleCrop(s, (int)item.Token, now);
     }
@@ -371,6 +377,7 @@ public sealed partial class SimulationWorld
             w.Write(s.Food); w.Write(s.Wood);
             w.Write(s.FoundedTick);
             w.Write(s.Coins); w.Write(s.Members); w.Write(s.Guards); w.Write(s.TradersOut); w.Write(s.Books);
+            w.Write(s.LeanDays); w.Write(s.SpoilRemainder); w.Write(s.AbandonedTick);
             w.Write((uint)s.Plots.Count);
             foreach (var p in s.Plots) { w.Write(p.Cell); w.Write(p.Crop); w.Write(p.GrowScheduled); }
             w.Write((uint)s.BlockedBuyers.Count);
@@ -397,6 +404,10 @@ public sealed partial class SimulationWorld
             s.Coins = r.ReadInt64(); s.Members = r.ReadInt32(); s.Guards = r.ReadInt32(); s.TradersOut = r.ReadInt32(); s.Books = r.ReadInt32();
             if (s.Coins < 0 || s.Members < 0 || s.Guards < 0 || s.TradersOut < 0 || s.Books is < 0 or > 1000)
                 throw new InvalidDataException("Settlement counters invalid.");
+            s.LeanDays = r.ReadInt32(); s.SpoilRemainder = r.ReadInt32(); s.AbandonedTick = r.ReadInt64();
+            if (s.LeanDays < 0 || s.SpoilRemainder is < 0 or > 999 || s.AbandonedTick < 0 || s.AbandonedTick > tick
+                || (s.Abandoned && s.Members != 0))
+                throw new InvalidDataException("Settlement economy state invalid.");
             if (s.Id != i + 1 || s.Faction is not (Faction.Human or Faction.Demon) || !InBounds(s.X, s.Y)
                 || !TerrainRules.IsPassable(terrain[Cell(s.X, s.Y)]) || s.Food < 0 || s.Wood < 0)
                 throw new InvalidDataException("Settlement invalid.");
@@ -466,7 +477,8 @@ public sealed partial class SimulationWorld
             foreach (var p in s.Plots) if (p.Crop >= TownCfg.HarvestMinCrop) ready++;
             views.Add(new SettlementView(s.Id, s.Name, s.Faction, s.X, s.Y, TownCfg.Radius, s.Food, s.Wood,
                 pop[i], farmers[i], gatherers[i], woodcutters[i], ready, s.FoundedTick, s.Coins, s.Guards, s.TradersOut,
-                houses.Count(h => h.SettlementId == s.Id && IsBuilt(h)), homeless[i]));
+                houses.Count(h => h.SettlementId == s.Id && IsBuilt(h)), homeless[i],
+                Price(s, ResourceKind.Food), Price(s, ResourceKind.Wood), s.Abandoned));
         }
         return settlementViews = views.MoveToImmutable();
     }

@@ -30,6 +30,7 @@ public sealed record SimulationOptions
     public WeatherConfig Weather { get; init; } = WeatherConfig.Default;
     public SettlementConfig Settlements { get; init; } = SettlementConfig.Default;
     public TradeConfig Trade { get; init; } = TradeConfig.Default;
+    public EconomyConfig Economy { get; init; } = EconomyConfig.Default;
     public SkillConfig Skills { get; init; } = SkillConfig.Default;
     public CombatConfig Combat { get; init; } = CombatConfig.Default;
     public MagicConfig Magic { get; init; } = MagicConfig.Default;
@@ -66,6 +67,7 @@ public sealed record SimulationOptions
         Weather.Validate();
         Settlements.Validate();
         Trade.Validate();
+        Economy.Validate();
         Skills.Validate();
         Combat.Validate();
         Magic.Validate();

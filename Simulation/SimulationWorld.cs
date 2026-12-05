@@ -115,6 +115,7 @@ public sealed partial class SimulationWorld : ISimulation
             TickDangerAlarms(next);
             if (next % HouseholdIntervalTicks == 0) TickHouseholds(next); // R3
             TickWeather(next); // R4
+            if (next % options.Calendar.TicksPerDay == 0) TickEconomy(next); // R5
             phase?.Invoke();
             if (eventKind.HasValue)
                 Emit(new WorldEvent(0, next, eventKind.Value));
@@ -439,6 +440,7 @@ public sealed partial class SimulationWorld : ISimulation
         options.Weather.WriteCanonical(writer);
         options.Settlements.WriteCanonical(writer);
         options.Trade.WriteCanonical(writer);
+        options.Economy.WriteCanonical(writer);
         options.Skills.WriteCanonical(writer);
         options.Combat.WriteCanonical(writer);
         options.Magic.WriteCanonical(writer);
