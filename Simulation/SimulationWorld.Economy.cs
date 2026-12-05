@@ -152,6 +152,7 @@ public sealed partial class SimulationWorld
     }
 
     internal void SetPregnantForTest(long id, long until) => entities[FindLive(id)].PregnantUntil = until;
+    internal void SetFatherForTest(long id, long father) => entities[FindLive(id)].FatherId = father;
 
     // ---- Ruins -----------------------------------------------------------------------------------
 

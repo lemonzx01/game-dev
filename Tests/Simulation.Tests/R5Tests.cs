@@ -29,7 +29,7 @@ internal static class R5Tests
     }
 
     // 56x28 open grass; towns are founded by the caller. No needs rise, nothing grows, nobody can find food.
-    private static SimulationWorld Open(EconomyConfig economy, (int X, int Y, Faction Faction)[] towns, int? ridge = null, long foodTarget = 60, int houseCost = 0)
+    private static SimulationWorld Open(EconomyConfig economy, (int X, int Y, Faction Faction)[] towns, int? ridge = null, long foodTarget = 60, int houseCost = 0, int farmPlots = 0)
     {
         const int width = 56, height = 28;
         var rows = Enumerable.Range(0, height).Select(y => y == 0 || y == height - 1 ? new string('^', width) : "^" + new string('.', width - 2) + "^").ToArray();
@@ -41,7 +41,7 @@ internal static class R5Tests
             Species = Default, Calendar = new CalendarConfig(Day, 7),
             Vitals = new VitalsConfig(0, 0, 0, 0, 0, 250_000, 100_000, 4),
             Mind = MindConfig.Default with { FatiguePerTick = 0 },
-            Settlements = SettlementConfig.Default with { FarmPlots = 0, FoodTarget = (int)foodTarget, WoodTarget = 30, HouseCost = houseCost },
+            Settlements = SettlementConfig.Default with { FarmPlots = farmPlots, FoodTarget = (int)foodTarget, WoodTarget = 30, HouseCost = houseCost },
             Economy = economy,
             Magic = MagicConfig.Default with { MinScholarshipLevel = 10 },
             Grants = ImmutableSortedDictionary<long, AuthorityGrant>.Empty.Add(God, AuthorityGrant.God),
@@ -278,13 +278,16 @@ internal static class R5Tests
         var members = Spawn(world, 10, 14, 2); // female, male
         foreach (long id in members) world.SetHungerForTest(id, 900_000);
         world.SetPregnantForTest(members[0], 50 * Day);
+        long child = world.SpawnChildForTest(10, 13, members[0]);
+        world.SetFatherForTest(child, members[1]);
         RunTo(world, 3 * Day);
+        Check(TownOf(world, child) == 1, "the child stays with the mother, not following the father");
         Check(TownOf(world, members[0]) == 1 && TownOf(world, members[1]) == 2, "she stays, he goes");
     }
 
     private static void Ruins()
     {
-        var world = Open(EconomyConfig.Realistic with { MigrateAfterLeanDays = 0 }, [(10, 12, Faction.Human), (34, 12, Faction.Human)]);
+        var world = Open(EconomyConfig.Realistic with { MigrateAfterLeanDays = 0 }, [(10, 12, Faction.Human), (34, 12, Faction.Human)], farmPlots: 3);
         long only = Spawn(world, 10, 13, 1)[0];
         RunTo(world, 2 * Day);
         Check(!world.ReadSettlements().Any(t => t.Abandoned), "a town that never had members is not a ruin");
@@ -297,5 +300,16 @@ internal static class R5Tests
         Check(Town(copy, 1).Abandoned && copy.ReadHistory(0, 100).Records.Any(e => e.Kind == EventKinds.SettlementAbandoned), "kept in the save");
         long newcomer = Spawn(world, 10, 14, 1)[0];
         Check(TownOf(world, newcomer) == 0, $"newcomers do not join a ruin ({TownOf(world, newcomer)})");
+
+        var crops = world.ReadFarmPlots(1);
+        var living = world.ReadFarmPlots(2);
+        Spawn(world, 34, 13, 3);
+        world.SetStorageForTest(1, 0, 0, 100); // a ruin with coins and an empty store
+        world.SetStorageForTest(2, 500, 200, 0);
+        var seen = new List<WorldEvent>();
+        RunTo(world, world.LastCompletedTick + 6 * Day, seen);
+        Check(world.ReadFarmPlots(1).SequenceEqual(crops), "nothing grows in a ruin");
+        Check(!world.ReadFarmPlots(2).SequenceEqual(living), "control: crops do grow elsewhere");
+        Check(!seen.Any(e => e.Kind is EventKinds.TradeLoaded or EventKinds.TradeSold), "nobody trades with a ruin");
     }
 }
