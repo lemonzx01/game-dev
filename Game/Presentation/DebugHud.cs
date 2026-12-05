@@ -33,7 +33,7 @@ public partial class DebugHud : Label
         var time = bridge.Snapshot.Time; // the UI reports the simulation's calendar, never computes outcomes
         int minutes = (int)((long)time.TickOfDay * 24 * 60 / bridge.TicksPerDay);
         string pace = bridge.Clock.Paused ? "PAUSED" : $"x{bridge.Clock.Speed}";
-        Text = $"Year {time.Year + 1} · {time.Season} day {time.DayOfSeason + 1} · {minutes / 60:00}:{minutes % 60:00} · {time.Temperature}°C · {pace}";
+        Text = $"Year {time.Year + 1} · {time.Season} day {time.DayOfSeason + 1} · {minutes / 60:00}:{minutes % 60:00} · {time.Temperature}°C {time.Weather} · {pace}";
         if (!ShowDebug) return;
         int entityCount = 0;
         foreach (var chunk in bridge.Snapshot.Chunks)

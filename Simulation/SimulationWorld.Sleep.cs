@@ -89,6 +89,7 @@ public static class Realism
     public static SimulationOptions Apply(SimulationOptions o) => o with
     {
         Body = BodyConfig.Realistic,
+        Weather = WeatherConfig.Realistic, // R4 weather, cold and heat
         Settlements = o.Settlements with { HouseCost = 20 }, // R3 houses and households
         Ecology = o.Ecology with { CarcassDecayTicks = 4800 },
         Climate = o.Climate with { WinterGrowthPercent = 60, MinGrowthTemperature = -3 }, // hardy winter forage grows on milder hours
