@@ -291,6 +291,7 @@ internal static class R5Tests
         long only = Spawn(world, 10, 13, 1)[0];
         RunTo(world, 2 * Day);
         Check(!world.ReadSettlements().Any(t => t.Abandoned), "a town that never had members is not a ruin");
+        var crops = world.ReadFarmPlots(1);
         world.KillForTest(only);
         world.Step();
         Check(Town(world, 1).Abandoned && !Town(world, 2).Abandoned, "abandoned when the last member dies");
@@ -301,7 +302,6 @@ internal static class R5Tests
         long newcomer = Spawn(world, 10, 14, 1)[0];
         Check(TownOf(world, newcomer) == 0, $"newcomers do not join a ruin ({TownOf(world, newcomer)})");
 
-        var crops = world.ReadFarmPlots(1);
         var living = world.ReadFarmPlots(2);
         Spawn(world, 34, 13, 3);
         world.SetStorageForTest(1, 0, 0, 100); // a ruin with coins and an empty store
