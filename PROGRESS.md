@@ -6,6 +6,10 @@ T001–T014 DONE and merged to main (2026-11-24; T003–T014 merged by owner ins
 
 ## Handoff log
 
+**2026-12-06 | Claude Code | R5 economy and migration | main | merged (self-reviewed, A009)**
+
+- Food spoils 2% a day, prices follow stock, hungry members of a lean town move within their faction, empty towns become ruins (A012). Schema 24: older saves rejected. 184/184 tests, 6 Godot acceptances, sweep clean. 20 worlds x 60 days: starvation share 14.4% (was 14.2%), no townsfolk deaths. Migration and ruins never occur in the two-town opening. docs/reports/R5-economy.md.
+
 **2026-12-05 | Claude Code | FIX-R4 the way home | main | merged**
 
 - Members sleep at home from any distance, ignore a distant predator that is not after them, walk round remembered danger, go indoors when hurt and cold; worn-out defenders drop a fight not yet joined. 173/173 tests, 6 Godot acceptances, sweep clean. 20 worlds x 60 days: townsfolk exposure/thirst deaths 3 -> 0, starvation share 14.5 -> 14.2%. docs/reports/FIX-R4-way-home.md.

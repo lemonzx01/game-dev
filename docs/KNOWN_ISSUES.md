@@ -13,7 +13,7 @@ Done: FIX-R1 (12/12), FIX-R2 (14 of 15; #13 open), FIX-R2-visuals, R1, R2, FIX-R
 ## Gameplay / simulation
 | ID | Sev | Issue | Notes |
 |---|---|---|---|
-| K10 | M | IMPROVED by RB + RP + RD: townsfolk thirst deaths fixed (0 in 20 runs). 10 seeds x 30 days: starvation avg 17.0% (7/10 under 25%); 60 days: wolves and all species alive 10/10, starvation <25% on 9/10. Still: winter herbivore die-offs where wolves are few, predator-prey swings on a small map, 0 trades (R5). Was: rabbits 282 of 348 creatures, deer down to 2, starvation 58% of deaths, 0 trades. | `docs/reports/example-world-1-30d.md`. Needs a balance task (reproduction vs food regrowth vs predation) measured with WorldReport over several seeds. |
+| K10 | M | IMPROVED by RB + RP + RD: townsfolk thirst deaths fixed (0 in 20 runs). 10 seeds x 30 days: starvation avg 17.0% (7/10 under 25%); 60 days: wolves and all species alive 10/10, starvation <25% on 9/10. Still: winter herbivore die-offs where wolves are few, predator-prey swings on a small map, 0 trades (R5 added spoilage and prices; trade is still rare, 0–5 sales in 60 days). Was: rabbits 282 of 348 creatures, deer down to 2, starvation 58% of deaths, 0 trades. | `docs/reports/example-world-1-30d.md`. Needs a balance task (reproduction vs food regrowth vs predation) measured with WorldReport over several seeds. |
 | K11 | L | FIXED by FIX-R3 except #4 (dense-crowd noise budget, partly) and #15 (animals sleep in place). Was: R1 review: 17 findings (3 High: sleep→rest healing differs live vs loaded; noise lost when the event log is full; arriving home at dawn sleeps a whole day). | `docs/reviews/2026-11-codex-review-R1.md`; fix as FIX-R3 after R2 merges (same files). |
 | K1 | — | FIXED by R2 (2026-11-25): guards retreat and raise the alarm when outmatched. Previously: guards never retreat. Against a dragon, each new guard volunteers and fights to the death one after another; a town can lose most adults. | Observed in the T019 visual run (Ashford 10 → 7 people in ~20 s). Needs a "too strong" check (compare power and health) and retreat or group defence. |
 | K2 | M | People who fear an animal (wolves, dragons) can never tame it: they flee before feeding. | T019 handoff. Needs a brave-tamer rule. |
@@ -22,16 +22,21 @@ Done: FIX-R1 (12/12), FIX-R2 (14 of 15; #13 open), FIX-R2-visuals, R1, R2, FIX-R
 | K5 | L | Population balance is untuned (per-species vitals rates exist since R1). | See K10 / task RB. |
 | K6 | L | Temperature does not affect animals or water; seasons change in steps. | T012 open item. |
 | K7 | L | One generic book per town; there is no teaching, and no book topics. | T017 open item. |
-| K8 | L | Fixed prices; trade starts only when a town runs short. | T016 open item. |
-| K9 | L | Old saves are rejected after every schema bump (currently 22); there is no migration code. | T013 open item; fine before the first release. |
+| K8 | — | FIXED by R5: prices follow each town's stock. A town still buys only when under its target. | R5. |
+| K9 | L | Old saves are rejected after every schema bump (currently 24); there is no migration code. | T013 open item; fine before the first release. |
 | K12 | L | Fixed by FIX-R4 within the 2,000-node long search: a member far from home now walks there to sleep. A very winding way can still fail. | FIX-R4. |
-| K13 | L | A town with no reachable timber cannot build, so it has no births. | R3; timber trade and migration belong to R5. |
+| K13 | L | A town with no reachable timber cannot build, so it has no births. | R3; R5 migration does not respond to a lack of timber. |
 | K14 | L | Parents do not bring children food from storage; children feed themselves. | R3 deferred item. |
 | K15 | L | House-site and refuge searches are outside the per-tick path budget; only opening-sized towns are timed. | docs/reports/R3-houses.md |
 | K16 | M | Partly fixed (FIX-R4): the badly hurt go indoors. Guards on watch and day work still stay out in the cold. | R4, FIX-R4. |
 | K17 | L | Fixed by FIX-R4: a predator that is not hunting people no longer pins a villager away from home. | FIX-R4. |
 | K18 | M | A defender keeps a fight against a foe it cannot reach (water or rock between) until worn out; it moves greedily, not by a path. | Seen in FIX-R4 seed 14; older than that task. |
 | K19 | L | Only the nearest feared creature is considered, so a harmless predator can hide a farther dangerous one. | FIX-R4 review. |
+| K20 | M | Harvest has no stock cap, so stores stay far above their targets (1,200–2,200 food after 60 days); only spoilage bounds them. | R5. |
+| K21 | M | Migration and ruins never happen in the opening (one town per faction). | R5. |
+| K22 | M | A ruin is permanent: people spawned beside it do not join, and no town can be founded nearby. Design question for the owner. | R5. |
+| K23 | L | Migration way checks (at most 12 a town a day) are outside the per-tick path budget; 0.81 ms worst day tick with four lean towns. | R5. |
+| K24 | L | A child asleep at midnight loses its shelter when the parent migrates, for the rest of that night. | R5. |
 
 ## Presentation
 | ID | Sev | Issue | Notes |
