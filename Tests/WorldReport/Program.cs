@@ -61,6 +61,7 @@ try
         maxSharePct = alive == 0 ? 0 : 100.0 * last.Alive.Values.Max() / alive,
         trades = report.Days.Sum(d => d.Events.GetValueOrDefault(EventKinds.TradeSold)),
         food = last.Towns.ToDictionary(t => t.Name, t => t.Food),
+        towns = last.Towns.ToDictionary(t => t.Name, t => new { pop = t.Population, houses = t.Houses, homeless = t.Homeless, wood = t.Wood }),
     }));
 }
 catch (Exception ex) when (ex is ArgumentException or IOException or InvalidOperationException or UnauthorizedAccessException)

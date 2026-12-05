@@ -37,7 +37,8 @@ internal sealed class Report(Settings settings)
             Column TownField(string name, Func<SettlementView, long> get) =>
                 new($"{town.Name}_{name}", d => d.Towns.FirstOrDefault(t => t.Id == town.Id) is { } t ? get(t).ToString() : "");
             Table(town.Name, [TownField("food", t => t.Food), TownField("wood", t => t.Wood), TownField("coins", t => t.Coins),
-                TownField("population", t => t.Population), TownField("guards", t => t.Guards)]);
+                TownField("population", t => t.Population), TownField("guards", t => t.Guards),
+                TownField("houses", t => t.Houses), TownField("homeless", t => t.Homeless)]);
         }
         Table("Action starts", Enum.GetValues<ActionKind>().Select(k => Count($"starts_{k}", d => d.Actions.GetValueOrDefault(k))));
         var events = new (int Kind, string Name)[] { (EventKinds.AnimalTamed,"AnimalTamed"), (EventKinds.SpellCast,"SpellCast"),

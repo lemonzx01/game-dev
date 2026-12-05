@@ -186,6 +186,7 @@ public partial class MapRenderer : Node2D
                 DrawTextureRectRegion(terrainAtlas, new Rect2(new Vector2(x, y) * CellSize, Vector2.One * CellSize), new Rect2(TileFarmland * 16, 0, 16, 16));
                 if (crop > 0) DrawSprite(plants, Prop(crop >= 3 ? 6 : 5), x, y, 2f);
             }
+            foreach (var house in bridge.Houses(town.Id)) DrawHouse(house, faction);
             DrawSprite(plants, Prop(town.Faction == Faction.Human ? 7 : 8), town.X, town.Y, 2f);
             string label = $"{town.Name} ({town.Population})";
             int fontSize = (int)Mathf.Clamp(14 * scale, 8, 96);
@@ -193,6 +194,23 @@ public partial class MapRenderer : Node2D
             DrawStringOutline(font, at, label, HorizontalAlignment.Left, -1, fontSize, Mathf.Max(1, fontSize / 7), new Color(0.05f, 0.05f, 0.08f));
             DrawString(font, at, label, HorizontalAlignment.Left, -1, fontSize, faction);
         }
+    }
+
+    // R3: a plain readable house (walls, a roof in the town's colour, a door). A building site shows its outline and progress.
+    private void DrawHouse(HouseView house, Color faction)
+    {
+        var at = new Vector2(house.X, house.Y) * CellSize;
+        float c = CellSize;
+        if (!house.Built)
+        {
+            float done = (float)house.Labour / Mathf.Max(1, house.LabourNeeded);
+            DrawRect(new Rect2(at + new Vector2(0, c * (1 - done)), new Vector2(c, c * done)), new Color("8a6a45", 0.6f));
+            DrawRect(new Rect2(at, Vector2.One * c), new Color("d8b98a"), false, Mathf.Max(1, c / 16));
+            return;
+        }
+        DrawRect(new Rect2(at + new Vector2(c * 0.1f, c * 0.4f), new Vector2(c * 0.8f, c * 0.6f)), new Color("b58a5a"));
+        DrawColoredPolygon([at + new Vector2(0, c * 0.45f), at + new Vector2(c * 0.5f, -c * 0.05f), at + new Vector2(c, c * 0.45f)], faction.Darkened(0.35f));
+        DrawRect(new Rect2(at + new Vector2(c * 0.4f, c * 0.65f), new Vector2(c * 0.2f, c * 0.35f)), new Color("4a3524"));
     }
 
     // ---- Character animation (presentation only: reads rows, never changes the simulation) ----
