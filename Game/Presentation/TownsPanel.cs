@@ -24,6 +24,6 @@ public partial class TownsPanel : Label
         shownTick = bridge.Snapshot.Tick;
         Visible = bridge.Settlements().Count > 0;
         Text = string.Join("\n", bridge.Settlements().Select(t =>
-            $"{t.Name} ({t.Faction})  pop {t.Population}  houses {t.Houses}  homeless {t.Homeless}  food {t.Food}  wood {t.Wood}  coins {t.Coins}  guards {t.Guards}  traders out {t.TradersOut}"));
+            $"{t.Name} ({t.Faction}){(t.Abandoned ? " RUINS" : "")}  pop {t.Population}  houses {t.Houses}  homeless {t.Homeless}  food {t.Food} @{t.FoodPrice}  wood {t.Wood} @{t.WoodPrice}  coins {t.Coins}  guards {t.Guards}  traders out {t.TradersOut}"));
     }
 }

@@ -91,6 +91,7 @@ public static class Realism
         Body = BodyConfig.Realistic,
         Weather = WeatherConfig.Realistic, // R4 weather, cold and heat
         Settlements = o.Settlements with { HouseCost = 20 }, // R3 houses and households
+        Economy = EconomyConfig.Realistic, // R5 spoilage, prices, migration, abandoned towns
         Ecology = o.Ecology with { CarcassDecayTicks = 4800 },
         Climate = o.Climate with { WinterGrowthPercent = 60, MinGrowthTemperature = -3 }, // hardy winter forage grows on milder hours
         Resources = o.Resources with { Food = o.Resources.Food with { RegrowIntervalTicks = 240 } },
