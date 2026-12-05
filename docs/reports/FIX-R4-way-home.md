@@ -11,7 +11,8 @@ Follows the R4 trace: two villagers froze 18 tiles from home with an idle wolf i
   to it than both ends of the walk are avoided; with no such way, the plain route. A new sighting on the way plans again.
 - **Badly hurt and cold goes indoors** (health under 50%, below the species cold limit, own built house, no pressing need),
   then rests there.
-- **A worn-out defender drops a fight not yet joined** (badly hurt, or hunger/thirst past 65%, and not adjacent to the foe).
+- **A worn-out defender drops a fight not yet joined** (badly hurt, or hunger/thirst past 65%, and not adjacent to the foe). It takes refuge instead during an alarm,
+  and others no longer count it as help when judging whether the town can win.
 
 Nothing new is saved and the state schema stays 23; a game saved before this change loads and then behaves by these rules.
 
@@ -31,15 +32,17 @@ Nothing new is saved and the state schema stays 23; a game saved before this cha
 
 ## Verification
 
-- 172/172 test groups; `Tests/Simulation.Tests/FixR4Tests.cs` has 7 scenarios. Each rule, and both review fixes, was broken on
-  purpose and caught.
+- 173/173 test groups; `Tests/Simulation.Tests/FixR4Tests.cs` has 9 scenarios. The rules and the two review fixes were broken
+  on purpose and caught.
 - Six Godot acceptances pass. Save/load: copies reloaded every 29 ticks, 4 worlds × 55 days (17,872 round trips), no divergence.
-- Adversarial review: 1 real defect (reported twice): the plain-route fallback could be left with too few path nodes. Fixed.
-  One finding rejected: only the nearest feared creature is considered, so a harmless one can hide a farther dangerous one.
+- Two adversarial review rounds, one real defect each, both fixed: the plain-route fallback could be left with too few path
+  nodes (a detour now only uses what the tick has beyond one full plain search); a worn fighter wandered during an alarm.
+- Not changed: only the nearest feared creature is considered, so a harmless one can hide a farther dangerous one; a worn
+  lone guard raises no alarm for a foe it would otherwise fight; a worn caster stops casting at range.
 
 ## Limits
 
 - Day work outdoors in winter is unchanged: there is no general "too cold, go inside".
-- The long search is limited to 2,000 nodes; a very winding way home can still fail and the villager sleeps in place.
+- The long search is limited to 2,000 nodes (and with a per-tick path budget of 2,000 or less there is no detour at all); a very winding way home can still fail and the villager sleeps in place.
 - A harmless predator can be walked up to within 4 tiles between two decisions (every 10 ticks).
 - A brave villager can still stand "defending" against a foe behind an obstacle until worn out.
