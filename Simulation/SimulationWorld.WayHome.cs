@@ -1,0 +1,81 @@
+namespace FantasyWorld.Simulation;
+
+/// <summary>
+/// FIX-R4, with Body on: a villager is not pinned by a predator that is not after them, walks round remembered danger on
+/// the way home, sleeps at home however far away it is, and goes indoors when badly hurt and cold. Everything here is
+/// derived from saved state and the tick, so nothing new is saved.
+/// </summary>
+public sealed partial class SimulationWorld
+{
+    private const int ShelterScore = 400; // above settlement work and injured rest, below any pressing need or danger
+
+    /// <summary>A feared creature that is not after this person and is not close: kept in mind, but no reason to drop everything.</summary>
+    private bool IsDistantAndHarmless(EntityState e, EntityState threat, int distance, long now) =>
+        BodyCfg.Enabled && distance > DangerCfg.VillagerFleeDistance && IsSapient(SpeciesOf(e))
+        && SpeciesOf(threat)?.Hunts.Contains(e.Species) != true
+        && !(threat.Mind.Kind is ActionKind.Hunt or ActionKind.Defend && threat.Mind.TargetEntity == e.Id.Value)
+        && !IsStrongThreat(threat, now);
+
+    /// <summary>
+    /// Cells a walk home should keep out of: those within flee range (plus one) of a remembered danger, unless stepping
+    /// there leads no closer to it than where the walker already stands. Null when there is nothing to avoid.
+    /// </summary>
+    private Func<int, bool>? WayRoundDanger(EntityState e, long now)
+    {
+        if (!BodyCfg.Enabled || !HasRecentDangerMemory(e, now)) return null;
+        int keep = DangerCfg.VillagerFleeDistance + 1, width = options.MapWidth, x = e.X, y = e.Y;
+        return cell =>
+        {
+            int cx = cell % width, cy = cell / width;
+            foreach (var m in e.Psyche.Memories)
+            {
+                if (m.Kind is not (MemoryKind.SawThreat or MemoryKind.WasAttacked) || now - m.LastRelevantTick > PsyCfg.DangerMemoryTicks) continue;
+                int d = Math.Max(Math.Abs(cx - m.X), Math.Abs(cy - m.Y));
+                if (d <= keep && d < Math.Max(Math.Abs(x - m.X), Math.Abs(y - m.Y))) return false;
+            }
+            return true;
+        };
+    }
+
+    /// <summary>Remembers it; someone already walking home whose way now runs too close to it looks for another way.</summary>
+    private void NoteDistantThreat(EntityState e, EntityState threat, long now)
+    {
+        bool seenThere = false;
+        foreach (var m in e.Psyche.Memories)
+            seenThere |= m.Kind == MemoryKind.SawThreat && m.Subject == threat.Id.Value && m.X == threat.X && m.Y == threat.Y;
+        Remember(e, MemoryKind.SawThreat, threat.Id.Value, threat.X, threat.Y, now);
+        if (seenThere || e.Mind.AwaitingPath || e.Mind.Path is not { } path || !IsWalkingHome(e)) return;
+        if (WayRoundDanger(e, now) is not { } clear) return;
+        for (int i = e.Mind.PathIndex; i < path.Length; i++)
+            if (!clear(path[i]))
+            {
+                RequestPath(e, e.Mind.Kind);
+                return;
+            }
+    }
+
+    private static bool IsWalkingHome(EntityState e) =>
+        e.Mind.Kind == ActionKind.Sleep && !e.Mind.Resting || e.Mind.Kind == ActionKind.Work && e.WorkGoal == WorkGoal.ReturnHome;
+
+    /// <summary>Badly hurt, out in the cold, with a roof to go to and nothing more pressing.</summary>
+    private bool NeedsShelter(EntityState e, long now)
+    {
+        if (!BodyCfg.Enabled || !WeatherCfg.Enabled || e.OnTrip || e.TradePartner != 0 || SettlementOf(e) is null) return false;
+        if (HouseOf(e) is not { } house || !IsBuilt(house) || house.Cell == Cell(e.X, e.Y)) return false;
+        if (SpeciesOf(e) is not { } species || TemperatureAt(Cell(e.X, e.Y), now) >= species.ColdLimit) return false;
+        var v = e.Vitals.At(now, options.Vitals);
+        return v.Health < BodyCfg.InjuredRestHealth && v.Hunger < MindCfg.EatStartNeed && v.Thirst < MindCfg.DrinkStartNeed;
+    }
+
+    /// <summary>A walk to bed that needs the long search: home is out of sight, or there is danger to go round.</summary>
+    private bool IsLongWalkToBed(EntityState e, long now) =>
+        BodyCfg.Enabled && SettlementOf(e) is { } town && HomeSpot(e, town) is var (hx, hy)
+        && (Math.Max(Math.Abs(e.X - hx), Math.Abs(e.Y - hy)) > MindCfg.PerceptionRadius || HasRecentDangerMemory(e, now));
+
+    internal void MoveForTest(long id, int x, int y)
+    {
+        var e = entities[FindLive(id)];
+        MoveTo(e, Cell(x, y));
+        FinishAction(e, tick);
+    }
+}

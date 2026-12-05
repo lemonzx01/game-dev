@@ -33,7 +33,7 @@ using System.Reflection.PortableExecutable;
     .. RBTests.Cases,
     .. RPTests.Cases,
     .. RDTests.Cases,
-    .. R3Tests.Cases, .. R4Tests.Cases
+    .. R3Tests.Cases, .. R4Tests.Cases, .. FixR4Tests.Cases
 ];
 int failures = 0;
 foreach (var test in cases)

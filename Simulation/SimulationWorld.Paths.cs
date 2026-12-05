@@ -31,7 +31,8 @@ public sealed partial class SimulationWorld
     {
         WorkGoal.TradeTravel when e.TradePartner > 0 && e.TradePartner <= settlements.Count =>
             (settlements[e.TradePartner - 1].X, settlements[e.TradePartner - 1].Y),
-        WorkGoal.ReturnHome when SettlementOf(e) is { } home => (home.X, home.Y),
+        // FIX-R4: someone going indoors out of the cold heads for their house; every other return is to the centre.
+        WorkGoal.ReturnHome when SettlementOf(e) is { } home => NeedsShelter(e, tick + 1) ? HomeSpot(e, home) : (home.X, home.Y),
         _ => null,
     };
 
@@ -54,7 +55,8 @@ public sealed partial class SimulationWorld
                 continue;
             }
             // Long trade/return routes share the per-tick node budget and count all expansions.
-            bool longRoute = request.Kind == ActionKind.Work && IsLongRoute(e.WorkGoal);
+            bool toBed = request.Kind == ActionKind.Sleep && IsLongWalkToBed(e, now);
+            bool longRoute = toBed || request.Kind == ActionKind.Work && IsLongRoute(e.WorkGoal);
             long budget = longRoute ? longBudget : MindCfg.SearchNodeBudget;
             if (remaining < budget || (longRoute && routeSearchesLeft == 0)) break;
             pathQueue.Dequeue();
@@ -64,9 +66,19 @@ public sealed partial class SimulationWorld
             int[]? path;
             if (longRoute)
             {
-                var goal = LongRouteGoal(e);
+                var goal = toBed ? HomeSpot(e, SettlementOf(e)!) : LongRouteGoal(e);
                 if (goal is { } g)
-                    path = navigation.FindPath(terrain, options.MapWidth, options.MapHeight, e.X, e.Y, g.X, g.Y, (int)budget, out expanded);
+                {
+                    // FIX-R4: a walk home keeps clear of remembered danger; with no such way, the plain route.
+                    var detour = toBed || e.WorkGoal == WorkGoal.ReturnHome ? WayRoundDanger(e, now) : null;
+                    path = navigation.FindPath(terrain, options.MapWidth, options.MapHeight, e.X, e.Y, g.X, g.Y, (int)budget, out expanded, detour);
+                    int spare = (int)Math.Min(budget, remaining - expanded);
+                    if (path is null && detour is not null && spare > 0)
+                    {
+                        path = navigation.FindPath(terrain, options.MapWidth, options.MapHeight, e.X, e.Y, g.X, g.Y, spare, out int more);
+                        expanded += more;
+                    }
+                }
                 else
                 {
                     expanded = 0;
