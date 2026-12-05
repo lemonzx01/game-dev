@@ -17,6 +17,8 @@ internal static class FixR4Tests
         ("FIX-R4 an idle wolf on the way home is walked round, also across save and load", RoundTheWolf),
         ("FIX-R4 only a harmless predator at a distance is ignored", WhoIsFled),
         ("FIX-R4 the badly hurt go indoors out of the cold", IndoorsWhenHurt),
+        ("FIX-R4 a predator beside the house is still walked round to the door", DangerByTheDoor),
+        ("FIX-R4 when there is no way round, the plain route still gets a full search", FallbackNotStarved),
     ];
 
     private static void Check(bool ok, string message)
@@ -26,9 +28,12 @@ internal static class FixR4Tests
 
     // 48x28 open grass, a town at (12,12). Day 1 is mild (a house goes up); later days are summer at `later` degrees.
     private static (SimulationWorld World, long Owner, HouseView House) Village(int later, ImmutableSortedDictionary<int, SpeciesDef>? species = null,
-        (int X, int Y)? pen = null)
+        (int X, int Y)? pen = null, int width = 48, int height = 28, (int X, int GapY)? wall = null)
     {
-        var rows = Enumerable.Range(0, 28).Select(y => y is 0 or 27 ? new string('^', 48) : "^" + new string('.', 46) + "^").ToArray();
+        var rows = Enumerable.Range(0, height).Select(y => y == 0 || y == height - 1 ? new string('^', width) : "^" + new string('.', width - 2) + "^").ToArray();
+        if (wall is var (wx, gap)) // a ridge with one pass through it
+            for (int y = 1; y < height - 1; y++)
+                if (y != gap) rows[y] = rows[y][..wx] + "^" + rows[y][(wx + 1)..];
         if (pen is var (px, py)) // a one-tile pen: whoever stands in it cannot leave
             for (int y = py - 1; y <= py + 1; y++)
                 rows[y] = new string(rows[y].Select((c, x) => Math.Abs(x - px) <= 1 && (x, y) != (px, py) ? '^' : c).ToArray());
@@ -36,7 +41,7 @@ internal static class FixR4Tests
         var weather = WeatherConfig.Realistic with { SpringWetPerMille = 0, SummerWetPerMille = 0, SummerDroughtPerMille = 0 };
         var world = new SimulationWorld(new SimulationOptions
         {
-            WorldId = W, Seed = 17, MapWidth = 48, MapHeight = 28, Map = MapOverride.FromRows(rows, []),
+            WorldId = W, Seed = 17, MapWidth = width, MapHeight = height, Map = MapOverride.FromRows(rows, []),
             Species = species ?? Default, Climate = climate, Weather = weather, Calendar = new CalendarConfig(2400, 1),
             Vitals = new VitalsConfig(0, 0, 0, 0, 200, 250_000, 100_000, 4),
             Mind = MindConfig.Default with { FatiguePerTick = 0 },
@@ -110,6 +115,45 @@ internal static class FixR4Tests
         });
         Check(flights <= 2, $"no running to and fro ({flights} flights)");
         Check(nearest >= 4, $"kept away from the wolf ({nearest})");
+    }
+
+    // The remembered danger is five tiles from the door, on the side the walker comes from: home is still reached round it.
+    // (A real wolf there would be inside the town and raise the alarm instead.)
+    private static void DangerByTheDoor()
+    {
+        var (world, owner, house) = Village(12);
+        RunTo(world, 1990);
+        world.MoveForTest(owner, house.X + 24, house.Y);
+        world.RememberDangerForTest(owner, house.X + 5, house.Y);
+        int nearest = int.MaxValue;
+        Until(world, () => world.IsAsleepForTest(owner) && world.PositionOf(owner) == (house.X, house.Y), 400, "home past the danger at the door", () =>
+        {
+            var at = world.PositionOf(owner);
+            nearest = Math.Min(nearest, Math.Max(Math.Abs(at.X - house.X - 5), Math.Abs(at.Y - house.Y)));
+        });
+        Check(nearest >= 5, $"kept as far from it as the door is ({nearest})");
+    }
+
+    // Two sleepers walk home through the only pass. The second fears the pass itself, so its search round it fails after the
+    // whole budget; the plain search that follows must not be cut short by the first sleeper's search in the same tick.
+    private static void FallbackNotStarved()
+    {
+        var (world, _, _) = Village(12, width: 100, height: 40, wall: (40, 37));
+        var ids = world.LivePositionsForTest().Select(p => p.Id).Order().ToArray();
+        RunTo(world, 1980);
+        RunTo(world, 2000);
+        foreach (long id in ids) world.MoveForTest(id, 62, 12);
+        world.RememberDangerForTest(ids[1], 40, 37);
+        int failed = 0;
+        long cursor = 0;
+        Until(world, () => ids.All(world.IsAsleepForTest), 900, "both asleep", () =>
+        {
+            var page = world.ReadEvents(cursor, 256);
+            failed += page.Records.Count(e => e.Kind == EventKinds.PathFailed);
+            cursor = page.NextCursor;
+        });
+        foreach (long id in ids)
+            Check(world.PositionOf(id).X < 40, $"#{id} got home through the pass, not asleep where the search gave up ({world.PositionOf(id)})");
     }
 
     private static void WhoIsFled()

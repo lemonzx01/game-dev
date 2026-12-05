@@ -17,10 +17,10 @@ public sealed partial class SimulationWorld
         && !IsStrongThreat(threat, now);
 
     /// <summary>
-    /// Cells a walk home should keep out of: those within flee range (plus one) of a remembered danger, unless stepping
-    /// there leads no closer to it than where the walker already stands. Null when there is nothing to avoid.
+    /// Cells a walk home should keep out of: those within flee range (plus one) of a remembered danger and closer to it
+    /// than both ends of the walk are (so a danger beside the door still leaves a way in). Null when there is nothing to avoid.
     /// </summary>
-    private Func<int, bool>? WayRoundDanger(EntityState e, long now)
+    private Func<int, bool>? WayRoundDanger(EntityState e, (int X, int Y) goal, long now)
     {
         if (!BodyCfg.Enabled || !HasRecentDangerMemory(e, now)) return null;
         int keep = DangerCfg.VillagerFleeDistance + 1, width = options.MapWidth, x = e.X, y = e.Y;
@@ -31,7 +31,8 @@ public sealed partial class SimulationWorld
             {
                 if (m.Kind is not (MemoryKind.SawThreat or MemoryKind.WasAttacked) || now - m.LastRelevantTick > PsyCfg.DangerMemoryTicks) continue;
                 int d = Math.Max(Math.Abs(cx - m.X), Math.Abs(cy - m.Y));
-                if (d <= keep && d < Math.Max(Math.Abs(x - m.X), Math.Abs(y - m.Y))) return false;
+                int ends = Math.Min(Math.Max(Math.Abs(x - m.X), Math.Abs(y - m.Y)), Math.Max(Math.Abs(goal.X - m.X), Math.Abs(goal.Y - m.Y)));
+                if (d <= keep && d < ends) return false;
             }
             return true;
         };
@@ -45,7 +46,8 @@ public sealed partial class SimulationWorld
             seenThere |= m.Kind == MemoryKind.SawThreat && m.Subject == threat.Id.Value && m.X == threat.X && m.Y == threat.Y;
         Remember(e, MemoryKind.SawThreat, threat.Id.Value, threat.X, threat.Y, now);
         if (seenThere || e.Mind.AwaitingPath || e.Mind.Path is not { } path || !IsWalkingHome(e)) return;
-        if (WayRoundDanger(e, now) is not { } clear) return;
+        var goal = e.Mind.Kind == ActionKind.Sleep ? HomeSpot(e, SettlementOf(e)!) : LongRouteGoal(e)!.Value;
+        if (WayRoundDanger(e, goal, now) is not { } clear) return;
         for (int i = e.Mind.PathIndex; i < path.Length; i++)
             if (!clear(path[i]))
             {
@@ -71,6 +73,8 @@ public sealed partial class SimulationWorld
     private bool IsLongWalkToBed(EntityState e, long now) =>
         BodyCfg.Enabled && SettlementOf(e) is { } town && HomeSpot(e, town) is var (hx, hy)
         && (Math.Max(Math.Abs(e.X - hx), Math.Abs(e.Y - hy)) > MindCfg.PerceptionRadius || HasRecentDangerMemory(e, now));
+
+    internal void RememberDangerForTest(long id, int x, int y) => Remember(entities[FindLive(id)], MemoryKind.SawThreat, 999_999, x, y, tick);
 
     internal void MoveForTest(long id, int x, int y)
     {

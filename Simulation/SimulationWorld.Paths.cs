@@ -58,7 +58,12 @@ public sealed partial class SimulationWorld
             bool toBed = request.Kind == ActionKind.Sleep && IsLongWalkToBed(e, now);
             bool longRoute = toBed || request.Kind == ActionKind.Work && IsLongRoute(e.WorkGoal);
             long budget = longRoute ? longBudget : MindCfg.SearchNodeBudget;
-            if (remaining < budget || (longRoute && routeSearchesLeft == 0)) break;
+            // FIX-R4: a walk home keeps clear of remembered danger and falls back to the plain route; start it only with
+            // room for both searches, so the fallback is not starved by what ran earlier in the tick.
+            (int X, int Y)? goal = !longRoute ? null : toBed ? HomeSpot(e, SettlementOf(e)!) : LongRouteGoal(e);
+            var detour = goal is { } to && (toBed || e.WorkGoal == WorkGoal.ReturnHome) ? WayRoundDanger(e, to, now) : null;
+            long need = detour is null ? budget : Math.Min(MindCfg.PathNodeBudgetPerTick, 2 * budget);
+            if (remaining < need || (longRoute && routeSearchesLeft == 0)) break;
             pathQueue.Dequeue();
             if (longRoute) routeSearchesLeft--;
             navigation ??= new Navigation(terrain.Length);
@@ -66,11 +71,8 @@ public sealed partial class SimulationWorld
             int[]? path;
             if (longRoute)
             {
-                var goal = toBed ? HomeSpot(e, SettlementOf(e)!) : LongRouteGoal(e);
                 if (goal is { } g)
                 {
-                    // FIX-R4: a walk home keeps clear of remembered danger; with no such way, the plain route.
-                    var detour = toBed || e.WorkGoal == WorkGoal.ReturnHome ? WayRoundDanger(e, now) : null;
                     path = navigation.FindPath(terrain, options.MapWidth, options.MapHeight, e.X, e.Y, g.X, g.Y, (int)budget, out expanded, detour);
                     int spare = (int)Math.Min(budget, remaining - expanded);
                     if (path is null && detour is not null && spare > 0)
