@@ -6,6 +6,10 @@ T001–T014 DONE and merged to main (2026-11-24; T003–T014 merged by owner ins
 
 ## Handoff log
 
+**2026-12-05 | Claude Code | FIX-R4 the way home | main | merged**
+
+- Members sleep at home from any distance, ignore a distant predator that is not after them, walk round remembered danger, go indoors when hurt and cold; worn-out defenders drop a fight not yet joined. 173/173 tests, 6 Godot acceptances, sweep clean. 20 worlds x 60 days: townsfolk exposure/thirst deaths 3 -> 0, starvation share 14.5 -> 14.2%. docs/reports/FIX-R4-way-home.md.
+
 **2026-12-05 | Claude Code | R4 weather, cold and shelter | main | merged**
 
 - Daily weather from seed (rain, snow, drought); cold harms the unsheltered (houses shelter people, forest shelters animals), heat raises thirst, rain/drought change growth. Schema 23, 165/165 tests, 6 Godot acceptances, save/load sweep clean. 60 days: starvation share 16.6% (before 16.0%), 2 townsfolk froze while cut off by a wolf. Not seen on screen; nobody seeks shelter on purpose. docs/reports/R4-weather.md.

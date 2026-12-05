@@ -24,12 +24,14 @@ Done: FIX-R1 (12/12), FIX-R2 (14 of 15; #13 open), FIX-R2-visuals, R1, R2, FIX-R
 | K7 | L | One generic book per town; there is no teaching, and no book topics. | T017 open item. |
 | K8 | L | Fixed prices; trade starts only when a town runs short. | T016 open item. |
 | K9 | L | Old saves are rejected after every schema bump (currently 22); there is no migration code. | T013 open item; fine before the first release. |
-| K12 | L | A member more than 8 tiles from their house sleeps where they stand. | R3 review; the same search limit applied to the town centre before. |
+| K12 | L | Fixed by FIX-R4 within the 2,000-node long search: a member far from home now walks there to sleep. A very winding way can still fail. | FIX-R4. |
 | K13 | L | A town with no reachable timber cannot build, so it has no births. | R3; timber trade and migration belong to R5. |
 | K14 | L | Parents do not bring children food from storage; children feed themselves. | R3 deferred item. |
 | K15 | L | House-site and refuge searches are outside the per-tick path budget; only opening-sized towns are timed. | docs/reports/R3-houses.md |
-| K16 | M | Nobody seeks shelter: guards on watch, injured people resting in place and members far from home stay out in the cold. | R4; a "go to shelter" action is the follow-up. K12 now also means exposure. |
-| K17 | M | A predator between a villager and home pins them outdoors for days; they flee without going round it. | R4 trace, seed 6: two froze this way. |
+| K16 | M | Partly fixed (FIX-R4): the badly hurt go indoors. Guards on watch and day work still stay out in the cold. | R4, FIX-R4. |
+| K17 | L | Fixed by FIX-R4: a predator that is not hunting people no longer pins a villager away from home. | FIX-R4. |
+| K18 | M | A defender keeps a fight against a foe it cannot reach (water or rock between) until worn out; it moves greedily, not by a path. | Seen in FIX-R4 seed 14; older than that task. |
+| K19 | L | Only the nearest feared creature is considered, so a harmless predator can hide a farther dangerous one. | FIX-R4 review. |
 
 ## Presentation
 | ID | Sev | Issue | Notes |
