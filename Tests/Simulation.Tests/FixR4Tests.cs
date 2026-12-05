@@ -29,7 +29,7 @@ internal static class FixR4Tests
 
     // 48x28 open grass, a town at (12,12). Day 1 is mild (a house goes up); later days are summer at `later` degrees.
     private static (SimulationWorld World, long Owner, HouseView House) Village(int later, ImmutableSortedDictionary<int, SpeciesDef>? species = null,
-        (int X, int Y)? pen = null, int width = 48, int height = 28, (int X, int GapY)? wall = null)
+        (int X, int Y)? pen = null, int width = 48, int height = 28, (int X, int GapY)? wall = null, int pathNodes = 4000)
     {
         var rows = Enumerable.Range(0, height).Select(y => y == 0 || y == height - 1 ? new string('^', width) : "^" + new string('.', width - 2) + "^").ToArray();
         if (wall is var (wx, gap)) // a ridge with one pass through it
@@ -45,7 +45,7 @@ internal static class FixR4Tests
             WorldId = W, Seed = 17, MapWidth = width, MapHeight = height, Map = MapOverride.FromRows(rows, []),
             Species = species ?? Default, Climate = climate, Weather = weather, Calendar = new CalendarConfig(2400, 1),
             Vitals = new VitalsConfig(0, 0, 0, 0, 200, 250_000, 100_000, 4),
-            Mind = MindConfig.Default with { FatiguePerTick = 0 },
+            Mind = MindConfig.Default with { FatiguePerTick = 0, PathNodeBudgetPerTick = pathNodes },
             Settlements = SettlementConfig.Default with { FarmPlots = 0, FoodTarget = 0, WoodTarget = 0, HouseCost = 20 },
             Body = BodyConfig.Realistic with { GuardsKeepWatch = false },
             Magic = MagicConfig.Default with { MinScholarshipLevel = 10 },
@@ -137,24 +137,24 @@ internal static class FixR4Tests
 
     // Two sleepers walk home through the only pass. The second fears the pass itself, so its search round it fails after the
     // whole budget; the plain search that follows must not be cut short by the first sleeper's search in the same tick.
+    // Also with a tick budget too small for two searches: then there is no detour, and the plain search keeps all of it.
     private static void FallbackNotStarved()
     {
-        var (world, _, _) = Village(12, width: 100, height: 40, wall: (40, 37));
+        WalkThroughThePass(4000);
+        WalkThroughThePass(1400);
+    }
+
+    private static void WalkThroughThePass(int pathNodes)
+    {
+        var (world, _, _) = Village(12, width: 100, height: 40, wall: (40, 37), pathNodes: pathNodes);
         var ids = world.LivePositionsForTest().Select(p => p.Id).Order().ToArray();
         RunTo(world, 1980);
         RunTo(world, 2000);
         foreach (long id in ids) world.MoveForTest(id, 62, 12);
         world.RememberDangerForTest(ids[1], 40, 37);
-        int failed = 0;
-        long cursor = 0;
-        Until(world, () => ids.All(world.IsAsleepForTest), 900, "both asleep", () =>
-        {
-            var page = world.ReadEvents(cursor, 256);
-            failed += page.Records.Count(e => e.Kind == EventKinds.PathFailed);
-            cursor = page.NextCursor;
-        });
+        Until(world, () => ids.All(world.IsAsleepForTest), 900, $"both asleep ({pathNodes})");
         foreach (long id in ids)
-            Check(world.PositionOf(id).X < 40, $"#{id} got home through the pass, not asleep where the search gave up ({world.PositionOf(id)})");
+            Check(world.PositionOf(id).X < 40, $"#{id} got home through the pass, not asleep where the search gave up ({pathNodes}; {world.PositionOf(id)})");
     }
 
     // The wolf is penned inside the town grounds; the guard cannot get at it.
@@ -166,7 +166,12 @@ internal static class FixR4Tests
         world.Step();
         world.MoveForTest(guard, 28, 12);
         Until(world, () => world.ActionOf(guard) == ActionKind.Defend, 100, "the guard goes for the wolf");
+        long mate = world.LivePositionsForTest().Select(p => p.Id).First(i => i != guard && Of(world, i).SpeciesKey == Human);
+        long wolf = world.LivePositionsForTest().Select(p => p.Id).Single(i => Of(world, i).SpeciesKey == Wolf);
+        world.MoveForTest(mate, 28, 13);
+        Check(world.CountsAsDefenderForTest(mate, guard, wolf), "a fit guard counts as help");
         world.SetHungerForTest(guard, 800_000);
+        Check(!world.CountsAsDefenderForTest(mate, guard, wolf), "one too worn to come does not");
         Until(world, () => Of(world, guard).Hunger < 300_000, 600, "gives up, goes to the store and eats");
     }
 

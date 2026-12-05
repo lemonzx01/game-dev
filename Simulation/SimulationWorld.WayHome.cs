@@ -88,6 +88,12 @@ public sealed partial class SimulationWorld
 
     internal void RememberDangerForTest(long id, int x, int y) => Remember(entities[FindLive(id)], MemoryKind.SawThreat, 999_999, x, y, tick);
 
+    internal bool CountsAsDefenderForTest(long actor, long ally, long foe)
+    {
+        var a = entities[FindLive(actor)];
+        return IsWillingTownDefender(a, entities[FindLive(ally)], entities[FindLive(foe)], SettlementOf(a), tick);
+    }
+
     internal void MoveForTest(long id, int x, int y)
     {
         var e = entities[FindLive(id)];

@@ -82,6 +82,7 @@ public sealed partial class SimulationWorld
     private bool IsWillingTownDefender(EntityState actor, EntityState o, EntityState foe, Settlement? town, long now)
     {
         if (o.LifeState != LifeStates.Alive || IsAsleep(o) || !CanHarm(o, foe) || AttackPower(o) <= 0) return false;
+        if (o != actor && TooWornToChase(o, foe, tick + 1)) return false; // FIX-R4: an ally who will not come does not count
         if (town is not null)
         {
             if (o.SettlementId != town.Id || o.OnTrip) return false;

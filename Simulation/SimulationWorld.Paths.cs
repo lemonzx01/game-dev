@@ -62,7 +62,10 @@ public sealed partial class SimulationWorld
             // room for both searches, so the fallback is not starved by what ran earlier in the tick.
             (int X, int Y)? goal = !longRoute ? null : toBed ? HomeSpot(e, SettlementOf(e)!) : LongRouteGoal(e);
             var detour = goal is { } to && (toBed || e.WorkGoal == WorkGoal.ReturnHome) ? WayRoundDanger(e, to, now) : null;
-            long need = detour is null ? budget : Math.Min(MindCfg.PathNodeBudgetPerTick, 2 * budget);
+            // The detour only ever gets what the tick has beyond one full plain search; with nothing beyond, no detour.
+            long around = detour is null ? 0 : Math.Min(budget, MindCfg.PathNodeBudgetPerTick - budget);
+            if (around <= 0) detour = null;
+            long need = budget + around;
             if (remaining < need || (longRoute && routeSearchesLeft == 0)) break;
             pathQueue.Dequeue();
             if (longRoute) routeSearchesLeft--;
@@ -73,11 +76,11 @@ public sealed partial class SimulationWorld
             {
                 if (goal is { } g)
                 {
-                    path = navigation.FindPath(terrain, options.MapWidth, options.MapHeight, e.X, e.Y, g.X, g.Y, (int)budget, out expanded, detour);
-                    int spare = (int)Math.Min(budget, remaining - expanded);
-                    if (path is null && detour is not null && spare > 0)
+                    path = navigation.FindPath(terrain, options.MapWidth, options.MapHeight, e.X, e.Y, g.X, g.Y,
+                        (int)(detour is null ? budget : around), out expanded, detour);
+                    if (path is null && detour is not null)
                     {
-                        path = navigation.FindPath(terrain, options.MapWidth, options.MapHeight, e.X, e.Y, g.X, g.Y, spare, out int more);
+                        path = navigation.FindPath(terrain, options.MapWidth, options.MapHeight, e.X, e.Y, g.X, g.Y, (int)budget, out int more);
                         expanded += more;
                     }
                 }
