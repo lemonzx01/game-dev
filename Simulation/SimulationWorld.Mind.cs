@@ -399,6 +399,12 @@ public sealed partial class SimulationWorld
         {
             if (!TryScanNearestThreat(e, now, out threat, out distance)) return;
             if (threat is not null && IsAsleep(e) && distance > BodyCfg.AwareDistance) { threat = null; distance = 0; } // R1: sleepers notice only close danger
+            if (threat is not null && IsDistantAndHarmless(e, threat, distance, now)) // FIX-R4: remembered, not fled
+            {
+                NoteDistantThreat(e, threat, now);
+                threat = null;
+                distance = 0;
+            }
             e.Mind.PendingThreatId = threat?.Id.Value ?? 0;
             e.Mind.PendingThreatDist = distance;
             if (threat is not null) OnThreatSeen(e, threat, distance, now); // danger raises fear and is remembered
@@ -489,7 +495,7 @@ public sealed partial class SimulationWorld
             ScheduleThink(e, now + (threat is null && !inTownAlarm ? cfg.ThinkIntervalTicks : cfg.DangerThinkIntervalTicks));
 
         long fatigue = FatigueAt(e.Mind, now);
-        Span<(int Score, ActionKind Kind)> candidates = stackalloc (int, ActionKind)[15];
+        Span<(int Score, ActionKind Kind)> candidates = stackalloc (int, ActionKind)[16];
         int n = 0;
         // Guards fight threats inside the town (T016); when outmatched they raise the alarm and retreat (R2).
         ResolveCombatOrAlarmCandidates(e, town, threat, distance, townThreat, now,
@@ -510,8 +516,12 @@ public sealed partial class SimulationWorld
         int homeward = HomeForNeedsScore(e, v.Thirst, v.Hunger, current, now);
         if (homeward > 0)
             candidates[n++] = (homeward, ActionKind.Work);
+        // FIX-R4: badly hurt in the cold, go indoors first (the injured rest then happens under the roof).
+        bool freezing = threat is null && !inTownAlarm && NeedsShelter(e, now) && !OnCooldown(e.Mind, ActionKind.Work, now);
+        if (freezing)
+            candidates[n++] = (ShelterScore, ActionKind.Work);
         // Other work in progress does not count as going home: restart it as the walk home (unless the route just failed).
-        bool turnHome = homeward > 0 && current == ActionKind.Work && e.WorkGoal != WorkGoal.ReturnHome && !OnCooldown(e.Mind, ActionKind.Work, now);
+        bool turnHome = (homeward > 0 || freezing) && current == ActionKind.Work && e.WorkGoal != WorkGoal.ReturnHome && !OnCooldown(e.Mind, ActionKind.Work, now);
         // Predators hunt only when hungry; a reachable carcass (Eat) is preferred by one point.
         if ((SpeciesOf(e)?.Hunts.Length ?? 0) > 0 && (v.Hunger >= cfg.EatStartNeed || current == ActionKind.Hunt))
             candidates[n++] = ((int)(v.Hunger / 1_000) - 1, ActionKind.Hunt);
@@ -610,6 +620,11 @@ public sealed partial class SimulationWorld
                 {
                     if (OnCooldown(e.Mind, kind, now)) return false; // the route home was just unreachable
                     e.WorkGoal = WorkGoal.ReturnHome;                // long route to the town centre; the job is kept
+                    break;
+                }
+                if (NeedsShelter(e, now) && !OnCooldown(e.Mind, kind, now))
+                {
+                    e.WorkGoal = WorkGoal.ReturnHome;                // FIX-R4: indoors, out of the cold; the job is kept
                     break;
                 }
                 if (OnCooldown(e.Mind, kind, now) || PlanWork(e) is not (var goal and not WorkGoal.None)) return false;

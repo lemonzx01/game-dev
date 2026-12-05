@@ -31,7 +31,8 @@ public sealed partial class SimulationWorld
     {
         WorkGoal.TradeTravel when e.TradePartner > 0 && e.TradePartner <= settlements.Count =>
             (settlements[e.TradePartner - 1].X, settlements[e.TradePartner - 1].Y),
-        WorkGoal.ReturnHome when SettlementOf(e) is { } home => (home.X, home.Y),
+        // FIX-R4: someone going indoors out of the cold heads for their house; every other return is to the centre.
+        WorkGoal.ReturnHome when SettlementOf(e) is { } home => NeedsShelter(e, tick + 1) ? HomeSpot(e, home) : (home.X, home.Y),
         _ => null,
     };
 
@@ -54,9 +55,18 @@ public sealed partial class SimulationWorld
                 continue;
             }
             // Long trade/return routes share the per-tick node budget and count all expansions.
-            bool longRoute = request.Kind == ActionKind.Work && IsLongRoute(e.WorkGoal);
+            bool toBed = request.Kind == ActionKind.Sleep && IsLongWalkToBed(e, now);
+            bool longRoute = toBed || request.Kind == ActionKind.Work && IsLongRoute(e.WorkGoal);
             long budget = longRoute ? longBudget : MindCfg.SearchNodeBudget;
-            if (remaining < budget || (longRoute && routeSearchesLeft == 0)) break;
+            // FIX-R4: a walk home keeps clear of remembered danger and falls back to the plain route; start it only with
+            // room for both searches, so the fallback is not starved by what ran earlier in the tick.
+            (int X, int Y)? goal = !longRoute ? null : toBed ? HomeSpot(e, SettlementOf(e)!) : LongRouteGoal(e);
+            var detour = goal is { } to && (toBed || e.WorkGoal == WorkGoal.ReturnHome) ? WayRoundDanger(e, to, now) : null;
+            // The detour only ever gets what the tick has beyond one full plain search; with nothing beyond, no detour.
+            long around = detour is null ? 0 : Math.Min(budget, MindCfg.PathNodeBudgetPerTick - budget);
+            if (around <= 0) detour = null;
+            long need = budget + around;
+            if (remaining < need || (longRoute && routeSearchesLeft == 0)) break;
             pathQueue.Dequeue();
             if (longRoute) routeSearchesLeft--;
             navigation ??= new Navigation(terrain.Length);
@@ -64,9 +74,16 @@ public sealed partial class SimulationWorld
             int[]? path;
             if (longRoute)
             {
-                var goal = LongRouteGoal(e);
                 if (goal is { } g)
-                    path = navigation.FindPath(terrain, options.MapWidth, options.MapHeight, e.X, e.Y, g.X, g.Y, (int)budget, out expanded);
+                {
+                    path = navigation.FindPath(terrain, options.MapWidth, options.MapHeight, e.X, e.Y, g.X, g.Y,
+                        (int)(detour is null ? budget : around), out expanded, detour);
+                    if (path is null && detour is not null)
+                    {
+                        path = navigation.FindPath(terrain, options.MapWidth, options.MapHeight, e.X, e.Y, g.X, g.Y, (int)budget, out int more);
+                        expanded += more;
+                    }
+                }
                 else
                 {
                     expanded = 0;

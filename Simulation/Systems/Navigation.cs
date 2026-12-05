@@ -89,7 +89,7 @@ internal sealed class Navigation
     /// and treats paths exceeding the budget as unreachable (null).
     /// </summary>
     public int[]? FindPath(Terrain[] terrain, int width, int height, int startX, int startY,
-        int goalX, int goalY, int nodeBudget, out int expanded)
+        int goalX, int goalY, int nodeBudget, out int expanded, Func<int, bool>? canVisit = null)
     {
         expanded = 0;
         int start = startY * width + startX;
@@ -127,6 +127,7 @@ internal sealed class Navigation
                 int st = stamp[next];
                 if (st == closedStamp || !TerrainRules.IsPassable(terrain[next])) continue;
                 if (st == openStamp && nextG >= gScore[next]) continue;
+                if (canVisit is not null && !canVisit(next)) continue;
                 stamp[next] = openStamp;
                 gScore[next] = nextG;
                 parent[next] = cell;
