@@ -46,6 +46,10 @@ At 60 days the R3 towns have 31–41 people in 13–19 houses and nobody homeles
 Save/load sweep: seeds 1, 2, 5, 7, 9 for 60 days, saved and reloaded every 29 ticks (4,965 round trips each) with a
 reloaded copy run in lockstep.
 
+Step time (60-day games, seeds 5, 6, 8, two runs each, idle machine): mean 0.11–0.14 ms against 0.10–0.13 ms on main;
+worst daily p99 0.8–1.3 ms against 0.6–1.0 ms. The house-site and route searches are not counted against the per-tick path
+budget and allocate on each call; towns much larger than the opening ones (about 40 people) have not been measured.
+
 ## Not done
 - **Parents bring food from storage** (in the roadmap text, not in the acceptance list): children feed themselves as before.
 - A town whose reachable timber runs out, or a god-founded town without timber, cannot build and therefore has no births.
