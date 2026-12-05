@@ -94,6 +94,17 @@ public sealed partial class SimulationWorld
         return IsWillingTownDefender(a, entities[FindLive(ally)], entities[FindLive(foe)], SettlementOf(a), tick);
     }
 
+    internal void SetAlarmForTest(int settlementId, long foe)
+    {
+        var town = settlements[settlementId - 1];
+        var threat = entities[FindLive(foe)];
+        town.AlarmUntil = tick + DangerCfg.AlarmDurationTicks;
+        town.AlarmThreatId = foe;
+        town.AlarmThreatX = threat.X;
+        town.AlarmThreatY = threat.Y;
+        town.AlarmLastSeenTick = tick;
+    }
+
     internal void MoveForTest(long id, int x, int y)
     {
         var e = entities[FindLive(id)];

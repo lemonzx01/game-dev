@@ -502,7 +502,7 @@ public sealed partial class SimulationWorld
             out var defendTarget, out bool guardRetreat, out bool gatherAtCentre, out inTownAlarm);
         if (inTownAlarm && threat is null && !resuming)
             ScheduleThink(e, now + cfg.DangerThinkIntervalTicks);
-        if (defendTarget is not null && !TooWornToChase(e, defendTarget, now))
+        if (defendTarget is not null)
             candidates[n++] = (TradeCfg.DefendScore, ActionKind.Defend);
         if (threat is not null && (!guardRetreat || PreferFleeOverGather(e, town, threat, distance, guardRetreat: true)))
             candidates[n++] = (FleeScore(e, distance, now) + (inTownAlarm && distance <= DangerCfg.VillagerFleeDistance ? DangerCfg.GatherScore : 0), ActionKind.Flee); // personality and fear decide how close is too close

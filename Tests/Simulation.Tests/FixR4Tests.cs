@@ -20,6 +20,7 @@ internal static class FixR4Tests
         ("FIX-R4 a predator beside the house is still walked round to the door", DangerByTheDoor),
         ("FIX-R4 when there is no way round, the plain route still gets a full search", FallbackNotStarved),
         ("FIX-R4 a guard who cannot reach the foe gives up before dying of hunger", GuardGivesUp),
+        ("FIX-R4 the badly hurt take refuge during an alarm instead of wandering", HurtTakeRefuge),
     ];
 
     private static void Check(bool ok, string message)
@@ -173,6 +174,27 @@ internal static class FixR4Tests
         world.SetHungerForTest(guard, 800_000);
         Check(!world.CountsAsDefenderForTest(mate, guard, wolf), "one too worn to come does not");
         Until(world, () => Of(world, guard).Hunger < 300_000, 600, "gives up, goes to the store and eats");
+    }
+
+    private static void HurtTakeRefuge()
+    {
+        var (world, _, _) = Village(12, pen: (20, 12));
+        var ids = world.LivePositionsForTest().Select(p => p.Id).ToArray();
+        long villager = ids.Single(i => Of(world, i).Job != Job.Guard);
+        world.SubmitCommand(new SpawnEntityCommand(W, God, CommandModes.God, 20, 12, Wolf));
+        world.Step();
+        long wolf = world.LivePositionsForTest().Select(p => p.Id).Single(i => Of(world, i).SpeciesKey == Wolf);
+        world.SetBraveryForTest(villager, 1000);
+        world.SetHealthForTest(villager, 300_000);
+        world.MoveForTest(villager, 12, 18); // inside the grounds, the foe out of sight
+        world.SetAlarmForTest(1, wolf);
+        var seen = new HashSet<ActionKind>();
+        for (int t = 0; t < 20; t++)
+        {
+            world.Step();
+            seen.Add(world.ActionOf(villager));
+        }
+        Check(world.ActionOf(villager) == ActionKind.Gather && !seen.Contains(ActionKind.Wander), $"takes refuge ({string.Join(",", seen)})");
     }
 
     private static void WhoIsFled()

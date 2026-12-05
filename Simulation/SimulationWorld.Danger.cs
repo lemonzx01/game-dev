@@ -316,6 +316,9 @@ public sealed partial class SimulationWorld
             inTownAlarm = IsTownAlarmActiveForMember(e, town, now);
         }
 
+        // FIX-R4: someone too worn to go drops the fight here, so that during an alarm they take refuge instead.
+        if (defendTarget is not null && TooWornToChase(e, defendTarget, now)) defendTarget = null;
+
         if (guardRetreat || (inTownAlarm && defendTarget is null))
             gatherAtCentre = true;
     }
