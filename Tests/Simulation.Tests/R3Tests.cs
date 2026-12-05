@@ -226,11 +226,13 @@ internal static class R3Tests
         int x = home.X >= 12 ? 3 : 21, y = home.Y >= 12 ? 3 : 21;
         town.World.SubmitCommand(new SpawnEntityCommand(W, God, CommandModes.God, x, y, Dragon));
         bool alarm = false, sheltered = false;
+        int stayed = 0; // passing by on the way to the centre is not sheltering
         for (int t = 0; t < 400 && !sheltered; t++)
         {
             town.Run(1);
             alarm |= town.World.IsTownAlarmActiveForTest(1);
-            sheltered = alarm && town.World.ActionOf(owner) == ActionKind.Gather && town.World.PositionOf(owner) == home;
+            stayed = alarm && town.World.ActionOf(owner) == ActionKind.Gather && town.World.PositionOf(owner) == home ? stayed + 1 : 0;
+            sheltered = stayed >= 15;
         }
         Check(alarm, "the guard raises the alarm");
         Check(sheltered, $"the owner shelters at home ({town.World.PositionOf(owner)} vs {home}, {town.World.ActionOf(owner)})");
@@ -282,6 +284,7 @@ internal static class R3Tests
         world.Save(ms);
         var loaded = SimulationWorld.Load(new MemoryStream(ms.ToArray()));
         Check(world.StateHash() == loaded.StateHash(), $"{when}: hash after load");
+        Check(world.ReadHouses(1).SequenceEqual(loaded.ReadHouses(1)), $"{when}: houses and residents after load");
         return loaded;
     }
 }
