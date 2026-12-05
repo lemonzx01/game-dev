@@ -353,9 +353,11 @@ public sealed partial class SimulationWorld
         {
             nextCell = GuardRetreatStep(e, town, foe, now);
         }
-        else if (e.X != town.X || e.Y != town.Y)
+        else
         {
-            nextCell = StepTowardTownCentre(e, town, foe, now);
+            // R3: villagers take refuge at their own house; guards rally at the centre.
+            var (rx, ry) = e.Job == Job.Guard ? (town.X, town.Y) : HomeSpot(e, town);
+            if (e.X != rx || e.Y != ry) nextCell = StepToward(e, rx, ry, foe, now);
         }
 
         if (nextCell >= 0)
@@ -393,9 +395,9 @@ public sealed partial class SimulationWorld
         return -1;
     }
 
-    private int StepTowardTownCentre(EntityState e, Settlement town, EntityState? foe, long now)
+    private int StepToward(EntityState e, int tx, int ty, EntityState? foe, long now)
     {
-        int curDist = Math.Abs(e.X - town.X) + Math.Abs(e.Y - town.Y);
+        int curDist = Math.Abs(e.X - tx) + Math.Abs(e.Y - ty);
         for (int pass = 0; pass < 2; pass++)
         {
             int best = -1, bestDist = curDist;
@@ -405,7 +407,7 @@ public sealed partial class SimulationWorld
                 if (!InBounds(x, y) || !TerrainRules.IsPassable(terrain[Cell(x, y)])) continue;
                 if (pass == 0 && RemembersDangerNear(e, x, y, now)) continue;
                 if (pass == 0 && foe is not null && Math.Abs(x - foe.X) + Math.Abs(y - foe.Y) <= DangerCfg.VillagerFleeDistance) continue;
-                int d = Math.Abs(x - town.X) + Math.Abs(y - town.Y);
+                int d = Math.Abs(x - tx) + Math.Abs(y - ty);
                 if (d < bestDist) { best = Cell(x, y); bestDist = d; }
             }
             if (best >= 0) return best;

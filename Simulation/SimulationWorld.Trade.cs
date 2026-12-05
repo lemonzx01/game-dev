@@ -239,6 +239,7 @@ public sealed partial class SimulationWorld
     private void LeaveSettlement(EntityState e)
     {
         if (SettlementOf(e) is not { } s) return;
+        MoveInto(e, null); // R3: the bed is free again
         s.Members--;
         if (e.Job == Job.Guard) s.Guards--;
         if (e.OnTrip) { e.OnTrip = false; s.TradersOut--; s.CachedDealRevision = -1; }

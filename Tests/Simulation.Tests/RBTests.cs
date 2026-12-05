@@ -63,5 +63,6 @@ internal static class RBTests
         Check(o.Resources.Food.RegrowIntervalTicks == 240, "berry regrowth");
         var plain = new SimulationOptions { WorldId = W };
         Check(!plain.Body.Enabled && plain.Ecology.CarcassDecayTicks == EcologyConfig.Default.CarcassDecayTicks, "scenario defaults are untouched");
+        Check(o.Settlements.HouseCost == 20 && plain.Settlements.HouseCost == 0, "houses on in the game only");
     }
 }

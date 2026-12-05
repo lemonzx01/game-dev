@@ -89,6 +89,7 @@ public static class Realism
     public static SimulationOptions Apply(SimulationOptions o) => o with
     {
         Body = BodyConfig.Realistic,
+        Settlements = o.Settlements with { HouseCost = 20 }, // R3 houses and households
         Ecology = o.Ecology with { CarcassDecayTicks = 4800 },
         Climate = o.Climate with { WinterGrowthPercent = 60, MinGrowthTemperature = -3 }, // hardy winter forage grows on milder hours
         Resources = o.Resources with { Food = o.Resources.Food with { RegrowIntervalTicks = 240 } },
@@ -171,8 +172,8 @@ public sealed partial class SimulationWorld
         InSleepWindow(e, now) && v.Hunger < MindCfg.EatStartNeed && v.Thirst < MindCfg.DrinkStartNeed
         && !(BodyCfg.GuardsKeepWatch && e.Job == Job.Guard);
 
-    /// <summary>Townsfolk at home in town (not on a trade trip) walk to their centre before sleeping.</summary>
-    private bool SleepsAtHome(EntityState e) => SettlementOf(e) is { } s && !e.OnTrip && (e.X != s.X || e.Y != s.Y);
+    /// <summary>Townsfolk (not on a trade trip) walk to their house, or to their town centre, before sleeping.</summary>
+    private bool SleepsAtHome(EntityState e) => SettlementOf(e) is { } s && !e.OnTrip && (e.X, e.Y) != HomeSpot(e, s);
 
     // ---- Falling asleep and waking -------------------------------------------------------------
 

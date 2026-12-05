@@ -92,6 +92,10 @@ public static class EventKinds
     public const int GuardRetreated = 231;
     /// <summary>R2: Target = settlement id, Reason = settlement id (town alarm ended once threat left or died).</summary>
     public const int TownAlarmEnded = 232;
+    /// <summary>R3: Actor = member who marked the site, Target = settlement, Reason = ResourceKind, Amount = wood paid from storage.</summary>
+    public const int HouseStarted = 240;
+    /// <summary>R3: Actor = last builder, Target = settlement, Reason = house id.</summary>
+    public const int HouseBuilt = 241;
     /// <summary>Actor = EntityId, Target = threat id (Flee), X/Y = position, Reason = <see cref="ActionKind"/>.</summary>
     public const int ActionStarted = 300;
     /// <summary>Actor = EntityId, Reason = <see cref="ActionKind"/> whose path search found nothing reachable.</summary>
