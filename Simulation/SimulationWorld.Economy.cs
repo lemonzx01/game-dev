@@ -99,14 +99,14 @@ public sealed partial class SimulationWorld
             int byFood = ((Int128)b.Food * (a.Members + 1)).CompareTo((Int128)a.Food * (b.Members + 1));
             return byFood != 0 ? byFood : a.Id.CompareTo(b.Id);
         });
-        int moved = 0;
+        int moved = 0, searches = 4 * EconomyCfg.MaxMigrantsPerDay; // way checks a town may spend in a day
         foreach (var e in entities)
         {
-            if (moved >= EconomyCfg.MaxMigrantsPerDay) break;
+            if (moved >= EconomyCfg.MaxMigrantsPerDay || searches <= 0) break;
             if (!CanEmigrate(e, from, now) || (HousingOn && e.PregnantUntil != 0) || !IsGrown(e, now) || e.Vitals.At(now, options.Vitals).Hunger < MindCfg.EatStartNeed) continue;
             Settlement? to = null;
             foreach (var t in targets)
-                if (CanReach(e, t)) { to = t; break; }
+                if (searches-- > 0 && CanReach(e, t)) { to = t; break; }
             if (to is null) continue;
             moved++;
             MoveTo(e, from, to, now);

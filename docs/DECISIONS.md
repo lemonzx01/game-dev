@@ -47,3 +47,6 @@ Claude Code ตรวจลำดับคำสั่ง อายุ snapshot 
 
 ## A011 · 2026-12-05 · Accepted (self-reviewed, A009) · R4
 **Decision:** R4 extends the public contract additively: `SimulationOptions.Weather` (`WeatherConfig`, off by default), enum `Weather`, `ReadWeather()`, `WorldTime.Weather` (and `WorldTime.Temperature` includes the weather), `SpeciesDef.ColdLimit` (`coldLimit` in species data, default −10), `DeathCause.Exposure` (6) and event `WeatherChanged` (250). Weather derives from (seed, day) and is not saved. State schema 23: weather config and cold limits join the canonical bytes; older saves are rejected as before. The frozen A007 contracts are unchanged.
+
+## A012 · 2026-12-06 · Accepted (self-reviewed, A009) · R5
+**Decision:** R5 extends the public contract additively: `SimulationOptions.Economy` (`EconomyConfig`, off by default), `SettlementView.FoodPrice` / `WoodPrice` / `Abandoned` (defaulted), events `FoodSpoiled` (260), `Migrated` (261) and `SettlementAbandoned` (262, also a durable milestone). With migration on, a tamed animal's feeder may belong to another town. State schema 24; older saves are rejected as before. The frozen A007 contracts are unchanged.
