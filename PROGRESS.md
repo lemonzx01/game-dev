@@ -6,6 +6,10 @@ T001–T014 DONE and merged to main (2026-11-24; T003–T014 merged by owner ins
 
 ## Handoff log
 
+**2026-12-05 | Claude Code | R3 houses and households | main | merged**
+
+- Houses from stored wood and shared labour; births need a bed and a food reserve; couples share a house; children stay near a parent; home is the sleeping place and refuge. Review found 5 real defects, all fixed. Schema 22, 157/157 tests, 6 Godot acceptances, save/load sweep clean. 60 days: towns reach 31–41 people in 13–19 houses. Not seen on screen; parents bringing food deferred. docs/reports/R3-houses.md.
+
 **2026-12-05 | Claude Code | RD townsfolk thirst | main | merged**
 
 - Members with no water in sight walk back to the town centre; towns founded near water; wolf thirst 60%. Review caught a save that failed to load while a guard walked home (fixed). 0 townsfolk thirst deaths over 10 seeds at 30 and 60 days. Schema 21, 144/144 tests, 6 Godot acceptances. docs/reports/RD-town-water.md.

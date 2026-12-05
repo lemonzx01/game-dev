@@ -28,7 +28,7 @@ T001 and T002 are DONE. A007 revision 2 is Accepted. Any agent may take any uncl
 | T020 | Stretch | Possession movement/interact | T008,T014 | take/release control, same ID/state, AI resumes, other agents continue | DESIGN READY (docs/design/T020-possession.md); implement after FIX-R1 merges |
 | R1 | Should | Species bodies (per-species vitals) + sleep/wake cycle + healing | FIX-R2 | per-species hunger rates; night sleep at home, nocturnal wolves; sleepers wake on attacks; healing only fed+resting; no perf regression | DONE (merged; docs/handoffs/R1.md) |
 | R2 | Should | Danger response: guards retreat when outmatched, alarm, group defence (K1) | FIX-R2 | lone guard vs dragon retreats and lives; 4+ guards engage together; alarm stops work then resumes | DONE (merged; docs/handoffs/R2.md) |
-| R3 | Should | Houses (built from wood) and households; births need housing | R1 | wood cost + labour ticks; population <= housing; children near parents; save mid-construction | TODO |
+| R3 | Should | Houses (built from wood) and households; births need housing | R1 | wood cost + labour ticks; population <= housing; children near parents; save mid-construction | DONE (docs/reports/R3-houses.md; parents bringing food deferred) |
 | R4 | Could | Weather, cold/heat exposure, shelter | R1,R3 | seeded weather; unsheltered cold damage; weather changes crop growth | TODO |
 | R5 | Could | Spoilage, supply/demand prices, migration, town abandonment | R3 | bounded prices; starving migrate; abandoned town milestone | TODO |
 | FIX-R3 | Must | Fix Codex R1 review findings (17) | R2 merged | each finding fixed with a failing-then-passing regression, or recorded Open with reason | DONE (merged; 15 fixed, #4 partly, #15 open; docs/handoffs/FIX-R3.md) |
