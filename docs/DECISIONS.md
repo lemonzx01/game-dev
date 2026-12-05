@@ -41,3 +41,6 @@ Claude Code ตรวจลำดับคำสั่ง อายุ snapshot 
 
 ## A009 · 2026-11-24 · Accepted (owner) · Process
 **Decision:** The owner waives independent agent review for now: Claude Code reviews and integrates its own work ("รีวิวเองทำเองเลย"). Merges record "self-reviewed"; another agent continues from the handoffs if Claude Code hits its limits. Tests, acceptance evidence and handoffs remain mandatory. Earlier merges marked "without independent review" fall under this decision.
+
+## A010 · 2026-12-05 · Accepted (self-reviewed, A009) · R3
+**Decision:** R3 extends the public read contract additively: `ReadHouses(settlementId)` returning `HouseView`, `SettlementView.Houses` / `Homeless` (defaulted), `SettlementConfig` house fields (`HouseCost = 0` = off), `WorkGoal.Build`, events `HouseStarted` (240) and `HouseBuilt` (241). State schema 22: houses, `HouseId`, `BuildSince`; older saves are rejected as before. The frozen A007 contracts are unchanged.
