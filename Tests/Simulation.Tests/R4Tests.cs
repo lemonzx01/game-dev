@@ -197,6 +197,11 @@ internal static class R4Tests
         Check(Ids(world).Length == 0, "frozen");
         var death = Events(world).Single(e => e.Kind == EventKinds.EntityDied);
         Check(death.Target == id && death.Reason == (int)DeathCause.Exposure, $"cause is exposure ({(DeathCause)death.Reason})");
+        using var stream = new MemoryStream();
+        world.Save(stream);
+        stream.Position = 0;
+        var loaded = SimulationWorld.Load(stream);
+        Check(loaded.StateHash() == world.StateHash() && Of(loaded, id).DeathCause == DeathCause.Exposure, "the death record survives save and load");
     }
 
     private static void Heat()

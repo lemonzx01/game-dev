@@ -75,6 +75,7 @@ public sealed partial class SimulationWorld
         }
         e.Vitals = new VitalsAnchor(now, hunger, thirst, health);
         ScheduleDeath(e);
+        if (health != v.Health) perceptionVersion++; // as every other health change
     }
 
     internal void SetHungerForTest(long id, long hunger)

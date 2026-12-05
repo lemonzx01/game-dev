@@ -24,6 +24,8 @@
 | Townsfolk thirst deaths | 0 | 0 | 0 | 0 |
 
 - 60 days: towns 31–40 people. Exposure deaths over 10 worlds: 8 rabbits and 2 humans.
+- Both humans (seed 6) were traced: a wolf stayed between them and their town for about three days, 18 tiles out; they kept
+  fleeing without going round it and froze. Neither was a guard.
 - First version lowered the growth threshold temperature on snowy days too: starvation share rose to 22.4% (5/10 seeds
   under 25%). Variants without cold hunger (22.1%) or drought (21.6%) barely moved it; without the snowfall offset it was
   16.5%. Hence the snow-cover rule.
@@ -42,5 +44,8 @@
 - Nobody seeks shelter on purpose. Townsfolk are sheltered only when they happen to be at home (sleeping, resting, refuge);
   members more than 8 tiles away sleep outside (K12), and a town without timber has no roofs.
 - Animals do not move to forest because of cold.
+- Guards on night watch and injured people resting where they stand are outdoors. On a winter night a fed person loses health
+  faster than waking regeneration restores it (not measured as a cause of death).
+- A villager cut off from home by a predator stays out in the cold.
 - Weather has no visuals (no rain or snow drawn), and does not change water sources or movement.
 - Values are provisional balance numbers.
