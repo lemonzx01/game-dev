@@ -82,7 +82,8 @@ public sealed partial class SimulationWorld
 
     /// <summary>
     /// Hungry grown members of a lean town move to a better-fed town of their faction that they can walk to, a few a day, by id.
-    /// People on a trade trip, carrying goods or in a building shift finish that first. Their young children go with them.
+    /// People on a trade trip, carrying goods or in a building shift finish that first, and with housing on a pregnant member
+    /// stays until the birth. Young children go with their mother, or with their father if the mother is not in the town.
     /// </summary>
     private void Emigrate(Settlement from, long now)
     {
@@ -102,7 +103,7 @@ public sealed partial class SimulationWorld
         foreach (var e in entities)
         {
             if (moved >= EconomyCfg.MaxMigrantsPerDay) break;
-            if (!CanEmigrate(e, from, now) || !IsGrown(e, now) || e.Vitals.At(now, options.Vitals).Hunger < MindCfg.EatStartNeed) continue;
+            if (!CanEmigrate(e, from, now) || (HousingOn && e.PregnantUntil != 0) || !IsGrown(e, now) || e.Vitals.At(now, options.Vitals).Hunger < MindCfg.EatStartNeed) continue;
             Settlement? to = null;
             foreach (var t in targets)
                 if (CanReach(e, t)) { to = t; break; }
@@ -110,7 +111,8 @@ public sealed partial class SimulationWorld
             moved++;
             MoveTo(e, from, to, now);
             foreach (var child in entities)
-                if ((child.MotherId == e.Id.Value || child.FatherId == e.Id.Value) && CanEmigrate(child, from, now) && !IsGrown(child, now))
+                if ((child.MotherId == e.Id.Value || (child.FatherId == e.Id.Value && !IsMemberOf(child.MotherId, from)))
+                    && CanEmigrate(child, from, now) && !IsGrown(child, now))
                     MoveTo(child, from, to, now);
         }
         AbandonIfEmpty(from, now);
@@ -118,6 +120,9 @@ public sealed partial class SimulationWorld
 
     private static bool CanEmigrate(EntityState e, Settlement from, long now) =>
         e.LifeState == LifeStates.Alive && e.SettlementId == from.Id && !e.OnTrip && e.TradePartner == 0 && e.CarryAmount == 0 && e.BuildSince == 0;
+
+    private bool IsMemberOf(long id, Settlement s) =>
+        id > 0 && FindLive(id) is int i and >= 0 && entities[i].LifeState == LifeStates.Alive && entities[i].SettlementId == s.Id;
 
     // The same node limit as the long walk that will take them there.
     private bool CanReach(EntityState e, Settlement town)
@@ -130,7 +135,7 @@ public sealed partial class SimulationWorld
     private void MoveTo(EntityState e, Settlement from, Settlement to, long now)
     {
         // Whatever they were doing belonged to the old town; a sleeper sleeps on and sets out on waking.
-        if (e.Mind.Kind is ActionKind.Work or ActionKind.Defend or ActionKind.Gather) FinishAction(e, now);
+        if (e.Mind.Kind != ActionKind.Sleep) FinishAction(e, now);
         MoveInto(e, null);
         from.Members--;
         if (e.Job == Job.Guard) from.Guards--;
@@ -140,19 +145,13 @@ public sealed partial class SimulationWorld
         to.Members++;
         e.HomeX = to.X;
         e.HomeY = to.Y;
-        // Their tamed animals follow them.
-        foreach (var animal in entities)
-            if (animal.TamerId == e.Id.Value && animal.TamedTo == from.Id)
-            {
-                animal.TamedTo = to.Id;
-                animal.HomeX = to.X;
-                animal.HomeY = to.Y;
-            }
         perceptionVersion++;
         marketRevision++;
         settlementViews = null;
         Emit(new WorldEvent(0, now, EventKinds.Migrated, 0, e.Id.Value, to.Id, e.X, e.Y, from.Id));
     }
+
+    internal void SetPregnantForTest(long id, long until) => entities[FindLive(id)].PregnantUntil = until;
 
     // ---- Ruins -----------------------------------------------------------------------------------
 

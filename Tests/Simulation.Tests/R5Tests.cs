@@ -16,7 +16,10 @@ internal static class R5Tests
         ("R5 a trade is paid at the buyer's price", PaidAtBuyerPrice),
         ("R5 hungry members of a lean town walk to a better-fed town of their faction, also across save and load", Migration),
         ("R5 nobody migrates to another faction, across a barrier, or from a fed town", WhoStays),
-        ("R5 children and tamed animals move with the migrant", Followers),
+        ("R5 young children move with their mother; tamed animals stay with their town", Followers),
+        ("R5 a migrant in the middle of a book can be saved", Reader),
+        ("R5 a migrant on the road is not made guard of the new town", RoadGuard),
+        ("R5 a pregnant member of a housed town stays for the birth", PregnantStays),
         ("R5 a town that loses its last member becomes a ruin with a durable milestone", Ruins),
     ];
 
@@ -26,7 +29,7 @@ internal static class R5Tests
     }
 
     // 56x28 open grass; towns are founded by the caller. No needs rise, nothing grows, nobody can find food.
-    private static SimulationWorld Open(EconomyConfig economy, (int X, int Y, Faction Faction)[] towns, int? ridge = null, long foodTarget = 60)
+    private static SimulationWorld Open(EconomyConfig economy, (int X, int Y, Faction Faction)[] towns, int? ridge = null, long foodTarget = 60, int houseCost = 0)
     {
         const int width = 56, height = 28;
         var rows = Enumerable.Range(0, height).Select(y => y == 0 || y == height - 1 ? new string('^', width) : "^" + new string('.', width - 2) + "^").ToArray();
@@ -38,7 +41,7 @@ internal static class R5Tests
             Species = Default, Calendar = new CalendarConfig(Day, 7),
             Vitals = new VitalsConfig(0, 0, 0, 0, 0, 250_000, 100_000, 4),
             Mind = MindConfig.Default with { FatiguePerTick = 0 },
-            Settlements = SettlementConfig.Default with { FarmPlots = 0, FoodTarget = (int)foodTarget, WoodTarget = 30 },
+            Settlements = SettlementConfig.Default with { FarmPlots = 0, FoodTarget = (int)foodTarget, WoodTarget = 30, HouseCost = houseCost },
             Economy = economy,
             Magic = MagicConfig.Default with { MinScholarshipLevel = 10 },
             Grants = ImmutableSortedDictionary<long, AuthorityGrant>.Empty.Add(God, AuthorityGrant.God),
@@ -228,9 +231,55 @@ internal static class R5Tests
         Check(TownOf(world, child) == 1, "the child belongs to the town");
         RunTo(world, 2 * Day);
         Check(TownOf(world, mother) == 2 && TownOf(world, child) == 2, "mother and child move");
-        Check(world.ReadAdventure(W, new EntityId(deer))!.TamedTo == 2, "the tamed deer follows");
+        Check(world.ReadAdventure(W, new EntityId(deer))!.TamedTo == 1, "the tamed deer stays with the town that tamed it");
         Check(Town(world, 1).Abandoned, "nobody left");
         Reload(world);
+    }
+
+    private static void Reader()
+    {
+        var (world, people) = Lean(Moving, [(10, 12, Faction.Human), (34, 12, Faction.Human)], 1);
+        long id = people[0];
+        RunTo(world, 2 * Day - 2);
+        world.MoveForTest(id, 10, 12);
+        world.SetHungerForTest(id, 0);
+        Check(world.ForceStartForTest(id, ActionKind.Read), "starts reading");
+        RunTo(world, 2 * Day - 1);
+        Check(world.ActionOf(id) == ActionKind.Read, $"still reading ({world.ActionOf(id)})");
+        world.SetHungerForTest(id, 900_000);
+        RunTo(world, 2 * Day);
+        Check(TownOf(world, id) == 2, "migrated mid-book");
+        Reload(world);
+    }
+
+    private static void RoadGuard()
+    {
+        var (world, people) = Lean(Moving, [(10, 12, Faction.Human), (34, 12, Faction.Human)], 1);
+        long id = people[0];
+        long resident = world.LivePositionsForTest().Select(p => p.Id).First(i => TownOf(world, i) == 2);
+        RunTo(world, 2 * Day);
+        Check(TownOf(world, id) == 2, "migrated");
+        world.KillForTest(resident); // the new town now has no guard
+        for (int t = 0; t < Day - 1; t++)
+        {
+            world.Step();
+            var at = world.PositionOf(id);
+            if (world.ReadEntityDetails(W, new EntityId(id))!.Job == Job.Guard)
+                Check(Math.Max(Math.Abs(at.X - 34), Math.Abs(at.Y - 12)) <= 10, $"a guard only once inside the town ({at})");
+        }
+        Check(world.ReadEntityDetails(W, new EntityId(id))!.Job == Job.Guard, "and then takes the post");
+    }
+
+    private static void PregnantStays()
+    {
+        var world = Open(Moving, [(10, 12, Faction.Human), (34, 12, Faction.Human)], houseCost: 20);
+        world.SetStorageForTest(2, 500, 0, 0);
+        Spawn(world, 34, 13, 1);
+        var members = Spawn(world, 10, 14, 2); // female, male
+        foreach (long id in members) world.SetHungerForTest(id, 900_000);
+        world.SetPregnantForTest(members[0], 50 * Day);
+        RunTo(world, 3 * Day);
+        Check(TownOf(world, members[0]) == 1 && TownOf(world, members[1]) == 2, "she stays, he goes");
     }
 
     private static void Ruins()
