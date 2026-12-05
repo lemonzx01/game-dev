@@ -63,39 +63,60 @@ public sealed partial class SimulationWorld
     private WorkGoal HousingGoal(EntityState e, Settlement s)
     {
         if (!HousingOn || s.Food < FoodReserve(s)) return WorkGoal.None;
-        if (UnfinishedHouse(s.Id) is { } site) return InSight(e, site.Cell) ? WorkGoal.Build : WorkGoal.None;
+        // Offered only when the member can walk there: house work comes first, so a hopeless trip would block all other work.
+        if (UnfinishedHouse(s.Id) is { } site) return CanWalk(e.X, e.Y, c => c == site.Cell) ? WorkGoal.Build : WorkGoal.None;
         if (!s.HousingWanted) return WorkGoal.None;
         if (s.Wood < TownCfg.HouseCost)
-            return (e.Id.Value + (tick + 1) / options.Calendar.TicksPerDay) % 3 == 0 ? WorkGoal.GatherWood : WorkGoal.None;
-        return FindHouseSite(s) is >= 0 and var cell && InSight(e, cell) ? WorkGoal.Build : WorkGoal.None;
+            return (e.Id.Value + (tick + 1) / options.Calendar.TicksPerDay) % 3 == 0 && CanWalk(e.X, e.Y, HasWood)
+                ? WorkGoal.GatherWood : WorkGoal.None;
+        return FindHouseSite(s) is >= 0 and var cell && CanWalk(e.X, e.Y, c => c == cell) ? WorkGoal.Build : WorkGoal.None;
     }
 
-    private bool InSight(EntityState e, int cell) =>
-        Math.Max(Math.Abs(e.X - cell % options.MapWidth), Math.Abs(e.Y - cell / options.MapWidth)) <= MindCfg.PerceptionRadius;
+    private bool HasWood(int cell) => resources.Find(cell, ResourceKind.Wood) is >= 0 and var n && resources[n].Amount > 0;
 
-    /// <summary>
-    /// The first free grass tile in walking order from the town centre (inside the grounds): at least two tiles out, no plot or
-    /// resource, and not touching another house. No random draws. -1 when the town has no room.
-    /// </summary>
-    private int FindHouseSite(Settlement s)
+    /// <summary>Whether a goal tile can be walked to inside the box the work path search uses (PerceptionRadius around the start).</summary>
+    private bool CanWalk(int fromX, int fromY, Func<int, bool> goal) => FirstWalkable(fromX, fromY, MindCfg.PerceptionRadius, goal) >= 0;
+
+    /// <summary>The first goal tile in walking order from a start, within a Chebyshev radius of it; -1 if none. No random draws.</summary>
+    private int FirstWalkable(int fromX, int fromY, int radius, Func<int, bool> goal)
     {
-        var seen = new HashSet<int> { Cell(s.X, s.Y) };
+        var seen = new HashSet<int> { Cell(fromX, fromY) };
         var queue = new Queue<int>();
-        queue.Enqueue(Cell(s.X, s.Y));
+        queue.Enqueue(Cell(fromX, fromY));
         while (queue.Count > 0)
         {
             int cell = queue.Dequeue();
-            if (IsHouseSite(s, cell)) return cell;
+            if (goal(cell)) return cell;
             int cx = cell % options.MapWidth, cy = cell / options.MapWidth;
             foreach (var (dx, dy) in Neighbours)
             {
                 int x = cx + dx, y = cy + dy;
-                if (!InBounds(x, y) || Math.Max(Math.Abs(x - s.X), Math.Abs(y - s.Y)) > TownCfg.Radius) continue;
+                if (!InBounds(x, y) || Math.Max(Math.Abs(x - fromX), Math.Abs(y - fromY)) > radius) continue;
                 int next = Cell(x, y);
                 if (TerrainRules.IsPassable(terrain[next]) && seen.Add(next)) queue.Enqueue(next);
             }
         }
         return -1;
+    }
+
+    /// <summary>
+    /// The first free grass tile in walking order from the town centre (inside the grounds and within a work path of the
+    /// centre): at least two tiles out, no plot or resource, and not touching another house. -1 when the town has no room.
+    /// </summary>
+    private int FindHouseSite(Settlement s) =>
+        FirstWalkable(s.X, s.Y, Math.Min(TownCfg.Radius, MindCfg.PerceptionRadius), cell => IsHouseSite(s, cell));
+
+    /// <summary>A site that can no longer be walked to from the centre (terrain changed) moves; its wood and labour go with it.</summary>
+    private void MoveCutOffSites(long now)
+    {
+        foreach (var h in houses)
+        {
+            if (IsBuilt(h)) continue;
+            var s = settlements[h.SettlementId - 1];
+            if (CanWalk(s.X, s.Y, c => c == h.Cell) || FindHouseSite(s) is not (>= 0 and var cell)) continue;
+            h.Cell = cell;
+            Emit(new WorldEvent(0, now, EventKinds.HouseMoved, 0, 0, s.Id, cell % options.MapWidth, cell / options.MapWidth, h.Id));
+        }
     }
 
     private bool IsHouseSite(Settlement s, int cell)
@@ -193,6 +214,7 @@ public sealed partial class SimulationWorld
     private void TickHouseholds(long now)
     {
         if (!HousingOn) return;
+        MoveCutOffSites(now);
         foreach (var s in settlements) s.HousingWanted = false;
         for (int pass = 0; pass < 2; pass++)
             foreach (var e in entities)

@@ -179,10 +179,13 @@ public sealed partial class SimulationWorld
             StartFight(prey, attacker, now);
     }
 
+    internal void HitForTest(long attacker, long victim) => Hurt(entities[FindLive(attacker)], entities[FindLive(victim)], 1, tick);
+
     /// <summary>Starts a Defend action against a specific foe (retaliation); the usual think cadence resumes afterwards.</summary>
     private void StartFight(EntityState e, EntityState foe, long now)
     {
         FinishReading(e, now);
+        FinishBuilding(e, now); // R3: a builder who fights back leaves the shift
         SetResting(e, false, now);
         e.Mind.Kind = ActionKind.Defend;
         e.Action = (int)ActionKind.Defend;

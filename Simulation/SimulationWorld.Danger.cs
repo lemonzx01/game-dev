@@ -355,9 +355,13 @@ public sealed partial class SimulationWorld
         }
         else
         {
-            // R3: villagers take refuge at their own house; guards rally at the centre.
-            var (rx, ry) = e.Job == Job.Guard ? (town.X, town.Y) : HomeSpot(e, town);
-            if (e.X != rx || e.Y != ry) nextCell = StepToward(e, rx, ry, foe, now);
+            // R3: villagers with a house take refuge there, by a real route; everyone else rallies at the centre.
+            if (e.Job != Job.Guard && HouseOf(e) is { } house)
+            {
+                nextCell = RouteStep(e, house.Cell, town);
+                if (nextCell < 0 && Cell(e.X, e.Y) != house.Cell) nextCell = RouteStep(e, Cell(town.X, town.Y), town); // cut off from home
+            }
+            else if (e.X != town.X || e.Y != town.Y) nextCell = StepToward(e, town.X, town.Y, foe, now);
         }
 
         if (nextCell >= 0)
@@ -391,6 +395,30 @@ public sealed partial class SimulationWorld
                 }
             }
             if (best >= 0) return best;
+        }
+        return -1;
+    }
+
+    // First step of a shortest walk to the target around obstacles, within two town radii of the centre; -1 if there or none.
+    private int RouteStep(EntityState e, int target, Settlement town)
+    {
+        int here = Cell(e.X, e.Y), reach = 2 * TownCfg.Radius;
+        if (here == target) return -1;
+        var seen = new HashSet<int> { target };
+        var queue = new Queue<int>();
+        queue.Enqueue(target); // searched from the target, so the cell that finds us is our next step
+        while (queue.Count > 0)
+        {
+            int cell = queue.Dequeue();
+            int cx = cell % options.MapWidth, cy = cell / options.MapWidth;
+            foreach (var (dx, dy) in Neighbours)
+            {
+                int x = cx + dx, y = cy + dy;
+                if (!InBounds(x, y) || Math.Max(Math.Abs(x - town.X), Math.Abs(y - town.Y)) > reach) continue;
+                int next = Cell(x, y);
+                if (next == here) return cell;
+                if (TerrainRules.IsPassable(terrain[next]) && seen.Add(next)) queue.Enqueue(next);
+            }
         }
         return -1;
     }

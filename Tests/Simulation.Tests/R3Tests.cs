@@ -23,6 +23,10 @@ internal static class R3Tests
         ("R3 villagers take refuge at their house during an alarm", RefugeAtHome),
         ("R3 a child joins its mother's town wherever it is born", NewbornTown),
         ("R3 save during construction continues identically", SaveMidConstruction),
+        ("R3 a builder who fights back ends the shift (save loads)", RetaliatingBuilder),
+        ("R3 a site that gets cut off is moved and built", CutOffSite),
+        ("R3 with no timber in reach nobody keeps trying to fetch it", NoTimber),
+        ("R3 a villager whose house is cut off takes refuge at the centre", RefugeCutOff),
     ];
 
     private static void Check(bool ok, string message)
@@ -276,6 +280,82 @@ internal static class R3Tests
         }
         Check(town.World.ReadHouses(1).Count(h => h.Built) >= 1, "the house was finished");
         Reload(town.World, "with residents and a finished house");
+    }
+
+    private static void RetaliatingBuilder()
+    {
+        var species = Default.SetItem(Human, Default[Human] with { Retaliates = true });
+        var town = Make(TwoMen, species: species);
+        long builder = 0;
+        Check(town.RunUntil(() => (builder = town.Ids.FirstOrDefault(i => town.World.BuildSinceOf(i) > 0)) != 0, 600), "a man is on a shift");
+        town.Run(3);
+        var at = town.World.PositionOf(builder);
+        town.World.SubmitCommand(new SpawnEntityCommand(W, God, CommandModes.God, at.X + 1, at.Y, Wolf));
+        town.Run(1);
+        long wolf = town.Ids.Max();
+        town.World.HitForTest(wolf, builder);
+        Check(town.World.ActionOf(builder) == ActionKind.Defend, $"he fights back ({town.World.ActionOf(builder)})");
+        Check(town.World.BuildSinceOf(builder) == 0 && town.Houses[0].Labour > 0, $"the shift ends and its ticks are kept ({town.Houses[0].Labour})");
+        Reload(town.World, "fighting builder");
+    }
+
+    // Mountains on the four sides of a tile.
+    private static void Wall(Town town, int x, int y)
+    {
+        foreach (var (dx, dy) in new[] { (0, -1), (-1, 0), (1, 0), (0, 1) })
+            town.World.SubmitCommand(new SetTerrainCommand(W, God, CommandModes.God, x + dx, y + dy, Terrain.Mountain));
+        town.Run(1);
+        Check(town.Count(EventKinds.CommandRejected) == 0, "all four sides walled");
+    }
+
+    private static void CutOffSite()
+    {
+        var town = Make(TwoMen, wood: Cost);
+        Check(town.RunUntil(() => town.Count(EventKinds.HouseStarted) == 1, 300), "site");
+        var old = (town.Houses[0].X, town.Houses[0].Y);
+        Wall(town, old.X, old.Y);
+        Check(town.RunUntil(() => town.Houses[0].Built, 3000), $"built after all ({town.Houses[0]})");
+        Check((town.Houses[0].X, town.Houses[0].Y) != old && town.Houses.Count == 1, "on another tile, not a second site");
+        Check(town.Count(EventKinds.HouseStarted) == 1 && town.World.ReadSettlements()[0].Wood == 0, "paid only once");
+        Reload(town.World, "moved site");
+    }
+
+    private static void NoTimber()
+    {
+        // No food target and no plots: fetching wood for a house is the only work there could be.
+        var town = Make(Family, wood: 0);
+        town.Run(1500);
+        int failed = town.Events.Count(e => e.Kind == EventKinds.PathFailed && e.Reason == (int)ActionKind.Work);
+        Check(failed == 0, $"no hopeless trips for wood ({failed} failed searches)");
+        var stand = Enumerable.Range(9, 3).Select(y => new ResourcePlacement(16, y, ResourceKind.Wood, ResourceConfig.Default.Wood.Capacity)).ToArray();
+        var wooded = Make(Family, wood: 0, resources: stand);
+        Check(wooded.RunUntil(() => wooded.Count(EventKinds.HouseStarted) == 1, 2000), "with timber in reach they fetch it and start a house");
+    }
+
+    private static void RefugeCutOff()
+    {
+        var town = Make([(12, 12, Sex.Male), (13, 12, Sex.Male), (11, 12, Sex.Male)], wood: 2 * Cost);
+        long owner = 0;
+        Check(town.RunUntil(() => (owner = town.Ids.FirstOrDefault(i => town.World.HouseIdOf(i) > 0 && town.Of(i).Job != Job.Guard)) != 0, 5000), "a villager has a house");
+        var house = town.Houses.Single(h => h.Id == town.World.HouseIdOf(owner));
+        // Walls cannot be raised on a person: wait until the house and its four sides are clear.
+        Check(town.RunUntil(() =>
+        {
+            var at = town.World.PositionOf(owner); // away from the centre too: standing there would pass by itself
+            return Math.Max(Math.Abs(at.X - 12), Math.Abs(at.Y - 12)) >= 4
+                && (at.X - house.X) * (12 - house.X) + (at.Y - house.Y) * (12 - house.Y) < 0 // beyond the house, seen from the centre
+                && town.Ids.All(i => Math.Abs(town.World.PositionOf(i).X - house.X) + Math.Abs(town.World.PositionOf(i).Y - house.Y) > 1);
+        }, 20000), "he is out, and nobody is at the house");
+        Wall(town, house.X, house.Y);
+        int x = house.X >= 12 ? 3 : 21, y = house.Y >= 12 ? 3 : 21;
+        town.World.SubmitCommand(new SpawnEntityCommand(W, God, CommandModes.God, x, y, Dragon));
+        int stayed = 0; // passing through is not rallying
+        bool atCentre = town.RunUntil(() =>
+        {
+            bool there = town.World.IsTownAlarmActiveForTest(1) && town.World.ActionOf(owner) == ActionKind.Gather && town.World.PositionOf(owner) == (12, 12);
+            return (stayed = there ? stayed + 1 : 0) >= 15;
+        }, 400);
+        Check(atCentre, $"rallies at the centre ({town.World.PositionOf(owner)}, {town.World.ActionOf(owner)}, house {house.X},{house.Y})");
     }
 
     private static SimulationWorld Reload(SimulationWorld world, string when)
