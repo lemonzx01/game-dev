@@ -29,7 +29,7 @@ State schema 24 (older saves are rejected, as before).
 
 ## Verification
 
-- 183/183 test groups; `Tests/Simulation.Tests/R5Tests.cs` has 10 scenarios. Rules and review fixes were broken on purpose
+- 184/184 test groups; `Tests/Simulation.Tests/R5Tests.cs` has 11 scenarios. Rules and review fixes were broken on purpose
   and caught.
 - Temporary fuzz (not kept): 6 worlds × 10 days, 3–4 human towns, stores emptied daily: 56 migrations, 2,358 save/load
   copies, no divergence or rejected save; every migrant older than one tick was inside the new town at the end.
@@ -40,7 +40,8 @@ State schema 24 (older saves are rejected, as before).
 - With migration on, the rule that only members inside the town grounds become guards applies to everyone.
 - Adversarial review: four defects, all fixed: a migrant mid-book made a save that did not load; a migrant on the road could
   be made guard of the new town and never walk there; a pregnant migrant lost her house and the birth failed; a tamed animal
-  sent along could stick behind terrain.
+  sent along could stick behind terrain. A second review of the fixes found that a migrant's children stayed homeless until
+  grown (fixed).
 
 ## Limits
 
@@ -48,6 +49,8 @@ State schema 24 (older saves are rejected, as before).
 - The way is checked when leaving; terrain changed afterwards can strand a migrant until the long search succeeds.
 - A town checks at most 12 ways a day, outside the per-tick path budget; if its lowest-id hungry members cannot reach any
   target, others may not get checked.
+- Migration happens at midnight: a young child asleep on the old house loses its shelter for the rest of that night (about a
+  tenth of its health on a clear winter night). Migrants are homeless until the new town has a house for them.
 - A hungry father can move away from his partner. Children left with no parent in a lean town do not move on their own.
 - Ruins are never resettled, their stores cannot be taken, and they still block a new town nearby.
 - Nothing has been checked on screen.

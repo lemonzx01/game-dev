@@ -20,6 +20,7 @@ internal static class R5Tests
         ("R5 a migrant in the middle of a book can be saved", Reader),
         ("R5 a migrant on the road is not made guard of the new town", RoadGuard),
         ("R5 a pregnant member of a housed town stays for the birth", PregnantStays),
+        ("R5 a migrant's young children move into the parent's new house", NewHome),
         ("R5 a town that loses its last member becomes a ruin with a durable milestone", Ruins),
     ];
 
@@ -283,6 +284,24 @@ internal static class R5Tests
         RunTo(world, 3 * Day);
         Check(TownOf(world, child) == 1, "the child stays with the mother, not following the father");
         Check(TownOf(world, members[0]) == 1 && TownOf(world, members[1]) == 2, "she stays, he goes");
+    }
+
+    private static void NewHome()
+    {
+        var world = Open(Moving, [(10, 12, Faction.Human), (34, 12, Faction.Human)], houseCost: 20);
+        world.SetStorageForTest(1, 0, 0, 0); // no coins, so no trade brings food
+        world.SetStorageForTest(2, 500, 100, 0);
+        Spawn(world, 34, 13, 2);
+        long mother = Spawn(world, 10, 14, 1)[0];
+        long child = world.SpawnChildForTest(10, 13, mother);
+        world.SetHungerForTest(mother, 900_000);
+        RunTo(world, 2 * Day);
+        Check(TownOf(world, mother) == 2 && TownOf(world, child) == 2, $"both move m={TownOf(world, mother)} c={TownOf(world, child)} food={Town(world,1).Food}/{Town(world,2).Food} pop={Town(world,1).Population}/{Town(world,2).Population} h={world.ReadEntityDetails(W, new EntityId(mother))!.Hunger}");
+        world.SetHungerForTest(mother, 0);
+        for (int t = 0; t < 20 * Day && world.HouseIdOf(mother) == 0; t++) world.Step();
+        Check(world.HouseIdOf(mother) > 0, "the mother gets a house in the new town");
+        Check(world.HouseIdOf(child) == world.HouseIdOf(mother), $"and the child lives there too ({world.HouseIdOf(child)} vs {world.HouseIdOf(mother)})");
+        Reload(world);
     }
 
     private static void Ruins()
