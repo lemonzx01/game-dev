@@ -107,11 +107,15 @@ internal static class R4Tests
 
         var world = Make(ClimateConfig.Default, WeatherConfig.Realistic);
         var seen = Enumerable.Range(0, 30).Select(d => WeatherConfig.Realistic.OnDay(17, d, cal, ClimateConfig.Default)).ToArray();
-        int change = Enumerable.Range(1, 29).First(d => seen[d] != seen[d - 1]);
+        int change = Enumerable.Range(1, 29).First(d => seen[d] != seen[d - 1] && seen[d] != Weather.Clear);
         Run(world, (long)change * cal.TicksPerDay);
         Check(world.ReadWeather() == seen[change] && world.ReadSnapshot().Time.Weather == seen[change], "the world reports the day's weather");
         Check(Events(world).Any(e => e.Kind == EventKinds.WeatherChanged && e.Reason == (int)seen[change] && e.Tick == (long)change * cal.TicksPerDay),
             "a change of weather is announced");
+        int expected = ClimateConfig.Default.AirTemperature(world.LastCompletedTick, cal) + WeatherConfig.Realistic.TemperatureOffset(seen[change]);
+        Check(expected != ClimateConfig.Default.AirTemperature(world.LastCompletedTick, cal)
+            && world.ReadSnapshot().Time.Temperature == expected && world.ReadTemperature(0, 0) == expected + ClimateConfig.Default.MountainOffset,
+            $"the weather shifts the temperature ({world.ReadSnapshot().Time.Temperature} vs {expected})");
     }
 
     // Day 1 is mild spring (the house gets built); day 2 is a snowing summer (one-day seasons).
