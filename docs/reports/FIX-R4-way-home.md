@@ -28,11 +28,11 @@ Nothing new is saved and the state schema stays 23; a game saved before this cha
 
 - An intermediate version without the last rule killed three townsfolk on seed 14: guards held on to a wolf across water,
   about 14 tiles from their town, until they died of thirst or cold. Their defence code is older than this task.
-- Step time, seed 5, 30 days, three runs: mean 0.106 ms against 0.093–0.102 before; worst daily p99 under 1 ms in both.
+- Step time, seed 5, 30 days, three runs (before the last two small fixes): mean 0.106 ms against 0.093–0.102 before; worst daily p99 under 1 ms in both.
 
 ## Verification
 
-- 173/173 test groups; `Tests/Simulation.Tests/FixR4Tests.cs` has 9 scenarios. The rules and the two review fixes were broken
+- 173/173 test groups; `Tests/Simulation.Tests/FixR4Tests.cs` has 8 scenarios. The rules and the two review fixes were broken
   on purpose and caught.
 - Six Godot acceptances pass. Save/load: copies reloaded every 29 ticks, 4 worlds × 55 days (17,872 round trips), no divergence.
 - Two adversarial review rounds, one real defect each, both fixed: the plain-route fallback could be left with too few path
