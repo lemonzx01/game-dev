@@ -6,6 +6,10 @@ T001–T014 DONE and merged to main (2026-11-24; T003–T014 merged by owner ins
 
 ## Handoff log
 
+**2026-12-05 | Claude Code | RD townsfolk thirst | main | merged**
+
+- Members with no water in sight walk back to the town centre; towns founded near water; wolf thirst 60%. Review caught a save that failed to load while a guard walked home (fixed). 0 townsfolk thirst deaths over 10 seeds at 30 and 60 days. Schema 21, 144/144 tests, 6 Godot acceptances. docs/reports/RD-town-water.md.
+
 **2026-11-25 | Claude Code | RP predator viability | main | merged (partial acceptance)**
 
 - Diagnosed with WorldReport --trace-wolves: wolves died resting inside town grounds (guards), of thirst (water search only 8 tiles) and in boom-bust. Fixes (Body on): roaming when hungry predator or failed water/food search; wild predators keep out of town grounds (no hunting, roaming, resting there); one wolf pair per 32 animals, sheep at the towns; rabbit/wolf tuning; winter growth 60%. 60 days x 5 seeds: wolves alive 5/5, max share 41.8%, starvation <25% on 4/5 (seed 2: 29.3%). Schema 20, 141/141 tests, all 6 Godot acceptances. docs/reports/RP-predators.md, docs/handoffs/RP.md.
