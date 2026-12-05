@@ -506,6 +506,12 @@ public sealed partial class SimulationWorld
             candidates[n++] = ((int)(v.Thirst * 12 / 10_000), ActionKind.Drink);
         if (v.Hunger >= cfg.EatStartNeed || current == ActionKind.Eat)
             candidates[n++] = ((int)(v.Hunger / 1_000), ActionKind.Eat);
+        // RD: a town member with no water or food in sight walks back to the town centre, as urgently as the need.
+        int homeward = HomeForNeedsScore(e, v.Thirst, v.Hunger, current, now);
+        if (homeward > 0)
+            candidates[n++] = (homeward, ActionKind.Work);
+        // Other work in progress does not count as going home: restart it as the walk home (unless the route just failed).
+        bool turnHome = homeward > 0 && current == ActionKind.Work && e.WorkGoal != WorkGoal.ReturnHome && !OnCooldown(e.Mind, ActionKind.Work, now);
         // Predators hunt only when hungry; a reachable carcass (Eat) is preferred by one point.
         if ((SpeciesOf(e)?.Hunts.Length ?? 0) > 0 && (v.Hunger >= cfg.EatStartNeed || current == ActionKind.Hunt))
             candidates[n++] = ((int)(v.Hunger / 1_000) - 1, ActionKind.Hunt);
@@ -541,7 +547,7 @@ public sealed partial class SimulationWorld
 
         foreach (var (_, kind) in ordered)
         {
-            if (kind == current && current != ActionKind.Wander) { ClearScanState(ref e.Mind); return; } // keep the running action, no restart
+            if (kind == current && current != ActionKind.Wander && !(turnHome && kind == ActionKind.Work)) { ClearScanState(ref e.Mind); return; } // keep the running action, no restart
             if (TryStart(e, kind, threat, defendTarget, mateTarget, tameTarget, now, out bool yielded))
             {
                 ClearScanState(ref e.Mind);
@@ -600,6 +606,12 @@ public sealed partial class SimulationWorld
                 huntTarget = tameTarget.Id.Value;
                 break;
             case ActionKind.Work:
+                if (e.Vitals.At(now, options.Vitals) is var hv && HomeForNeedsScore(e, hv.Thirst, hv.Hunger, e.Mind.Kind, now) > 0)
+                {
+                    if (OnCooldown(e.Mind, kind, now)) return false; // the route home was just unreachable
+                    e.WorkGoal = WorkGoal.ReturnHome;                // long route to the town centre; the job is kept
+                    break;
+                }
                 if (OnCooldown(e.Mind, kind, now) || PlanWork(e) is not (var goal and not WorkGoal.None)) return false;
                 e.WorkGoal = goal;
                 e.Job = JobFor(goal, e.Job);

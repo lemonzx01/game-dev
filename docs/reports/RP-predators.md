@@ -53,5 +53,5 @@ Batch runs use `scratchpad/rb_batch.py`, the same as RB.
   - Seed 8: one wolf left.
   - These are realistic predator–prey swings, but a small map exaggerates them.
 - **Winter die-offs** of herbivores on predator-poor seeds (seed 2) keep starvation above 25% there.
-- **Demon dehydration:** demons die of thirst on some seeds (seeds 8 and 9: 11–26 deaths). This was not compared against main and looks like a town and water issue at Cinderhold. Worth its own check.
+- **Demon dehydration:** demons die of thirst on some seeds (seeds 8 and 9: 11–26 deaths). Checked later (task RD): it predates RP and is fixed; see `RD-town-water.md`.
 - **Trades:** still 0 (R5).

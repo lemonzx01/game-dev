@@ -18,7 +18,7 @@ public sealed partial class SimulationWorld
 {
     private static readonly byte[] Magic = "FWSSAVE\0"u8.ToArray();
     public const uint SaveFormatVersion = 1;
-    public const uint StateSchema = 20;
+    public const uint StateSchema = 21;
     private static readonly JsonSerializerOptions OptionsJson = new() { WriteIndented = false };
 
     // ---- Save ----------------------------------------------------------------------------------
@@ -446,7 +446,7 @@ public sealed partial class SimulationWorld
             if (e.OnTrip) actualTradersOut[si]++;
             Require(e.TradePartner != e.SettlementId, "Settlement cannot trade with itself.");
             if (e.Job == Job.Guard)
-                Require(!e.OnTrip && e.TradePartner == 0 && e.CarryAmount == 0 && e.Mind.Kind != ActionKind.Work,
+                Require(!e.OnTrip && e.TradePartner == 0 && e.CarryAmount == 0 && (e.Mind.Kind != ActionKind.Work || e.WorkGoal == WorkGoal.ReturnHome), // RD: walking home
                     "Guard cannot hold trade, cargo or work action.");
             if (e.TradePartner > 0)
                 Require(e.OnTrip && e.CarryAmount > 0, "TradePartner requires active trip with cargo.");
