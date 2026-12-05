@@ -119,7 +119,7 @@ public partial class SimulationBridge : Node
         ?? FindTownSite(column, needWater: false, needWood: false);
 
     private bool WoodNear(int x, int y) => simulation.ReadResourceNodes()
-        .Count(n => n.Kind == ResourceKind.Wood && Math.Abs(n.X - x) <= WoodReach && Math.Abs(n.Y - y) <= WoodReach) >= WoodNodesWanted;
+        .Count(n => n.Kind == ResourceKind.Wood && System.Math.Abs(n.X - x) <= WoodReach && System.Math.Abs(n.Y - y) <= WoodReach) >= WoodNodesWanted;
 
     private (int X, int Y)? FindTownSite(int column, bool needWater, bool needWood)
     {
