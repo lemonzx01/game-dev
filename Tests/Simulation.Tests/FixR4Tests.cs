@@ -19,6 +19,7 @@ internal static class FixR4Tests
         ("FIX-R4 the badly hurt go indoors out of the cold", IndoorsWhenHurt),
         ("FIX-R4 a predator beside the house is still walked round to the door", DangerByTheDoor),
         ("FIX-R4 when there is no way round, the plain route still gets a full search", FallbackNotStarved),
+        ("FIX-R4 a guard who cannot reach the foe gives up before dying of hunger", GuardGivesUp),
     ];
 
     private static void Check(bool ok, string message)
@@ -154,6 +155,19 @@ internal static class FixR4Tests
         });
         foreach (long id in ids)
             Check(world.PositionOf(id).X < 40, $"#{id} got home through the pass, not asleep where the search gave up ({world.PositionOf(id)})");
+    }
+
+    // The wolf is penned inside the town grounds; the guard cannot get at it.
+    private static void GuardGivesUp()
+    {
+        var (world, _, _) = Village(12, pen: (20, 12));
+        long guard = world.LivePositionsForTest().Select(p => p.Id).Single(i => Of(world, i).Job == Job.Guard);
+        world.SubmitCommand(new SpawnEntityCommand(W, God, CommandModes.God, 20, 12, Wolf));
+        world.Step();
+        world.MoveForTest(guard, 28, 12);
+        Until(world, () => world.ActionOf(guard) == ActionKind.Defend, 100, "the guard goes for the wolf");
+        world.SetHungerForTest(guard, 800_000);
+        Until(world, () => Of(world, guard).Hunger < 300_000, 600, "gives up, goes to the store and eats");
     }
 
     private static void WhoIsFled()

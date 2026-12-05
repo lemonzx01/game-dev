@@ -59,6 +59,18 @@ public sealed partial class SimulationWorld
     private static bool IsWalkingHome(EntityState e) =>
         e.Mind.Kind == ActionKind.Sleep && !e.Mind.Resting || e.Mind.Kind == ActionKind.Work && e.WorkGoal == WorkGoal.ReturnHome;
 
+    /// <summary>
+    /// A fight that is not yet joined is dropped when the body cannot go on: badly hurt, or well past hungry or thirsty. A chase
+    /// that cannot reach its foe (water or rock between) would otherwise be kept until the chaser dies of it.
+    /// </summary>
+    private bool TooWornToChase(EntityState e, EntityState foe, long now)
+    {
+        if (!BodyCfg.Enabled || !IsSapient(SpeciesOf(e)) || Math.Abs(foe.X - e.X) + Math.Abs(foe.Y - e.Y) <= 1) return false; // trading blows: see it through
+        var v = e.Vitals.At(now, options.Vitals);
+        return v.Health < BodyCfg.InjuredRestHealth || v.Thirst >= (MindCfg.DrinkStartNeed + VitalsConfig.MaxNeed) / 2
+            || v.Hunger >= (MindCfg.EatStartNeed + VitalsConfig.MaxNeed) / 2;
+    }
+
     /// <summary>Badly hurt, out in the cold, with a roof to go to and nothing more pressing.</summary>
     private bool NeedsShelter(EntityState e, long now)
     {
