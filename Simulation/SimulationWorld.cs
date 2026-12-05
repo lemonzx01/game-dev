@@ -114,6 +114,7 @@ public sealed partial class SimulationWorld : ISimulation
             ProcessPaths(next);
             TickDangerAlarms(next);
             if (next % HouseholdIntervalTicks == 0) TickHouseholds(next); // R3
+            TickWeather(next); // R4
             phase?.Invoke();
             if (eventKind.HasValue)
                 Emit(new WorldEvent(0, next, eventKind.Value));
@@ -273,13 +274,12 @@ public sealed partial class SimulationWorld : ISimulation
         var rule = resources.Config.RuleFor(stock.Kind);
         if (stock.Kind == ResourceKind.Water) return (rule.RegrowIntervalTicks, true);
         var climate = options.Climate;
-        int percent = climate.GrowthPercent(WorldTime.From(now, options.Calendar).Season);
-        if (percent == 0 || TemperatureAt(stock.Cell, now) < climate.MinGrowthTemperature) return (rule.RegrowIntervalTicks, false);
+        int percent = WeatherGrowth(climate.GrowthPercent(WorldTime.From(now, options.Calendar).Season), now);
+        if (percent == 0 || GroundTemperatureAt(stock.Cell, now) < climate.MinGrowthTemperature) return (rule.RegrowIntervalTicks, false);
         return (Math.Max(1, (long)rule.RegrowIntervalTicks * 100 / percent), true);
     }
 
-    private int TemperatureAt(int cell, long at) =>
-        options.Climate.AirTemperature(at, options.Calendar) + options.Climate.TerrainOffset(terrain[cell]);
+    private int TemperatureAt(int cell, long at) => AirAt(at) + options.Climate.TerrainOffset(terrain[cell]);
 
     /// <summary>Temperature (°C) of a tile at the last completed tick.</summary>
     public int ReadTemperature(int x, int y)
@@ -353,7 +353,7 @@ public sealed partial class SimulationWorld : ISimulation
             for (int i = 0; i < size; i++) rows.Add(entities[start + i].Row);
             chunks.Add(rows.MoveToImmutable());
         }
-        var time = WorldTime.From(tick, options.Calendar) with { Temperature = options.Climate.AirTemperature(tick, options.Calendar) };
+        var time = WorldTime.From(tick, options.Calendar) with { Temperature = AirAt(tick), Weather = WeatherAt(tick) };
         return snapshot = new(worldId, tick, time, chunks.MoveToImmutable());
     }
 
@@ -436,6 +436,7 @@ public sealed partial class SimulationWorld : ISimulation
         options.Mind.WriteCanonical(writer);
         SpeciesCatalog.WriteCanonical(writer, options.Species);
         options.Climate.WriteCanonical(writer);
+        options.Weather.WriteCanonical(writer);
         options.Settlements.WriteCanonical(writer);
         options.Trade.WriteCanonical(writer);
         options.Skills.WriteCanonical(writer);

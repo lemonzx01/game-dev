@@ -98,6 +98,8 @@ public static class EventKinds
     public const int HouseBuilt = 241;
     /// <summary>R3: Target = settlement, X/Y = new site, Reason = house id: a cut-off building site was moved.</summary>
     public const int HouseMoved = 242;
+    /// <summary>R4: Reason = <see cref="Weather"/> of the new day, Amount = open-air temperature (°C).</summary>
+    public const int WeatherChanged = 250;
     /// <summary>Actor = EntityId, Target = threat id (Flee), X/Y = position, Reason = <see cref="ActionKind"/>.</summary>
     public const int ActionStarted = 300;
     /// <summary>Actor = EntityId, Reason = <see cref="ActionKind"/> whose path search found nothing reachable.</summary>

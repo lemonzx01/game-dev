@@ -44,3 +44,6 @@ Claude Code ตรวจลำดับคำสั่ง อายุ snapshot 
 
 ## A010 · 2026-12-05 · Accepted (self-reviewed, A009) · R3
 **Decision:** R3 extends the public read contract additively: `ReadHouses(settlementId)` returning `HouseView`, `SettlementView.Houses` / `Homeless` (defaulted), `SettlementConfig` house fields (`HouseCost = 0` = off), `WorkGoal.Build`, events `HouseStarted` (240), `HouseBuilt` (241) and `HouseMoved` (242). State schema 22: houses, `HouseId`, `BuildSince`; older saves are rejected as before. The frozen A007 contracts are unchanged.
+
+## A011 · 2026-12-05 · Accepted (self-reviewed, A009) · R4
+**Decision:** R4 extends the public contract additively: `SimulationOptions.Weather` (`WeatherConfig`, off by default), enum `Weather`, `ReadWeather()`, `WorldTime.Weather` (and `WorldTime.Temperature` includes the weather), `SpeciesDef.ColdLimit` (`coldLimit` in species data, default −10), `DeathCause.Exposure` (6) and event `WeatherChanged` (250). Weather derives from (seed, day) and is not saved. State schema 23: weather config and cold limits join the canonical bytes; older saves are rejected as before. The frozen A007 contracts are unchanged.

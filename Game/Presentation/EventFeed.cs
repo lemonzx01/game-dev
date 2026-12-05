@@ -75,6 +75,7 @@ public partial class EventFeed : Label
         EventKinds.AnimalTamed => $"t{e.Tick}: {SpeciesOf(e.Target)} #{e.Target} tamed by #{e.Actor} for settlement #{e.Reason}",
         EventKinds.TameFed when e.Reason == 0 => $"t{e.Tick}: {SpeciesOf(e.Target)} #{e.Target} refused food from #{e.Actor}",
         EventKinds.CarryLost => $"t{e.Tick}: #{e.Actor} died carrying {e.Amount} {(ResourceKind)e.Reason}",
+        EventKinds.WeatherChanged => $"t{e.Tick}: weather turns {(Weather)e.Reason} ({e.Amount}°C)",
         EventKinds.EventsDropped => $"t{e.Tick}: {e.Amount} minor events skipped",
         _ => null, // applied commands, eating, drinking, wandering stay out of the feed (inspector shows them)
     };

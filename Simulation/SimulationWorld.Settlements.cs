@@ -178,8 +178,8 @@ public sealed partial class SimulationWorld
     // Seasonal like wild plants (T012): base interval × 100 / growth %, dormant in winter or on cold tiles.
     private (long Interval, bool Grows) CropGrowth(int cell, long now)
     {
-        int percent = options.Climate.GrowthPercent(WorldTime.From(now, options.Calendar).Season);
-        if (percent == 0 || TemperatureAt(cell, now) < options.Climate.MinGrowthTemperature) return (TownCfg.CropGrowTicks, false);
+        int percent = WeatherGrowth(options.Climate.GrowthPercent(WorldTime.From(now, options.Calendar).Season), now);
+        if (percent == 0 || GroundTemperatureAt(cell, now) < options.Climate.MinGrowthTemperature) return (TownCfg.CropGrowTicks, false);
         return (Math.Max(1, (long)TownCfg.CropGrowTicks * 100 / percent), true);
     }
 

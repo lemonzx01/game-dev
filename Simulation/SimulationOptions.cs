@@ -27,6 +27,7 @@ public sealed record SimulationOptions
     public EcologyConfig Ecology { get; init; } = EcologyConfig.Default;
     public PsycheConfig Psyche { get; init; } = PsycheConfig.Default;
     public ClimateConfig Climate { get; init; } = ClimateConfig.Default;
+    public WeatherConfig Weather { get; init; } = WeatherConfig.Default;
     public SettlementConfig Settlements { get; init; } = SettlementConfig.Default;
     public TradeConfig Trade { get; init; } = TradeConfig.Default;
     public SkillConfig Skills { get; init; } = SkillConfig.Default;
@@ -62,6 +63,7 @@ public sealed record SimulationOptions
         Ecology.Validate();
         Psyche.Validate();
         Climate.Validate();
+        Weather.Validate();
         Settlements.Validate();
         Trade.Validate();
         Skills.Validate();

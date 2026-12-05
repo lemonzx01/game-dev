@@ -12,13 +12,14 @@ public enum Diet { Herbivore = 1, Carnivore = 2, Omnivore = 3 }
 /// wander only within LeashRadius of their spawn (home) tile.
 /// </summary>
 /// <remarks>Life cycle (T011, ticks): LifespanTicks 0 = no ageing; LitterSize 0 = does not breed. BirthHungerCost is added to the
-/// mother's hunger per child. LocalDensityCap: no conception when more same-species animals are within perception.</remarks>
+/// mother's hunger per child. LocalDensityCap: no conception when more same-species animals are within perception.
+/// ColdLimit (R4): the lowest temperature (°C) the creature stands without shelter.</remarks>
 public sealed record SpeciesDef(int Key, string Name, Diet Diet, bool Domestic, int MoveTicksPerTile, int MeatYield,
     long AttackDamage, int LeashRadius, ImmutableArray<int> Fears, ImmutableArray<int> Hunts,
     long MaturityTicks = 0, long LifespanTicks = 0, int GestationTicks = 0, int ReproCooldownTicks = 0,
     int LitterSize = 0, int LocalDensityCap = 0, long BirthHungerCost = 0, Faction Faction = Faction.None,
     int DamageTakenPercent = 100, bool Retaliates = false, int TameTrust = 0,
-    int HungerPercent = 100, int ThirstPercent = 100, SleepPattern Sleep = SleepPattern.Diurnal);
+    int HungerPercent = 100, int ThirstPercent = 100, SleepPattern Sleep = SleepPattern.Diurnal, int ColdLimit = -10);
 
 /// <summary>Carcass decay and hunting tuning (ticks). Defaults are provisional.</summary>
 public sealed record EcologyConfig(int CarcassDecayTicks, int AttackIntervalTicks, int HuntGiveUpTicks, int HuntCooldownTicks,
@@ -47,18 +48,18 @@ public static class SpeciesCatalog
     /// <summary>Life-cycle numbers are provisional balance values (GDD open decision: reproduction rates).</summary>
     public static ImmutableSortedDictionary<int, SpeciesDef> Default { get; } = Build(
     [
-        new SpeciesDef(Deer, "Deer", Diet.Herbivore, false, 1, 8, 0, 0, [Wolf, Dragon], [], 6 * Day, 60 * Day, (int)(3 * Day), (int)(6 * Day), 1, 6, 200_000, TameTrust: 60),
-        new SpeciesDef(Sheep, "Sheep", Diet.Herbivore, true, 2, 6, 0, 10, [Wolf, Dragon], [], 6 * Day, 60 * Day, (int)(3 * Day), (int)(6 * Day), 1, 8, 200_000),
+        new SpeciesDef(Deer, "Deer", Diet.Herbivore, false, 1, 8, 0, 0, [Wolf, Dragon], [], 6 * Day, 60 * Day, (int)(3 * Day), (int)(6 * Day), 1, 6, 200_000, TameTrust: 60, ColdLimit: -12),
+        new SpeciesDef(Sheep, "Sheep", Diet.Herbivore, true, 2, 6, 0, 10, [Wolf, Dragon], [], 6 * Day, 60 * Day, (int)(3 * Day), (int)(6 * Day), 1, 8, 200_000, ColdLimit: -14),
         new SpeciesDef(Rabbit, "Rabbit", Diet.Herbivore, false, 1, 2, 0, 0, [Wolf, Dragon], [], 4 * Day, 50 * Day, (int)(1.5 * Day), (int)(7 * Day), 1, 3, 100_000, TameTrust: 40,
-            HungerPercent: 120, ThirstPercent: 110), // RB/RP: lives past one breeding season; small, spaced litters, locally capped
+            HungerPercent: 120, ThirstPercent: 110, ColdLimit: -10), // RB/RP: lives past one breeding season; small, spaced litters, locally capped
         new SpeciesDef(Wolf, "Wolf", Diet.Carnivore, false, 1, 5, 400_000, 0, [Dragon], [Deer, Sheep, Rabbit], 8 * Day, 70 * Day, (int)(3 * Day), (int)(10 * Day), 2, 2, 250_000, TameTrust: 100,
-            HungerPercent: 50, ThirstPercent: 60, Sleep: SleepPattern.Nocturnal), // RP: big meals that last, much water from prey (RD), hunts at night, sparse packs
+            HungerPercent: 50, ThirstPercent: 60, Sleep: SleepPattern.Nocturnal, ColdLimit: -16), // RP: big meals that last, much water from prey (RD), hunts at night, sparse packs
         // Sapient peoples (T015): identical numbers on purpose; neither is good or evil by rule.
-        new SpeciesDef(Human, "Human", Diet.Omnivore, false, 2, 10, 0, 0, [Wolf, Dragon], [], 16 * Day, 200 * Day, (int)(6 * Day), (int)(12 * Day), 1, 30, 250_000, Faction.Human),
-        new SpeciesDef(Demon, "Demon", Diet.Omnivore, false, 2, 10, 0, 0, [Wolf, Dragon], [], 16 * Day, 200 * Day, (int)(6 * Day), (int)(12 * Day), 1, 30, 250_000, Faction.Demon),
+        new SpeciesDef(Human, "Human", Diet.Omnivore, false, 2, 10, 0, 0, [Wolf, Dragon], [], 16 * Day, 200 * Day, (int)(6 * Day), (int)(12 * Day), 1, 30, 250_000, Faction.Human, ColdLimit: 0),
+        new SpeciesDef(Demon, "Demon", Diet.Omnivore, false, 2, 10, 0, 0, [Wolf, Dragon], [], 16 * Day, 200 * Day, (int)(6 * Day), (int)(12 * Day), 1, 30, 250_000, Faction.Demon, ColdLimit: 0),
         // A real dragon (T019): rare, long-lived, armoured, takes large game, fights back when hurt; does not breed yet.
         new SpeciesDef(Dragon, "Dragon", Diet.Carnivore, false, 1, 60, 700_000, 0, [], [Deer, Sheep, Wolf], 40 * Day, 2000 * Day,
-            DamageTakenPercent: 25, Retaliates: true, TameTrust: 300, HungerPercent: 30, ThirstPercent: 40),
+            DamageTakenPercent: 25, Retaliates: true, TameTrust: 300, HungerPercent: 30, ThirstPercent: 40, ColdLimit: -40),
     ]);
 
     public static ImmutableSortedDictionary<int, SpeciesDef> Build(IEnumerable<SpeciesDef> defs)
@@ -101,6 +102,7 @@ public static class SpeciesCatalog
                 ArgumentOutOfRangeException.ThrowIfLessThan(pct, 10);
                 ArgumentOutOfRangeException.ThrowIfGreaterThan(pct, 1000);
             }
+            if (d.ColdLimit is < -100 or > 100) throw new ArgumentException($"Species {key} cold limit must be within ±100 °C.");
             if (!Enum.IsDefined(d.Sleep)) throw new ArgumentException($"Species {key} sleep pattern invalid.");
             if (d.TameTrust > 0 && d.Faction != Faction.None) throw new ArgumentException($"People ({key}) cannot be tamed.");
             if (d.LifespanTicks > 0 && d.LifespanTicks <= d.MaturityTicks) throw new ArgumentException($"Species {key} must live past maturity.");
@@ -150,6 +152,7 @@ public static class SpeciesCatalog
             w.Write(d.HungerPercent);
             w.Write(d.ThirstPercent);
             w.Write((int)d.Sleep);
+            w.Write(d.ColdLimit);
             foreach (var list in new[] { d.Fears, d.Hunts })
             {
                 var sorted = list.Sort();

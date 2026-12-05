@@ -16,8 +16,8 @@ public sealed record CalendarConfig(int TicksPerDay, int DaysPerSeason)
 }
 
 /// <summary>Calendar derived purely from the integer tick; all fields are zero-based.</summary>
-/// <remarks>Temperature is the open-air temperature (°C) filled in by the world from its climate; 0 when built from the calendar alone.</remarks>
-public readonly record struct WorldTime(long Tick, long Day, int TickOfDay, long Year, Season Season, int DayOfSeason, int Temperature = 0)
+/// <remarks>Temperature is the open-air temperature (°C) and Weather the day's weather, both filled in by the world; 0 and Clear when built from the calendar alone.</remarks>
+public readonly record struct WorldTime(long Tick, long Day, int TickOfDay, long Year, Season Season, int DayOfSeason, int Temperature = 0, Weather Weather = Weather.Clear)
 {
     public static WorldTime From(long tick, CalendarConfig calendar)
     {
