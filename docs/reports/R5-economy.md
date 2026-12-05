@@ -33,6 +33,11 @@ State schema 24 (older saves are rejected, as before).
   and caught.
 - Temporary fuzz (not kept): 6 worlds × 10 days, 3–4 human towns, stores emptied daily: 56 migrations, 2,358 save/load
   copies, no divergence or rejected save; every migrant older than one tick was inside the new town at the end.
+- Save/load sweep: 4 worlds × 55 days (17,872 round trips), no divergence. All 6 Godot acceptances pass.
+- Step time, seed 5, 30 days, four runs side by side with the build before R5: mean 0.129–0.137 ms against 0.135–0.140; no
+  regression. With four lean towns (temporary harness, 4 seeds × 10 days) the day tick took at most 0.81 ms.
+- The batch, sweep and acceptances ran before the daily way-check cap, which only acts during migration (never in these worlds).
+- With migration on, the rule that only members inside the town grounds become guards applies to everyone.
 - Adversarial review: four defects, all fixed: a migrant mid-book made a save that did not load; a migrant on the road could
   be made guard of the new town and never walk there; a pregnant migrant lost her house and the birth failed; a tamed animal
   sent along could stick behind terrain.
