@@ -22,6 +22,7 @@ internal static class R6Tests
         ("R6 a bad wound or a rotting carcass starts it, never in meat eaters", WoundAndRot),
         ("R6 a town outbreak picks one member at the end of the day", Outbreak),
         ("R6 Heal reaches a feverish townmate and shortens the fever", Healing),
+        ("R6 a cure at the very start still leaves a fever that was seen", HealedAtOnset),
         ("R6 the feverish rest but still drink", RestAndDrink),
         ("R6 save and load mid-incubation, mid-fever and immune continue identically; off means never", SaveLoad),
     ];
@@ -178,6 +179,31 @@ internal static class R6Tests
         Hold(w, start + 70, (healer, 10, 10), (sick, 11, 10));
         Check(w.ReadAdventure(W, new EntityId(healer))!.Mana < 100, "the healer cast on the feverish");
         Check(w.IllnessForTest(sick) == Illness.Immune, $"well long before the 120 ticks it would take ({w.IllnessForTest(sick)})");
+    }
+
+    private static void HealedAtOnset()
+    {
+        var w = Open(Quiet with { FeverDamage = 0, HealShortenTicks = 100 });
+        w.SubmitCommand(new FoundSettlementCommand(W, God, CommandModes.God, 10, 10, Faction.Human, "Town"));
+        w.Step();
+        long healer = Spawn(w, 10, 10), sick = Spawn(w, 11, 10);
+        while (w.LastCompletedTick % 10 != 1) w.Step(); // onset falls between two passes
+        w.InfectForTest(sick);
+        long onset = w.LastCompletedTick + 20;
+        Hold(w, onset, (healer, 10, 10), (sick, 11, 10));
+        w.SetSkillForTest(healer, Skill.Scholarship, 1_000_000);
+        w.SetManaForTest(healer, 100);
+        Check(w.TryCastHealForTest(healer, sick), "cast at onset");
+        Check(w.IllnessForTest(sick) == Illness.Ill, "even a huge cure leaves the fever to be seen once");
+        Hold(w, onset + 30, (healer, 10, 10), (sick, 11, 10));
+        var kinds = w.ReadEvents(0, 256).Records.Where(e => e.Target == sick).Select(e => e.Kind).ToList();
+        Check(kinds.Contains(EventKinds.FellIll) && kinds.Contains(EventKinds.Recovered), "fell ill, then recovered");
+        try
+        {
+            Open(Quiet with { IllTicks = 5 });
+            throw new Exception("a fever shorter than a pass was accepted");
+        }
+        catch (ArgumentException) { }
     }
 
     private static void RestAndDrink()

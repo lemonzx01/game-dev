@@ -310,7 +310,7 @@ public sealed partial class SimulationWorld
         long healed = Math.Min(MagicCfg.HealAmount, VitalsConfig.MaxHealth - v.Health);
         target.Vitals = new VitalsAnchor(now, v.Hunger, v.Thirst, v.Health + healed);
         ScheduleDeath(target);
-        if (IsSick(target, now)) target.SickUntil = Math.Max(now, target.SickUntil - DiseaseCfg.HealShortenTicks); // R6
+        if (IsSick(target, now)) ShortenFever(target, now); // R6
         perceptionVersion++;
         Relate(target, caster.Id.Value, 300, now);
         Emit(new WorldEvent(0, now, EventKinds.SpellCast, 0, caster.Id.Value, target.Id.Value, target.X, target.Y, (int)Spell.Heal, healed));

@@ -26,6 +26,7 @@ public sealed record DiseaseConfig(bool Enabled = false, int IntervalTicks = 100
             ArgumentOutOfRangeException.ThrowIfLessThan(v, 1);
             ArgumentOutOfRangeException.ThrowIfGreaterThan(v, 10_000_000);
         }
+        if (IllTicks < IntervalTicks) throw new ArgumentException("IllTicks must be at least IntervalTicks, or a fever could pass unnoticed.");
         foreach (int v in new[] { ImmunityTicks, HealShortenTicks, RestScore, OutbreakMinMembers })
         {
             ArgumentOutOfRangeException.ThrowIfNegative(v);
@@ -140,6 +141,10 @@ public sealed partial class SimulationWorld
         }
     }
 
+    // Never below one interval past onset, so every fever is seen by at least one pass.
+    private void ShortenFever(EntityState e, long now) => e.SickUntil = Math.Min(e.SickUntil,
+        Math.Max(Math.Max(now, e.SickFrom + DiseaseCfg.IntervalTicks), e.SickUntil - DiseaseCfg.HealShortenTicks));
+
     private void Recover(EntityState e, long now)
     {
         e.SickFrom = e.SickUntil = 0;
@@ -172,15 +177,16 @@ public sealed partial class SimulationWorld
     {
         if (DiseaseCfg.SpreadPerMille == 0 || DiseaseCfg.MaxContacts == 0) return;
         bool people = IsSapient(SpeciesOf(source));
-        int radius = DiseaseCfg.SpreadRadius, contacts = 0;
+        int radius = DiseaseCfg.SpreadRadius, contacts = 0, visits = 0, budget = DiseaseCfg.MaxContacts * 8; // bounded in any crowd
         grid.Query(source.X, source.Y, radius, id =>
         {
+            bool more = ++visits < budget;
             var other = entities[FindLive(id)];
             if (other == source || !Susceptible(other, now)
                 || Math.Max(Math.Abs(other.X - source.X), Math.Abs(other.Y - source.Y)) > radius
-                || (people ? !IsSapient(SpeciesOf(other)) : other.Species != source.Species)) return true;
+                || (people ? !IsSapient(SpeciesOf(other)) : other.Species != source.Species)) return more;
             if (FeverRoll(now, other.Id.Value, source.Id.Value) < DiseaseCfg.SpreadPerMille) feverCaught.Add(other);
-            return ++contacts < DiseaseCfg.MaxContacts;
+            return ++contacts < DiseaseCfg.MaxContacts && more;
         });
     }
 
