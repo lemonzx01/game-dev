@@ -17,6 +17,7 @@ internal static class T020Tests
         ("T020 death while possessed releases the body with the reason", Death),
         ("T020 save and load every tick with commands queued, a switch and a death continue identically", SaveLoad),
         ("T020 leaving and retaking skips no delay; feeding and eating keep their pace; a mage can heal itself", Pace),
+        ("T020 taking over a sleeper, reader, builder, carrier or the feverish saves, loads and releases cleanly", Busy),
         ("T020 nobody counts on a possessed defender, and a possessed trader keeps a loadable state", Others),
     ];
 
@@ -249,6 +250,90 @@ internal static class T020Tests
         Check(Do(w, Act(PlayerVerb.Heal, me)) == CommandReason.TooSoon, "a cast the AI just made still counts");
         for (int i = 0; i < 6; i++) w.Step();
         Check(Do(w, Act(PlayerVerb.Heal, me)) == CommandReason.None && Details(w, me).Health > 300_000, "heals itself");
+    }
+
+    // Saves, loads, then runs both worlds side by side.
+    private static void SameAfterLoading(SimulationWorld w, long id, string what)
+    {
+        using var stream = new MemoryStream();
+        w.Save(stream);
+        stream.Position = 0;
+        var copy = SimulationWorld.Load(stream);
+        for (int i = 0; i < 20; i++)
+        {
+            Check(copy.StateHash() == w.StateHash() && Details(copy, id).Health == Details(w, id).Health, $"{what}: same {i} ticks after loading");
+            w.Step();
+            copy.Step();
+        }
+    }
+
+    private static SimulationWorld Village(int houseCost)
+    {
+        var rows = Enumerable.Range(0, 20).Select(y => y is 0 or 19 ? new string('^', 40) : "^" + new string('.', 38) + "^").ToArray();
+        var w = new SimulationWorld(new SimulationOptions
+        {
+            WorldId = W, Seed = 5, MapWidth = 40, MapHeight = 20, Map = MapOverride.FromRows(rows, []),
+            Species = Default, Calendar = new CalendarConfig(200, 7), Vitals = new VitalsConfig(0, 0, 0, 0, 100, 250_000, 100_000, 4),
+            Settlements = SettlementConfig.Default with { FarmPlots = 0, HouseCost = houseCost },
+            Body = BodyConfig.Realistic, Disease = DiseaseConfig.Realistic with { IncubationTicks = 5 },
+            Grants = ImmutableSortedDictionary<long, AuthorityGrant>.Empty.Add(God, AuthorityGrant.God).Add(Player, AuthorityGrant.Possess),
+        });
+        w.SubmitCommand(new FoundSettlementCommand(W, God, CommandModes.God, 8, 8, Faction.Human, "Town"));
+        w.Step();
+        return w;
+    }
+
+    private static void TakeThenRelease(SimulationWorld w, long id, string what)
+    {
+        Check(Do(w, Take(id)) == CommandReason.None, $"{what}: taken");
+        SameAfterLoading(w, id, what);
+        Check(Do(w, Free()) == CommandReason.None, $"{what}: released");
+        SameAfterLoading(w, id, what + " released");
+    }
+
+    private static void Busy()
+    {
+        var night = Village(0);
+        long sleeper = Spawn(night, 8, 8);
+        Spawn(night, 9, 8);
+        long other = Spawn(night, 10, 8);
+        long[] people = [sleeper, other];
+        for (int i = 0; i < 400 && !people.Any(night.IsAsleepForTest); i++) night.Step();
+        long asleep = people.First(night.IsAsleepForTest);
+        TakeThenRelease(night, asleep, "sleeper");
+
+        var day = Village(0);
+        day.SetStorageForTest(1, 10_000, 10_000, 0); // nothing to do for the town
+        Spawn(day, 5, 5); // keeps watch
+        long reader = Spawn(day, 8, 8);
+        while (day.LastCompletedTick % 200 != 90) day.Step(); // midday: nobody is asleep
+        day.MoveForTest(reader, 8, 8);
+        Check(day.ForceStartForTest(reader, ActionKind.Read), "starts reading");
+        for (int i = 0; i < 5; i++) day.Step();
+        Check(day.ActionOf(reader) == ActionKind.Read, $"still reading ({day.ActionOf(reader)})");
+        TakeThenRelease(day, reader, "reader");
+
+        var site = Village(20);
+        site.SetStorageForTest(1, 10_000, 10_000, 0); // wood to spare and no other work
+        Spawn(site, 5, 5);
+        Spawn(site, 8, 8);
+        for (int i = 0; i < 400 && !Events(site).Any(e => e.Kind == EventKinds.HouseStarted); i++) site.Step();
+        long marked = Events(site).First(e => e.Kind == EventKinds.HouseStarted).Actor;
+        for (int i = 0; i < 12; i++) site.Step();
+        TakeThenRelease(site, marked, "builder");
+
+        var road = Village(0);
+        Spawn(road, 5, 5);
+        long carrier = Spawn(road, 20, 10);
+        road.SetCarryForTest(carrier, ResourceKind.Wood, 3);
+        TakeThenRelease(road, carrier, "carrier");
+
+        var sick = Village(0);
+        long ill = Spawn(sick, 8, 8);
+        sick.InfectForTest(ill);
+        for (int i = 0; i < 120; i++) sick.Step();
+        Check(sick.IllnessForTest(ill) == Illness.Ill, "feverish");
+        TakeThenRelease(sick, ill, "fever");
     }
 
     private static void Others()

@@ -13,7 +13,7 @@
 - Schema 26: older saves are rejected.
 
 ## Verification
-- 201/201 test groups (8 T020 scenarios, including save/load on every tick for 400 ticks with commands queued, a switch of body and a death).
+- 202/202 test groups (9 T020 scenarios: taking over a sleeper, reader, builder, carrier and a feverish creature, including save/load on every tick for 400 ticks with commands queued, a switch of body and a death).
 - 7 Godot acceptances, including a new one that plays the dragon; save/load sweep 4 x 4,468 round trips (the sweep sends no player commands). Both ran before the last one-line cooldown guard; tests and the possession acceptance were re-run after it.
 - Review agents (self-run, A009): release/retake skipping delays, feeding without the taming delay, no self-heal, eating without a delay, and a second hit right after the AI's own. All fixed.
 - Not seen on screen or tried with a real keyboard by a person.
