@@ -42,8 +42,20 @@ public sealed partial class SimulationWorld
         return true;
     }
 
-    private bool IsBeside(long id, int cell) =>
-        FindLive(id) is int i and >= 0 && Math.Abs(cell % options.MapWidth - entities[i].X) + Math.Abs(cell / options.MapWidth - entities[i].Y) <= 1;
+    /// <summary>
+    /// A* toward the foe, which reaches much farther than the nearest-goal search for the same node budget. The last step (onto
+    /// the foe) is left off, so a leashed animal may stop beside a foe that stands outside its grounds.
+    /// </summary>
+    private int[]? PathToFoe(EntityState e, int budget, Func<int, bool>? canVisit, out int expanded)
+    {
+        expanded = 0;
+        if (FindLive(e.Mind.TargetEntity) is not (int i and >= 0)) return null;
+        var foe = entities[i];
+        int goal = Cell(foe.X, foe.Y);
+        var path = navigation!.FindPath(terrain, options.MapWidth, options.MapHeight, e.X, e.Y, foe.X, foe.Y, budget, out expanded,
+            canVisit is null ? null : cell => cell == goal || canVisit(cell));
+        return path is { Length: > 0 } ? path[..^1] : path;
+    }
 
     private (int X, int Y)? LongRouteGoal(EntityState e) => e.WorkGoal switch
     {
@@ -120,12 +132,12 @@ public sealed partial class SimulationWorld
                 bool avoidDanger = request.Kind == ActionKind.Work
                     && e.WorkGoal is WorkGoal.Harvest or WorkGoal.GatherFood or WorkGoal.GatherWood
                     && HasRecentDangerMemory(e, now);
-                path = navigation.FindNearest(terrain, options.MapWidth, options.MapHeight, e.X, e.Y,
-                    request.Kind == ActionKind.Defend ? DefendSearchRadius : MindCfg.PerceptionRadius, (int)budget,
+                if (request.Kind == ActionKind.Defend) path = PathToFoe(e, (int)budget, canVisit, out expanded); // K18
+                else path = navigation.FindNearest(terrain, options.MapWidth, options.MapHeight, e.X, e.Y,
+                    MindCfg.PerceptionRadius, (int)budget,
                     cell => request.Kind switch
                     {
                         ActionKind.Eat => CanEatAt(e, cell),
-                        ActionKind.Defend => IsBeside(e.Mind.TargetEntity, cell), // K18
                         ActionKind.Work => IsWorkGoal(e, cell) && (!avoidDanger || !RemembersDangerNear(e, cell % w, cell / w, now)),
                         ActionKind.Read => SettlementOf(e) is { } home && cell == Cell(home.X, home.Y),
                         ActionKind.Sleep => SettlementOf(e) is { } town && (cell % w, cell / w) == HomeSpot(e, town),

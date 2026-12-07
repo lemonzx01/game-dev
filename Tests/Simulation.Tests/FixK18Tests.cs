@@ -18,6 +18,7 @@ internal static class FixK18Tests
         ("K18 a tamed beast outside its grounds does not search the same barred way again and again", LeashedOutside),
         ("K18 one foe out of reach does not make a guard drop the one it is fighting", KeepsTheFight),
         ("K18 a distant foe with a rock in the way is walked to, not written off", FarWithRock),
+        ("K18 a foe far beyond sight with a rock in the way is still not written off", VeryFarWithRock),
         ("K18 save and load on every tick of search, walk and wait continue identically", SaveLoad),
     ];
 
@@ -203,6 +204,21 @@ internal static class FixK18Tests
         }
         Check(f.Hits(guard) > 0, $"the guard gets there (stands at {f.World.PositionOf(guard)})");
         Check(!f.Events.Any(e => e.Kind == EventKinds.PathFailed && e.Actor == guard), "without ever calling it unreachable");
+    }
+
+    private static void VeryFarWithRock()
+    {
+        var f = Make((9, 12));
+        long dragon = f.Spawn(8, 12, Dragon), human = f.Spawn(32, 12, Human);
+        f.World.MoveForTest(dragon, 8, 12);
+        f.World.MoveForTest(human, 32, 12);
+        f.World.HitForTest(human, dragon);
+        for (int t = 0; t < 40 && f.World.ActionOf(dragon) == ActionKind.Defend && f.World.PositionOf(dragon).X <= 10; t++)
+        {
+            f.World.MoveForTest(human, 32, 12);
+            f.Run(1);
+        }
+        Check(f.World.PositionOf(dragon).X > 10, $"it goes round the rock after them (at {f.World.PositionOf(dragon)}, {f.World.ActionOf(dragon)})");
     }
 
     private static void SaveLoad()
