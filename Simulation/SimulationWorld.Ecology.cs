@@ -137,6 +137,7 @@ public sealed partial class SimulationWorld
         }
         if (distance <= 1)
         {
+            if (e.Mind.Kind == ActionKind.Defend) e.Mind.Path = null; // arrived
             if (now >= e.Mind.AttackReadyTick)
             {
                 Attack(e, prey, now);
@@ -145,6 +146,7 @@ public sealed partial class SimulationWorld
             ScheduleStep(e, Math.Max(now + 1, e.Mind.AttackReadyTick));
             return;
         }
+        if (e.Mind.Kind == ActionKind.Defend && BodyCfg.Enabled) { DefendMove(e, prey, now); return; } // K18
         int step = ChaseStep(e, prey);
         if (step >= 0)
         {
@@ -161,6 +163,38 @@ public sealed partial class SimulationWorld
         }
         ScheduleStep(e, now + MoveTicks(e));
     }
+
+    // K18: a defender heads straight for the foe while that gets closer. Where it does not, it asks for a path round (budgeted
+    // like any other) and walks it to the end; no path means the foe is left alone for a while. Hunters stay greedy.
+    private void DefendMove(EntityState e, EntityState foe, long now)
+    {
+        if (e.Mind.Path is { } path && e.Mind.PathIndex < path.Length)
+        {
+            int next = path[e.Mind.PathIndex], x = next % options.MapWidth, y = next / options.MapWidth;
+            if (Math.Abs(x - e.X) + Math.Abs(y - e.Y) == 1 && TerrainRules.IsPassable(terrain[next]) && WithinAnimalLeash(e, x, y))
+            {
+                e.Mind.PathIndex++;
+                MoveTo(e, next);
+                ScheduleStep(e, now + MoveTicks(e));
+                return;
+            }
+        }
+        e.Mind.Path = null;
+        e.Mind.PathIndex = 0;
+        int step = ChaseStep(e, foe);
+        if (step >= 0) MoveTo(e, step);
+        else if (!CanCastFirebolt(e, foe, now)) // a caster in range stands and waits for the next bolt
+        {
+            RequestPath(e, ActionKind.Defend);
+            return;
+        }
+        ScheduleStep(e, now + MoveTicks(e));
+    }
+
+    /// <summary>K18: there was no way to this foe a short while ago, and it is still out of both arm's and spell's reach.</summary>
+    private bool GivenUpOn(EntityState e, EntityState foe, long now) =>
+        e.UnreachableFoe == foe.Id.Value && e.UnreachableUntil > now
+        && Math.Abs(foe.X - e.X) + Math.Abs(foe.Y - e.Y) > 1 && !CanCastFirebolt(e, foe, now);
 
     // Neighbour that minimises Manhattan distance to the prey (ties: N, W, E, S); -1 if none improves.
     private int ChaseStep(EntityState e, EntityState prey)

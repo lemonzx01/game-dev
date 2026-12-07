@@ -62,6 +62,7 @@ try
         starvationPct = deaths == 0 ? 0 : 100.0 * starved / deaths,
         maxSharePct = alive == 0 ? 0 : 100.0 * last.Alive.Values.Max() / alive,
         trades = report.Days.Sum(d => d.Events.GetValueOrDefault(EventKinds.TradeSold)),
+        defendStarts = report.Days.Sum(d => d.Actions.GetValueOrDefault(ActionKind.Defend)), defendNoPath = report.Days.Sum(d => d.Events.GetValueOrDefault(EventKinds.PathFailed)),
         childFed = report.Days.Sum(d => d.Events.GetValueOrDefault(EventKinds.ChildFed)),
         harvests = report.Days.Sum(d => d.Events.GetValueOrDefault(EventKinds.Harvested)),
         food = last.Towns.ToDictionary(t => t.Name, t => t.Food),
@@ -140,7 +141,7 @@ internal sealed class Day(int number)
             case EventKinds.EntityDied: Add(Deaths, (DeathCause)e.Reason); Add(SpeciesDeaths, (speciesOf(e.Target), (DeathCause)e.Reason)); break;
             case EventKinds.ActionStarted: Add(Actions, (ActionKind)e.Reason); break;
             case EventKinds.EventsDropped: Dropped += e.Amount; break;
-            case EventKinds.CommandRejected: Rejected++; break;
+            case EventKinds.CommandRejected: Rejected++; break; case EventKinds.PathFailed: if (e.Reason == (int)ActionKind.Defend) Add(Events, e.Kind); break;
             case EventKinds.Infected: Add(Infections, (InfectionSource)e.Reason); break;
             case EventKinds.Recovered: Recovered++; break;
             case EventKinds.AnimalTamed: case EventKinds.SpellCast: case EventKinds.TradeSold:

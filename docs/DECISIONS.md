@@ -59,3 +59,6 @@ Claude Code ตรวจลำดับคำสั่ง อายุ snapshot 
 
 ## A015 (2026-12-08, Accepted): errands are derived, not stored
 R7 parent errands save no child id: the work goal and carried food are the whole state, and the child is chosen again from the household at each step. A child that cannot be walked to is not chosen. Stores are capped by not harvesting, never by discarding food.
+
+## A016 (2026-12-08, Accepted): defenders path round, hunters stay greedy
+Only ActionKind.Defend uses a budgeted path when the straight step fails, and remembers one unreachable foe (UnreachableFoe/UnreachableUntil, saved; schema 28). Hunting is left greedy so predator-prey balance does not move.

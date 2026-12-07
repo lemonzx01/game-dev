@@ -27,6 +27,36 @@ public sealed partial class SimulationWorld
     private bool OnCooldown(in MindState m, ActionKind kind, long now) =>
         (kind switch { ActionKind.Eat => m.NoFoodUntil, ActionKind.Work or ActionKind.Read or ActionKind.Tame => m.NoWorkUntil, _ => m.NoWaterUntil }) > now;
 
+    /// <summary>Whether every step of a path keeps to the animal's leash (stricter outside its grounds than the search).</summary>
+    private bool LeashAllows(EntityState e, int[] path)
+    {
+        if (!AnimalLeashTarget(e, out int hx, out int hy, out int radius)) return true;
+        int x = e.X, y = e.Y;
+        foreach (int cell in path)
+        {
+            int nx = cell % options.MapWidth, ny = cell / options.MapWidth;
+            if (!StepHonorsLeash(x, y, hx, hy, radius, nx, ny)) return false;
+            x = nx;
+            y = ny;
+        }
+        return true;
+    }
+
+    /// <summary>
+    /// A* toward the foe, which reaches much farther than the nearest-goal search for the same node budget. The last step (onto
+    /// the foe) is left off, so a leashed animal may stop beside a foe that stands outside its grounds.
+    /// </summary>
+    private int[]? PathToFoe(EntityState e, int budget, Func<int, bool>? canVisit, out int expanded)
+    {
+        expanded = 0;
+        if (FindLive(e.Mind.TargetEntity) is not (int i and >= 0)) return null;
+        var foe = entities[i];
+        int goal = Cell(foe.X, foe.Y);
+        var path = navigation!.FindPath(terrain, options.MapWidth, options.MapHeight, e.X, e.Y, foe.X, foe.Y, budget, out expanded,
+            canVisit is null ? null : cell => cell == goal || canVisit(cell));
+        return path is { Length: > 0 } ? path[..^1] : path;
+    }
+
     private (int X, int Y)? LongRouteGoal(EntityState e) => e.WorkGoal switch
     {
         WorkGoal.TradeTravel when e.TradePartner > 0 && e.TradePartner <= settlements.Count =>
@@ -102,7 +132,8 @@ public sealed partial class SimulationWorld
                 bool avoidDanger = request.Kind == ActionKind.Work
                     && e.WorkGoal is WorkGoal.Harvest or WorkGoal.GatherFood or WorkGoal.GatherWood
                     && HasRecentDangerMemory(e, now);
-                path = navigation.FindNearest(terrain, options.MapWidth, options.MapHeight, e.X, e.Y,
+                if (request.Kind == ActionKind.Defend) path = PathToFoe(e, (int)budget, canVisit, out expanded); // K18
+                else path = navigation.FindNearest(terrain, options.MapWidth, options.MapHeight, e.X, e.Y,
                     MindCfg.PerceptionRadius, (int)budget,
                     cell => request.Kind switch
                     {
@@ -113,6 +144,7 @@ public sealed partial class SimulationWorld
                         _ => CanConsumeAt(cell, ResourceKind.Water),
                     }, out expanded, canVisit);
             }
+            if (request.Kind == ActionKind.Defend && path is not null && !LeashAllows(e, path)) path = null; // K18: it could never walk it
             remaining -= expanded;
             LastPathExpansions += expanded;
             LastPathsServed++;
@@ -121,6 +153,11 @@ public sealed partial class SimulationWorld
             {
                 if (request.Kind == ActionKind.Work && e.WorkGoal == WorkGoal.TradeTravel && e.TradePartner != 0)
                     FailTradeOutbound(e, now); // immediate ReturnHome with cargo; deal suppressed for cooldown
+                else if (request.Kind == ActionKind.Defend)
+                {
+                    e.UnreachableFoe = e.Mind.TargetEntity; // K18
+                    e.UnreachableUntil = now + 3 * MindCfg.UnreachableCooldownTicks; // a foe is left longer than a meal
+                }
                 else if (request.Kind == ActionKind.Eat) e.Mind.NoFoodUntil = now + MindCfg.UnreachableCooldownTicks;
                 else if (request.Kind is ActionKind.Work or ActionKind.Read) e.Mind.NoWorkUntil = now + TownCfg.WorkCooldownTicks;
                 else if (request.Kind == ActionKind.Sleep) { SleepOrReplan(e, now); continue; } // FIX-R3 #3/#7: sleep here if still due; keep serving the queue

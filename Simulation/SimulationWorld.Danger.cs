@@ -319,6 +319,10 @@ public sealed partial class SimulationWorld
 
         // FIX-R4: someone too worn to go drops the fight here, so that during an alarm they take refuge instead.
         if (defendTarget is not null && TooWornToChase(e, defendTarget, now)) defendTarget = null;
+        if (defendTarget is not null && GivenUpOn(e, defendTarget, now)) // K18: stay on a fight already joined with another
+            defendTarget = e.Mind.Kind == ActionKind.Defend && FindLive(e.Mind.TargetEntity) is int fi and >= 0 && entities[fi] is var current
+                && current.LifeState == LifeStates.Alive && CanHarm(e, current) && !GivenUpOn(e, current, now) && !TooWornToChase(e, current, now)
+                ? current : null;
 
         if (guardRetreat || (inTownAlarm && defendTarget is null))
             gatherAtCentre = true;
