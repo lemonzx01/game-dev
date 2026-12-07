@@ -23,16 +23,16 @@ Done: FIX-R1 (12/12), FIX-R2 (14 of 15; #13 open), FIX-R2-visuals, R1, R2, FIX-R
 | K6 | L | Temperature does not affect animals or water; seasons change in steps. | T012 open item. |
 | K7 | L | One generic book per town; there is no teaching, and no book topics. | T017 open item. |
 | K8 | — | FIXED by R5: prices follow each town's stock. A town still buys only when under its target. | R5. |
-| K9 | L | Old saves are rejected after every schema bump (currently 26); there is no migration code. | T013 open item; fine before the first release. |
+| K9 | L | Old saves are rejected after every schema bump (currently 27); there is no migration code. | T013 open item; fine before the first release. |
 | K12 | L | Fixed by FIX-R4 within the 2,000-node long search: a member far from home now walks there to sleep. A very winding way can still fail. | FIX-R4. |
 | K13 | L | A town with no reachable timber cannot build, so it has no births. | R3; R5 migration does not respond to a lack of timber. |
-| K14 | L | Parents do not bring children food from storage; children feed themselves. | R3 deferred item. |
+| K14 | L | Mostly fixed by R7: parents take food to hungry children. A child with no house still feeds itself, and a parent on guard duty runs no errand. | R7. |
 | K15 | L | House-site and refuge searches are outside the per-tick path budget; only opening-sized towns are timed. | docs/reports/R3-houses.md |
 | K16 | M | Partly fixed (FIX-R4): the badly hurt go indoors. Guards on watch and day work still stay out in the cold. | R4, FIX-R4. |
 | K17 | L | Fixed by FIX-R4: a predator that is not hunting people no longer pins a villager away from home. | FIX-R4. |
 | K18 | M | A defender keeps a fight against a foe it cannot reach (water or rock between) until worn out; it moves greedily, not by a path. | Seen in FIX-R4 seed 14; older than that task. |
 | K19 | L | Only the nearest feared creature is considered, so a harmless predator can hide a farther dangerous one. | FIX-R4 review. |
-| K20 | M | Harvest has no stock cap, so stores stay far above their targets (1,200–2,200 food after 60 days); only spoilage bounds them. | R5. |
+| K20 | — | FIXED by R7: harvest stops at 10 food per member (at least 180). Loads in flight can leave a store a little above that. | R7. |
 | K21 | M | Migration and ruins never happen in the opening (one town per faction). | R5. |
 | K22 | M | A ruin is permanent: people spawned beside it do not join, and no town can be founded nearby. Design question for the owner. | R5. |
 | K23 | L | Migration way checks (at most 12 a town a day) are outside the per-tick path budget; 0.81 ms worst day tick with four lean towns. | R5. |
@@ -42,6 +42,9 @@ Done: FIX-R1 (12/12), FIX-R2 (14 of 15; #13 open), FIX-R2-visuals, R1, R2, FIX-R
 | K27 | L | A played child can attack, although its AI would not. | T020. |
 | K28 | L | Feeding while playing can be refused briefly after the AI failed to reach work (shared delay). | T020. |
 | K29 | L | A played guard or trader keeps the job, so the town lacks a working guard, or cannot send another trader, until release. | T020. |
+| K30 | M | With R7, wolves end about 10% fewer over 200 worlds. Cause not explained. | R7 report; see K25. |
+| K31 | L | With stores capped, winters can drain a town below its birth reserve (94 of 400 town histories), pausing births and building for a while. Tune FoodStockPerMember if unwanted. | R7. |
+| K32 | L | Child-errand reachability checks run outside the per-tick path budget; timed only on opening-sized towns. | R7, like K15. |
 
 ## Presentation
 | ID | Sev | Issue | Notes |
