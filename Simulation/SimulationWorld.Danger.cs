@@ -82,6 +82,7 @@ public sealed partial class SimulationWorld
     private bool IsWillingTownDefender(EntityState actor, EntityState o, EntityState foe, Settlement? town, long now)
     {
         if (o.LifeState != LifeStates.Alive || IsAsleep(o) || !CanHarm(o, foe) || AttackPower(o) <= 0) return false;
+        if (o != actor && o.PossessedBy != 0) return false; // T020: nobody can count on the player
         if (o != actor && TooWornToChase(o, foe, tick + 1)) return false; // FIX-R4: an ally who will not come does not count
         if (town is not null)
         {
@@ -201,7 +202,7 @@ public sealed partial class SimulationWorld
             if (Math.Max(Math.Abs(m.X - Town.X), Math.Abs(m.Y - Town.Y)) > World.TownCfg.Radius) return true;
 
             World.Remember(m, MemoryKind.SawThreat, Threat.Id.Value, Threat.X, Threat.Y, Now);
-            if (m.Job != Job.Guard && m.Mind.Kind is ActionKind.Work or ActionKind.Read or ActionKind.Tame or ActionKind.Sleep or ActionKind.Rest)
+            if (m.PossessedBy == 0 && m.Job != Job.Guard && m.Mind.Kind is ActionKind.Work or ActionKind.Read or ActionKind.Tame or ActionKind.Sleep or ActionKind.Rest)
                 World.FinishAction(m, Now);
             return true;
         }

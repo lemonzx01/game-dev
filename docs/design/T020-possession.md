@@ -7,6 +7,14 @@ Acceptance (TASKS.md):
 - its AI resumes after release
 - other agents continue meanwhile
 
+## Revision 2026-12-07 (after R1–R6; this section wins where it differs below)
+- The binding lives on the creature (`PossessedBy`, `NextMoveTick`); no separate table. Schema 26.
+- Events `Possessed` 280 and `Released` 281 (230/231 belong to R2).
+- Move uses the species' walking speed and ignores the animal leash.
+- New verb `Rest` (heal and recover until the next move or act). `Eat` tries town storage, then plants, then meat, by diet.
+- While possessed the creature takes no decision at all (perception side effects are skipped too). It does not fight back by itself, does not migrate, is not woken from the player's rest by alarms, and others do not count it as a defender.
+- A trader taken mid-trip keeps the load and walks home after release.
+
 > **สรุปภาษาไทย:** ผู้เล่นกด P เพื่อสิงร่างตัวละครที่เลือกไว้ (คนหรือสัตว์ก็ได้) แล้วควบคุมด้วยคีย์บอร์ด
 > - **ควบคุม:** WASD เดินทีละช่อง, E กินหรือดื่ม, R ตี, T ยิง Firebolt, H รักษา, Y ป้อนอาหารสัตว์
 > - **ระหว่างสิง:** AI ของตัวนั้นหยุด แต่ร่างกายยังหิว เหนื่อย บาดเจ็บ และตายได้จริง ไม่มีเกราะพระเอก

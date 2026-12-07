@@ -1,16 +1,20 @@
 namespace FantasyWorld.Simulation;
 
-public enum CommandKind { SpawnEntity = 1, TakeResource = 2, SetTerrain = 3, FoundSettlement = 4 }
+public enum CommandKind { SpawnEntity = 1, TakeResource = 2, SetTerrain = 3, FoundSettlement = 4, Possess = 5, Release = 6, Move = 7, Interact = 8 }
+
+/// <summary>Reason of a Released event.</summary>
+public enum ReleaseReason { Command = 0, Died = 1, Switched = 2 }
 
 public static class CommandModes
 {
     public const string Observer = "Observer";
     public const string God = "God";
+    public const string Player = "Player";
 }
 
 /// <summary>Trusted session grants. Supplied only through <see cref="SimulationOptions.Grants"/> (N4), never by a command.</summary>
 [Flags]
-public enum AuthorityGrant { None = 0, Observe = 1, God = 2 }
+public enum AuthorityGrant { None = 0, Observe = 1, God = 2, Possess = 4 }
 
 /// <summary>Stable numeric reason codes; values are part of the event/hash schema.</summary>
 public enum CommandReason
@@ -33,6 +37,10 @@ public enum CommandReason
     Occupied = 15,
     WrongDiet = 16,
     TooClose = 17,
+    AlreadyPossessed = 18,
+    NotPossessing = 19,
+    TooSoon = 20,
+    InvalidTarget = 21,
 }
 
 public static class EventKinds
@@ -103,6 +111,8 @@ public static class EventKinds
     /// <summary>R5: durable milestone. Target = settlement that lost its last member.</summary>
     public const int SettlementAbandoned = 262;
     public const int Infected = 270, FellIll = 271, Recovered = 272;
+    /// <summary>T020: Actor = issuer, Target = entity (Released: Reason = <see cref="ReleaseReason"/>).</summary>
+    public const int Possessed = 280, Released = 281;
     /// <summary>R3: Target = settlement, X/Y = new site, Reason = house id: a cut-off building site was moved.</summary>
     public const int HouseMoved = 242;
     /// <summary>R4: Reason = <see cref="Weather"/> of the new day, Amount = open-air temperature (°C).</summary>
@@ -138,6 +148,29 @@ public sealed record SetTerrainCommand(WorldId WorldId, long IssuerId, string Mo
     : GameCommand(WorldId, IssuerId, Mode)
 {
     public override CommandKind Kind => CommandKind.SetTerrain;
+}
+
+/// <summary>T020: take over a living creature (Player mode, Possess grant). A body already held is handed back first.</summary>
+public sealed record PossessCommand(WorldId WorldId, long IssuerId, string Mode, long EntityId) : GameCommand(WorldId, IssuerId, Mode)
+{
+    public override CommandKind Kind => CommandKind.Possess;
+}
+
+public sealed record ReleaseCommand(WorldId WorldId, long IssuerId, string Mode) : GameCommand(WorldId, IssuerId, Mode)
+{
+    public override CommandKind Kind => CommandKind.Release;
+}
+
+/// <summary>T020: one step north, south, east or west with the possessed body, at its species' walking speed.</summary>
+public sealed record MoveCommand(WorldId WorldId, long IssuerId, string Mode, int Dx, int Dy) : GameCommand(WorldId, IssuerId, Mode)
+{
+    public override CommandKind Kind => CommandKind.Move;
+}
+
+public sealed record InteractCommand(WorldId WorldId, long IssuerId, string Mode, PlayerVerb Verb, long TargetId = 0)
+    : GameCommand(WorldId, IssuerId, Mode)
+{
+    public override CommandKind Kind => CommandKind.Interact;
 }
 
 internal readonly record struct QueuedCommand(long Sequence, long TargetTick, GameCommand Command);

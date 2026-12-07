@@ -119,7 +119,7 @@ public sealed partial class SimulationWorld
     }
 
     private static bool CanEmigrate(EntityState e, Settlement from, long now) =>
-        e.LifeState == LifeStates.Alive && e.SettlementId == from.Id && !e.OnTrip && e.TradePartner == 0 && e.CarryAmount == 0 && e.BuildSince == 0;
+        e.LifeState == LifeStates.Alive && e.PossessedBy == 0 && e.SettlementId == from.Id && !e.OnTrip && e.TradePartner == 0 && e.CarryAmount == 0 && e.BuildSince == 0;
 
     private bool IsMemberOf(long id, Settlement s) =>
         id > 0 && FindLive(id) is int i and >= 0 && entities[i].LifeState == LifeStates.Alive && entities[i].SettlementId == s.Id;
