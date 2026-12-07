@@ -27,6 +27,9 @@ public sealed partial class SimulationWorld
     private bool OnCooldown(in MindState m, ActionKind kind, long now) =>
         (kind switch { ActionKind.Eat => m.NoFoodUntil, ActionKind.Work or ActionKind.Read or ActionKind.Tame => m.NoWorkUntil, _ => m.NoWaterUntil }) > now;
 
+    private bool IsBeside(long id, int cell) =>
+        FindLive(id) is int i and >= 0 && Math.Abs(cell % options.MapWidth - entities[i].X) + Math.Abs(cell / options.MapWidth - entities[i].Y) <= 1;
+
     private (int X, int Y)? LongRouteGoal(EntityState e) => e.WorkGoal switch
     {
         WorkGoal.TradeTravel when e.TradePartner > 0 && e.TradePartner <= settlements.Count =>
@@ -107,6 +110,7 @@ public sealed partial class SimulationWorld
                     cell => request.Kind switch
                     {
                         ActionKind.Eat => CanEatAt(e, cell),
+                        ActionKind.Defend => IsBeside(e.Mind.TargetEntity, cell), // K18
                         ActionKind.Work => IsWorkGoal(e, cell) && (!avoidDanger || !RemembersDangerNear(e, cell % w, cell / w, now)),
                         ActionKind.Read => SettlementOf(e) is { } home && cell == Cell(home.X, home.Y),
                         ActionKind.Sleep => SettlementOf(e) is { } town && (cell % w, cell / w) == HomeSpot(e, town),
@@ -121,6 +125,11 @@ public sealed partial class SimulationWorld
             {
                 if (request.Kind == ActionKind.Work && e.WorkGoal == WorkGoal.TradeTravel && e.TradePartner != 0)
                     FailTradeOutbound(e, now); // immediate ReturnHome with cargo; deal suppressed for cooldown
+                else if (request.Kind == ActionKind.Defend)
+                {
+                    e.UnreachableFoe = e.Mind.TargetEntity; // K18
+                    e.UnreachableUntil = now + 3 * MindCfg.UnreachableCooldownTicks; // a foe is left longer than a meal
+                }
                 else if (request.Kind == ActionKind.Eat) e.Mind.NoFoodUntil = now + MindCfg.UnreachableCooldownTicks;
                 else if (request.Kind is ActionKind.Work or ActionKind.Read) e.Mind.NoWorkUntil = now + TownCfg.WorkCooldownTicks;
                 else if (request.Kind == ActionKind.Sleep) { SleepOrReplan(e, now); continue; } // FIX-R3 #3/#7: sleep here if still due; keep serving the queue
