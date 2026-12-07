@@ -245,6 +245,9 @@ internal static class T020Tests
         w.SetManaForTest(me, 100);
         w.SetHealthForTest(me, 300_000);
         Check(w.ReadPlayerTarget(Player, PlayerVerb.Heal) == me, "nobody else to heal");
+        w.SetAttackReadyForTest(me, w.LastCompletedTick + 5);
+        Check(Do(w, Act(PlayerVerb.Heal, me)) == CommandReason.TooSoon, "a cast the AI just made still counts");
+        for (int i = 0; i < 6; i++) w.Step();
         Check(Do(w, Act(PlayerVerb.Heal, me)) == CommandReason.None && Details(w, me).Health > 300_000, "heals itself");
     }
 

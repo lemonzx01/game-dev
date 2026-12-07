@@ -90,6 +90,7 @@ public sealed partial class SimulationWorld
         if (FindLive(targetId) is not (int i and >= 0) || entities[i].LifeState != LifeStates.Alive || (entities[i] == e && verb != PlayerVerb.Heal))
             return CommandReason.InvalidTarget;
         var target = entities[i];
+        if (verb != PlayerVerb.Feed && now < e.Mind.AttackReadyTick) return CommandReason.TooSoon; // the AI had just struck or cast
         if (verb == PlayerVerb.Feed && now < e.Mind.NoWorkUntil) return CommandReason.TooSoon; // the AI waits too
         if (!ValidTarget(e, target, verb, now)) return CommandReason.InvalidTarget; // nothing is spent
         if (e.Mind.Kind != ActionKind.Idle) StartIdle(e, now);
@@ -119,6 +120,8 @@ public sealed partial class SimulationWorld
             _ => false,
         };
     }
+
+    internal void SetAttackReadyForTest(long id, long at) => entities[FindLive(id)].Mind.AttackReadyTick = at;
 
     private string? PossessionStateError()
     {

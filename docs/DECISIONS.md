@@ -53,3 +53,6 @@ Claude Code ตรวจลำดับคำสั่ง อายุ snapshot 
 
 ## A013 · 2026-12-07 · Accepted (self-reviewed, A009) · R6
 **Decision:** R6 extends the public contract additively: `SimulationOptions.Disease` (`DiseaseConfig`, off by default), enums `Illness` and `InfectionSource`, `EntityDetails.Illness` (defaulted), `DeathCause.Disease` (7), events `Infected` (270), `FellIll` (271) and `Recovered` (272). Heal may target a feverish townmate at any health. State schema 25; older saves are rejected as before. The frozen A007 contracts are unchanged.
+
+## A014 · 2026-12-07 · Accepted (self-reviewed, A009) · T020
+**Decision:** T020 extends the public contract additively: `AuthorityGrant.Possess`, `CommandModes.Player`, commands `Possess`/`Release`/`Move`/`Interact`, enums `PlayerVerb` and `ReleaseReason`, `CommandReason` 18-21, events `Possessed` (280) and `Released` (281), `ReadPossession` and `ReadPlayerTarget`. State schema 26; older saves are rejected as before.
