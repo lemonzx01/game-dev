@@ -26,6 +26,15 @@ public partial class GodTools : Node2D
     private Label? label;
 
     public bool Enabled { get; private set; }
+    /// <summary>T020: God tools are unavailable while the player is inside a creature.</summary>
+    public bool Locked { get; private set; }
+    public void Lock(bool locked)
+    {
+        Locked = locked;
+        if (locked) Enabled = false;
+        if (label is not null) label.Visible = !locked;
+        UpdateLabel();
+    }
     public Tool Current { get; private set; } = Tool.Spawn;
     public int SpeciesIndex { get; private set; }
     public int TerrainIndex { get; private set; } = 2; // water: an obvious first brush
@@ -42,7 +51,7 @@ public partial class GodTools : Node2D
         UpdateLabel();
     }
 
-    public void Toggle() { Enabled = !Enabled; UpdateLabel(); }
+    public void Toggle() { if (Locked) return; Enabled = !Enabled; UpdateLabel(); }
 
     public void Select(Tool tool) { Current = tool; UpdateLabel(); }
 

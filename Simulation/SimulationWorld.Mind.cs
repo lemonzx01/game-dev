@@ -389,6 +389,7 @@ public sealed partial class SimulationWorld
     /// </summary>
     private void Think(EntityState e, long now)
     {
+        if (e.PossessedBy != 0) return; // T020: the player decides; release schedules the next think
         var cfg = MindCfg;
         var resumePhase = e.Mind.ScanPhase;
         bool resuming = resumePhase != ScanPhase.None;

@@ -176,7 +176,7 @@ public sealed partial class SimulationWorld
         perceptionVersion++;
         OnAttacked(prey, attacker, now);
         InfectWound(attacker, prey, v.Health - health, now); // R6
-        if (SpeciesOf(prey) is { Retaliates: true } && prey.Mind.Kind != ActionKind.Defend && CanHarm(prey, attacker))
+        if (prey.PossessedBy == 0 && SpeciesOf(prey) is { Retaliates: true } && prey.Mind.Kind != ActionKind.Defend && CanHarm(prey, attacker))
             StartFight(prey, attacker, now);
     }
 

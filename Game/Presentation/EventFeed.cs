@@ -30,7 +30,8 @@ public partial class EventFeed : Label
         foreach (var e in bridge.EventsThisFrame)
             if (Format(e) is { } line) changed |= Add(line);
         foreach (var (command, outcome) in bridge.PlayerOutcomesThisFrame)
-            changed |= Add(FormatPlayer(command, outcome));
+            if (command is not (PossessCommand or ReleaseCommand or MoveCommand or InteractCommand)) // T020: their own events say it
+                changed |= Add(FormatPlayer(command, outcome));
         if (changed) Text = string.Join("\n", lines);
     }
 
@@ -63,6 +64,8 @@ public partial class EventFeed : Label
 
     public string? Format(in WorldEvent e) => e.Kind switch
     {
+        EventKinds.Possessed => $"t{e.Tick}: you take over {SpeciesOf(e.Target)} #{e.Target}",
+        EventKinds.Released => $"t{e.Tick}: you leave {SpeciesOf(e.Target)} #{e.Target}" + (e.Reason == (int)ReleaseReason.Died ? " (it died)" : ""),
         EventKinds.EntityBorn => $"t{e.Tick}: {SpeciesOf(e.Target)} #{e.Target} born to #{e.Actor}",
         EventKinds.EntityDied => $"t{e.Tick}: {SpeciesOf(e.Target)} #{e.Target} died ({(DeathCause)e.Reason})" + (e.Actor != 0 ? $" by #{e.Actor}" : ""),
         EventKinds.Attacked => $"t{e.Tick}: #{e.Actor} attacked #{e.Target}",

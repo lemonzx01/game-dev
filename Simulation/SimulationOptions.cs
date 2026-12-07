@@ -82,7 +82,7 @@ public sealed record SimulationOptions
         foreach (var (issuer, grant) in Grants)
         {
             ArgumentOutOfRangeException.ThrowIfLessThan(issuer, 1);
-            if ((grant & ~(AuthorityGrant.Observe | AuthorityGrant.God)) != 0)
+            if ((grant & ~(AuthorityGrant.Observe | AuthorityGrant.God | AuthorityGrant.Possess)) != 0)
                 throw new ArgumentException($"Unknown grant bits for issuer {issuer}.");
         }
     }

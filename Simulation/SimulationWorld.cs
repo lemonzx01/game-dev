@@ -173,7 +173,7 @@ public sealed partial class SimulationWorld : ISimulation
     {
         if (command is null) return CommandReason.InvalidCommand;
         if (command.WorldId != worldId) return CommandReason.InvalidWorld;
-        if (command.Mode is not (CommandModes.Observer or CommandModes.God)) return CommandReason.InvalidMode;
+        if (command.Mode is not (CommandModes.Observer or CommandModes.God or CommandModes.Player)) return CommandReason.InvalidMode;
         var authority = CheckAuthority(command);
         if (authority != CommandReason.None) return authority;
         return command switch
@@ -188,6 +188,10 @@ public sealed partial class SimulationWorld : ISimulation
             FoundSettlementCommand f => !InBounds(f.X, f.Y) ? CommandReason.OutOfBounds
                 : f.Faction is not (Faction.Human or Faction.Demon) || string.IsNullOrWhiteSpace(f.Name) || f.Name.Length > 32
                     ? CommandReason.InvalidCommand : CommandReason.None,
+            PossessCommand p => p.EntityId < 1 ? CommandReason.UnknownEntity : CommandReason.None,
+            ReleaseCommand => CommandReason.None,
+            MoveCommand m => Math.Abs((long)m.Dx) + Math.Abs((long)m.Dy) != 1 ? CommandReason.InvalidCommand : CommandReason.None,
+            InteractCommand a => !Enum.IsDefined(a.Verb) || a.TargetId < 0 ? CommandReason.InvalidCommand : CommandReason.None,
             _ => CommandReason.InvalidCommand,
         };
     }
@@ -197,7 +201,10 @@ public sealed partial class SimulationWorld : ISimulation
     private CommandReason CheckAuthority(GameCommand command)
     {
         options.Grants.TryGetValue(command.IssuerId, out var grant);
-        if (command.Mode != CommandModes.God || (grant & AuthorityGrant.God) == 0)
+        // T020: possession commands need Player mode and the Possess grant; God does not imply it.
+        bool player = command is PossessCommand or ReleaseCommand or MoveCommand or InteractCommand;
+        if (command.Mode != (player ? CommandModes.Player : CommandModes.God)
+            || (grant & (player ? AuthorityGrant.Possess : AuthorityGrant.God)) == 0)
             return CommandReason.Unauthorized;
         return CommandReason.None;
     }
@@ -236,6 +243,19 @@ public sealed partial class SimulationWorld : ISimulation
                     reason = Found(f, now);
                     if (reason == CommandReason.None) created = settlements.Count;
                     break;
+                case PossessCommand p:
+                    reason = Possess(p.IssuerId, p.EntityId, now);
+                    break;
+                case ReleaseCommand:
+                    if (BodyOf(command.IssuerId) is { } held) HandBack(held, now, ReleaseReason.Command);
+                    else reason = CommandReason.NotPossessing;
+                    break;
+                case MoveCommand m:
+                    reason = BodyOf(m.IssuerId) is { } walker ? PlayerMove(walker, m.Dx, m.Dy, now) : CommandReason.NotPossessing;
+                    break;
+                case InteractCommand a:
+                    reason = BodyOf(a.IssuerId) is { } actor ? PlayerAct(actor, a.Verb, a.TargetId, now) : CommandReason.NotPossessing;
+                    break;
                 default:
                     reason = CommandReason.InvalidCommand;
                     break;
@@ -247,7 +267,7 @@ public sealed partial class SimulationWorld : ISimulation
             TakeResourceCommand t => (t.X, t.Y),
             SetTerrainCommand g => (g.X, g.Y),
             FoundSettlementCommand f => (f.X, f.Y),
-            _ => (-1, -1),
+            _ => BodyOf(command.IssuerId) is { } body ? (body.X, body.Y) : (-1, -1),
         };
         Emit(new WorldEvent(0, now, reason == CommandReason.None ? EventKinds.CommandApplied : EventKinds.CommandRejected,
             queued.Sequence, command.IssuerId, created, x, y, (int)reason, amount));
@@ -527,6 +547,17 @@ public sealed partial class SimulationWorld : ISimulation
                 byte[] townName = Encoding.UTF8.GetBytes(f.Name);
                 writer.Write((uint)townName.Length);
                 writer.Write(townName);
+                break;
+            case PossessCommand p:
+                writer.Write(p.EntityId);
+                break;
+            case ReleaseCommand:
+                break;
+            case MoveCommand m:
+                writer.Write(m.Dx); writer.Write(m.Dy);
+                break;
+            case InteractCommand a:
+                writer.Write((int)a.Verb); writer.Write(a.TargetId);
                 break;
             default:
                 throw new InvalidOperationException("Unknown command in queue.");

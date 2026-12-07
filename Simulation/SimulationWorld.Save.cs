@@ -18,7 +18,7 @@ public sealed partial class SimulationWorld
 {
     private static readonly byte[] Magic = "FWSSAVE\0"u8.ToArray();
     public const uint SaveFormatVersion = 1;
-    public const uint StateSchema = 25;
+    public const uint StateSchema = 26;
     private static readonly JsonSerializerOptions OptionsJson = new() { WriteIndented = false };
 
     // ---- Save ----------------------------------------------------------------------------------
@@ -155,6 +155,7 @@ public sealed partial class SimulationWorld
         WriteSkills(w, e);
         WriteAdventure(w, e);
         w.Write(e.SickFrom); w.Write(e.SickUntil); w.Write(e.ImmuneUntil);
+        w.Write(e.PossessedBy); w.Write(e.NextMoveTick); w.Write(e.NextActTick);
     }
 
     // ---- Load ----------------------------------------------------------------------------------
@@ -302,6 +303,7 @@ public sealed partial class SimulationWorld
             if (e.LifeState == LifeStates.Alive) grid.Add(e.Id.Value, e.X, e.Y);
             lastId = e.Id.Value;
         }
+        if (PossessionStateError() is { } possessionError) Require(false, possessionError); // T020
 
         int deathCount = Count(r, int.MaxValue / 2);
         for (int i = 0; i < deathCount; i++)
@@ -539,6 +541,7 @@ public sealed partial class SimulationWorld
         ReadAdventureFrom(r, e);
         e.SickFrom = r.ReadInt64(); e.SickUntil = r.ReadInt64(); e.ImmuneUntil = r.ReadInt64();
         if (IllnessStateError(e) is { } illnessError) Require(false, illnessError);
+        e.PossessedBy = r.ReadInt64(); e.NextMoveTick = r.ReadInt64(); e.NextActTick = r.ReadInt64();
         ApplyBodyRates(e); // R1: rates follow from species and the restored rest state
         if (BodyStateError(e) is { } bodyError) Require(false, bodyError); // FIX-R3 #12
         Require(e.CarryAmount >= 0 && e.SettlementId >= 0, "Carried amount or settlement invalid.");
@@ -568,6 +571,10 @@ public sealed partial class SimulationWorld
             CommandKind.TakeResource => new TakeResourceCommand(world, issuer, mode, r.ReadInt32(), r.ReadInt32(), (ResourceKind)r.ReadByte(), r.ReadInt32()),
             CommandKind.SetTerrain => new SetTerrainCommand(world, issuer, mode, r.ReadInt32(), r.ReadInt32(), (Terrain)r.ReadByte()),
             CommandKind.FoundSettlement => ReadFound(r, world, issuer, mode),
+            CommandKind.Possess => new PossessCommand(world, issuer, mode, r.ReadInt64()),
+            CommandKind.Release => new ReleaseCommand(world, issuer, mode),
+            CommandKind.Move => new MoveCommand(world, issuer, mode, r.ReadInt32(), r.ReadInt32()),
+            CommandKind.Interact => new InteractCommand(world, issuer, mode, (PlayerVerb)r.ReadInt32(), r.ReadInt64()),
             _ => throw new InvalidDataException($"Unknown command kind {kind}."),
         };
     }
