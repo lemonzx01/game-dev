@@ -6,6 +6,9 @@ T001–T014 DONE and merged to main (2026-11-24; T003–T014 merged by owner ins
 
 ## Handoff log
 
+### 2026-12-07 | Claude Code | T020 possession merged
+Play any creature (P/X, WASD, E R T H Y Z); schema 26, old saves rejected. 202/202 tests, 7 Godot acceptances. Report: docs/reports/T020-possession.md. Not pushed; not tried by a person.
+
 ### 2026-12-07 | Claude Code | R6 disease and wounds merged
 One fever (wounds, rotting carcasses, town outbreaks), spread, immunity, Heal; schema 25, old saves rejected. 193/193 tests, 6 Godot acceptances, 17,872 save/load round trips, no speed regression. Wolves lost on 1 of 20 worlds (totals level), so DONE partial. Report: docs/reports/R6-disease.md. Not pushed; not seen on screen.
 

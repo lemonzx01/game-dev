@@ -40,3 +40,10 @@
 | เวลาในเกม / tick | ทำอะไรอยู่ | เห็นอะไร | ควรเป็นอะไร | ร้ายแรง (สูง/กลาง/ต่ำ) |
 |---|---|---|---|---|
 | | | | | |
+
+## Playing a creature (T020)
+- [ ] G, Tab until Dragon, right-click to place, G, click the dragon, P.
+- [ ] WASD walks, R attacks something beside you, E eats, Z rests.
+- [ ] F5 while playing, then F9: still playing the same creature.
+- [ ] X leaves, and the dragon goes on by itself.
+- [ ] If a key does nothing, try the English keyboard layout and note it.

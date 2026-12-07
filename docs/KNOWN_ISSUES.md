@@ -23,7 +23,7 @@ Done: FIX-R1 (12/12), FIX-R2 (14 of 15; #13 open), FIX-R2-visuals, R1, R2, FIX-R
 | K6 | L | Temperature does not affect animals or water; seasons change in steps. | T012 open item. |
 | K7 | L | One generic book per town; there is no teaching, and no book topics. | T017 open item. |
 | K8 | — | FIXED by R5: prices follow each town's stock. A town still buys only when under its target. | R5. |
-| K9 | L | Old saves are rejected after every schema bump (currently 25); there is no migration code. | T013 open item; fine before the first release. |
+| K9 | L | Old saves are rejected after every schema bump (currently 26); there is no migration code. | T013 open item; fine before the first release. |
 | K12 | L | Fixed by FIX-R4 within the 2,000-node long search: a member far from home now walks there to sleep. A very winding way can still fail. | FIX-R4. |
 | K13 | L | A town with no reachable timber cannot build, so it has no births. | R3; R5 migration does not respond to a lack of timber. |
 | K14 | L | Parents do not bring children food from storage; children feed themselves. | R3 deferred item. |
@@ -39,6 +39,9 @@ Done: FIX-R1 (12/12), FIX-R2 (14 of 15; #13 open), FIX-R2-visuals, R1, R2, FIX-R
 | K24 | L | A child asleep at midnight loses its shelter when the parent migrates, for the rest of that night. | R5. |
 | K25 | L | With R6 on, wolves end extinct on one of 20 worlds that kept them with it off (totals 104 vs 103). Wolves are few enough that any change in a world can tip them. | R6; RP baseline. |
 | K26 | L | In a dense crowd the fever's contact search stops after 64 creatures, favouring low ids and earlier grid buckets. | R6 review trade-off. |
+| K27 | L | A played child can attack, although its AI would not. | T020. |
+| K28 | L | Feeding while playing can be refused briefly after the AI failed to reach work (shared delay). | T020. |
+| K29 | L | A played guard or trader keeps the job, so the town lacks a working guard, or cannot send another trader, until release. | T020. |
 
 ## Presentation
 | ID | Sev | Issue | Notes |
