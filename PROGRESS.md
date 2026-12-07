@@ -6,6 +6,9 @@ T001–T014 DONE and merged to main (2026-11-24; T003–T014 merged by owner ins
 
 ## Handoff log
 
+### 2026-12-08 | Claude Code | FIX-K18 defender path merged
+Defenders walk round obstacles and give up foes they cannot reach. Schema 28, old saves rejected. 221/221 tests; ecology unchanged over 40 worlds. Report: docs/reports/FIX-K18.md. Not seen on screen.
+
 ### 2026-12-08 | Claude Code | R7 stores and households merged
 Full stores stop the harvest; parents take food to hungry children (K20, K14). Schema 27, old saves rejected. 211/211 tests; DONE partial (K30, K31). Report: docs/reports/R7-stores-households.md. Not seen on screen.
 
