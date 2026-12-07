@@ -28,7 +28,7 @@ Done: FIX-R1 (12/12), FIX-R2 (14 of 15; #13 open), FIX-R2-visuals, R1, R2, FIX-R
 | K13 | L | A town with no reachable timber cannot build, so it has no births. | R3; R5 migration does not respond to a lack of timber. |
 | K14 | L | Mostly fixed by R7: parents take food to hungry children. A child with no house still feeds itself, and a parent on guard duty runs no errand. | R7. |
 | K15 | L | House-site and refuge searches are outside the per-tick path budget; only opening-sized towns are timed. | docs/reports/R3-houses.md |
-| K16 | M | Partly fixed (FIX-R4): the badly hurt go indoors. Guards on watch and day work still stay out in the cold. | R4, FIX-R4. |
+| K16 | L | Partly fixed (FIX-R4): the badly hurt go indoors. Others stay out in the cold, mostly idle or wandering, and guards on watch. Measured 2026-12-08 over 20 worlds x 60 days: cold takes health but never pushed any townsperson from above half health to below it, so no change was made. | R4, FIX-R4. |
 | K17 | L | Fixed by FIX-R4: a predator that is not hunting people no longer pins a villager away from home. | FIX-R4. |
 | K18 | — | FIXED by FIX-K18: a defender walks round, and leaves a foe it cannot reach. | FIX-K18. |
 | K19 | L | Only the nearest feared creature is considered, so a harmless predator can hide a farther dangerous one. | FIX-R4 review. |
