@@ -8,7 +8,7 @@ public enum Illness { None = 0, Incubating = 1, Ill = 2, Immune = 3 }
 /// <summary>
 /// R6 disease and wounds: one fever. Off by default (the realism preset turns it on). It starts from a bad wound or a rotting
 /// carcass or a rare outbreak in a town, and passes from an ill creature to its own kind nearby. It drains health every
-/// IntervalTicks, but never takes a grown creature that is neither hungry nor thirsty below FloorHealth. Recovery gives immunity.
+/// IntervalTicks, but never takes a creature that is neither hungry, thirsty nor old below FloorHealth. Recovery gives immunity.
 /// Meat eaters have no source of it (no foul wounds, no rot sickness), so a pack cannot be wiped out.
 /// </summary>
 public sealed record DiseaseConfig(bool Enabled = false, int IntervalTicks = 100, int IncubationTicks = 1200, int IllTicks = 4800,
