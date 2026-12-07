@@ -102,6 +102,7 @@ public static class EventKinds
     public const int Migrated = 261;
     /// <summary>R5: durable milestone. Target = settlement that lost its last member.</summary>
     public const int SettlementAbandoned = 262;
+    public const int Infected = 270, FellIll = 271, Recovered = 272;
     /// <summary>R3: Target = settlement, X/Y = new site, Reason = house id: a cut-off building site was moved.</summary>
     public const int HouseMoved = 242;
     /// <summary>R4: Reason = <see cref="Weather"/> of the new day, Amount = open-air temperature (°C).</summary>

@@ -185,7 +185,7 @@ public sealed partial class SimulationWorld
                         && Math.Max(Math.Abs(o.X - Actor.X), Math.Abs(o.Y - Actor.Y)) <= Radius)
                     {
                         long h = o.Vitals.At(Now, World.options.Vitals).Health;
-                        if (h < World.MagicCfg.HealBelowHealth) m = h;
+                        if (h < World.MagicCfg.HealBelowHealth || World.IsSick(o, Now)) m = h;
                     }
                     break;
                 }
@@ -533,6 +533,8 @@ public sealed partial class SimulationWorld
         // FIX-R3 #11: with Body on, a badly wounded creature rests to recover before working (realistic healing at rest).
         else if (BodyCfg.Enabled && threat is null && !inTownAlarm && v.Health < BodyCfg.InjuredRestHealth)
             candidates[n++] = (BodyCfg.InjuredRestScore, ActionKind.Rest);
+        else if (threat is null && !inTownAlarm && IsSick(e, now))
+            candidates[n++] = (DiseaseCfg.RestScore, ActionKind.Rest); // R6: the feverish lie down, below any pressing need
         // Sleep in the species' window when fed and safe (R1); guards keep watch at night.
         if (threat is null && !inTownAlarm && (current == ActionKind.Sleep || WantsToSleep(e, v, now)))
             candidates[n++] = (BodyCfg.SleepScore, ActionKind.Sleep);
@@ -666,6 +668,7 @@ public sealed partial class SimulationWorld
             long fatigue = FatigueAt(e.Mind, now);
             long ticks = Math.Max(1, (fatigue - MindCfg.RestEndFatigue + MindCfg.RestRecoveryPerTick - 1) / MindCfg.RestRecoveryPerTick);
             ticks = Math.Max(ticks, InjuredRestTicks(e, now));
+            if (IsSick(e, now)) ticks = Math.Max(ticks, Math.Min(DiseaseCfg.IntervalTicks, e.SickUntil - now)); // R6
             ScheduleStep(e, now + ticks);
         }
         else if (kind is ActionKind.Eat or ActionKind.Drink or ActionKind.Work or ActionKind.Read)

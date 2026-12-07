@@ -31,6 +31,7 @@ public sealed record SimulationOptions
     public SettlementConfig Settlements { get; init; } = SettlementConfig.Default;
     public TradeConfig Trade { get; init; } = TradeConfig.Default;
     public EconomyConfig Economy { get; init; } = EconomyConfig.Default;
+    public DiseaseConfig Disease { get; init; } = DiseaseConfig.Default;
     public SkillConfig Skills { get; init; } = SkillConfig.Default;
     public CombatConfig Combat { get; init; } = CombatConfig.Default;
     public MagicConfig Magic { get; init; } = MagicConfig.Default;
@@ -68,6 +69,7 @@ public sealed record SimulationOptions
         Settlements.Validate();
         Trade.Validate();
         Economy.Validate();
+        Disease.Validate();
         Skills.Validate();
         Combat.Validate();
         Magic.Validate();

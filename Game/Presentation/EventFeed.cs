@@ -75,6 +75,8 @@ public partial class EventFeed : Label
         EventKinds.AnimalTamed => $"t{e.Tick}: {SpeciesOf(e.Target)} #{e.Target} tamed by #{e.Actor} for settlement #{e.Reason}",
         EventKinds.TameFed when e.Reason == 0 => $"t{e.Tick}: {SpeciesOf(e.Target)} #{e.Target} refused food from #{e.Actor}",
         EventKinds.CarryLost => $"t{e.Tick}: #{e.Actor} died carrying {e.Amount} {(ResourceKind)e.Reason}",
+        EventKinds.FellIll => $"t{e.Tick}: {SpeciesOf(e.Target)} #{e.Target} has a fever",
+        EventKinds.Recovered => $"t{e.Tick}: {SpeciesOf(e.Target)} #{e.Target} recovered from the fever",
         EventKinds.Migrated => $"t{e.Tick}: #{e.Actor} moves from settlement #{e.Reason} to #{e.Target}",
         EventKinds.SettlementAbandoned => $"t{e.Tick}: settlement #{e.Target} is abandoned",
         EventKinds.WeatherChanged => $"t{e.Tick}: weather turns {(Weather)e.Reason} ({e.Amount}°C)",

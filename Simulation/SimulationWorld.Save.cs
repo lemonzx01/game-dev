@@ -18,7 +18,7 @@ public sealed partial class SimulationWorld
 {
     private static readonly byte[] Magic = "FWSSAVE\0"u8.ToArray();
     public const uint SaveFormatVersion = 1;
-    public const uint StateSchema = 24;
+    public const uint StateSchema = 25;
     private static readonly JsonSerializerOptions OptionsJson = new() { WriteIndented = false };
 
     // ---- Save ----------------------------------------------------------------------------------
@@ -154,6 +154,7 @@ public sealed partial class SimulationWorld
         w.Write(e.HouseId); w.Write(e.BuildSince);
         WriteSkills(w, e);
         WriteAdventure(w, e);
+        w.Write(e.SickFrom); w.Write(e.SickUntil); w.Write(e.ImmuneUntil);
     }
 
     // ---- Load ----------------------------------------------------------------------------------
@@ -536,6 +537,8 @@ public sealed partial class SimulationWorld
         e.HouseId = r.ReadInt32(); e.BuildSince = r.ReadInt64();
         ReadSkillsFrom(r, e);
         ReadAdventureFrom(r, e);
+        e.SickFrom = r.ReadInt64(); e.SickUntil = r.ReadInt64(); e.ImmuneUntil = r.ReadInt64();
+        if (IllnessStateError(e) is { } illnessError) Require(false, illnessError);
         ApplyBodyRates(e); // R1: rates follow from species and the restored rest state
         if (BodyStateError(e) is { } bodyError) Require(false, bodyError); // FIX-R3 #12
         Require(e.CarryAmount >= 0 && e.SettlementId >= 0, "Carried amount or settlement invalid.");
