@@ -15,6 +15,8 @@ internal static class R7Tests
         ("R7 food already carried goes to the hungry child first, the rest to the store", CarriedFirst),
         ("R7 the father does the errand only when the mother cannot", FatherCovers),
         ("R7 save and load on every tick of the errand continue identically", SaveMidErrand),
+        ("R7 a parent beyond the work search range walks home before fetching", FromFarOut),
+        ("R7 a child that cannot be walked to does not trap the parent", CutOffChild),
         ("R7 off by default: no errands and no cap", Off),
     ];
 
@@ -169,6 +171,29 @@ internal static class R7Tests
             Check(copy.StateHash() == town.World.StateHash(), $"continues the same at step {i}");
         }
         Check(town.Count(EventKinds.ChildFed) == 1, "the errand happened within the sweep");
+    }
+
+    private static void FromFarOut()
+    {
+        var (town, mother, _, child) = WithChild(Family);
+        town.World.MoveForTest(child, 12, 12);
+        town.World.MoveForTest(mother, 22, 12); // inside the town, but 10 tiles from the store
+        town.World.SetHungerForTest(child, Peckish);
+        Check(town.RunUntil(() => town.Count(EventKinds.ChildFed) == 1, 600), "the child is fed");
+        Check(!town.Events.Any(e => e.Kind == EventKinds.PathFailed && e.Actor == mother), "and she never sets off on a hopeless search");
+    }
+
+    private static void CutOffChild()
+    {
+        var (town, mother, _, child) = WithChild(Family);
+        town.World.MoveForTest(child, 16, 18);
+        foreach (var (x, y) in new[] { (15, 18), (17, 18), (16, 17), (16, 19) })
+            town.World.SubmitCommand(new SetTerrainCommand(W, God, CommandModes.God, x, y, Terrain.Mountain));
+        town.Run(1);
+        town.World.SetCarryForTest(mother, ResourceKind.Food, 6);
+        town.World.SetHungerForTest(child, Peckish);
+        Check(town.RunUntil(() => town.Count(EventKinds.Deposited) == 1, 600), "her load still reaches the store");
+        Check(!town.Events.Any(e => e.Kind == EventKinds.PathFailed && e.Actor == mother) && town.Count(EventKinds.FoodFetched) == 0, "no hopeless errand");
     }
 
     private static void Off()

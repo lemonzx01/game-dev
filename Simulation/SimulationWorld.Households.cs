@@ -33,7 +33,11 @@ public sealed partial class SimulationWorld
             if (Math.Max(Math.Abs(child.X - x), Math.Abs(child.Y - y)) > reach) continue;
             if (reach == 1 && Math.Abs(child.X - x) + Math.Abs(child.Y - y) > 1) continue; // handing over needs to be beside the child
             long hunger = child.Vitals.At(now, options.Vitals).Hunger;
-            if (hunger >= ChildFeedNeed && hunger > worst) { found = child; worst = hunger; }
+            if (hunger < ChildFeedNeed || hunger <= worst) continue;
+            // No errand to a child that cannot be walked to: it would fail again and again and block all other work.
+            if (reach != 1 && !CanWalk(x, y, c => Math.Abs(c % options.MapWidth - child.X) + Math.Abs(c / options.MapWidth - child.Y) <= 1)) continue;
+            found = child;
+            worst = hunger;
         }
         return found;
     }
