@@ -17,6 +17,7 @@ internal static class R7Tests
         ("R7 save and load on every tick of the errand continue identically", SaveMidErrand),
         ("R7 a parent beyond the work search range walks home before fetching", FromFarOut),
         ("R7 a child that cannot be walked to does not trap the parent", CutOffChild),
+        ("R7 a store walled off from the parent is reached by the long way round", WalledStore),
         ("R7 off by default: no errands and no cap", Off),
     ];
 
@@ -194,6 +195,19 @@ internal static class R7Tests
         town.World.SetHungerForTest(child, Peckish);
         Check(town.RunUntil(() => town.Count(EventKinds.Deposited) == 1, 600), "her load still reaches the store");
         Check(!town.Events.Any(e => e.Kind == EventKinds.PathFailed && e.Actor == mother) && town.Count(EventKinds.FoodFetched) == 0, "no hopeless errand");
+    }
+
+    private static void WalledStore()
+    {
+        var (town, mother, _, child) = WithChild(Family);
+        for (int y = 3; y <= 21; y++)
+            town.World.SubmitCommand(new SetTerrainCommand(W, God, CommandModes.God, 17, y, Terrain.Mountain));
+        town.Run(1);
+        town.World.MoveForTest(child, 12, 12);
+        town.World.MoveForTest(mother, 19, 12); // 7 tiles from the store, but the way is round the end of the wall
+        town.World.SetHungerForTest(child, Peckish);
+        Check(town.RunUntil(() => town.Count(EventKinds.ChildFed) == 1, 900), "the child is fed");
+        Check(!town.Events.Any(e => e.Kind == EventKinds.PathFailed && e.Actor == mother), "without a failed search");
     }
 
     private static void Off()

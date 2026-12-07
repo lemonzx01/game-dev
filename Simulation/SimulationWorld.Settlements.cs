@@ -232,8 +232,8 @@ public sealed partial class SimulationWorld
         if (e.CarryAmount > 0)
             return e.TradePartner != 0 ? WorkGoal.TradeTravel : (e.OnTrip || far > MindCfg.PerceptionRadius) ? WorkGoal.ReturnHome : WorkGoal.Deliver;
         if (e.OnTrip || far > TownCfg.Radius) return WorkGoal.ReturnHome;
-        if (s.Food > 0 && HungryChild(e, s.X, s.Y) is not null) // R7; the store must be inside the work search first
-            return far > MindCfg.PerceptionRadius ? WorkGoal.ReturnHome : WorkGoal.FetchForChild;
+        if (s.Food > 0 && HungryChild(e, s.X, s.Y) is not null) // R7; a store the short search cannot reach: walk home first
+            return CanWalk(e.X, e.Y, c => c == Cell(s.X, s.Y)) ? WorkGoal.FetchForChild : WorkGoal.ReturnHome;
         if (HousingGoal(e, s) is not WorkGoal.None and var housing) return housing;
         if (!StoreIsFull(s))
             foreach (var p in s.Plots)
