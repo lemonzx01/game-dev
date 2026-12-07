@@ -10,12 +10,13 @@ public enum Faction { None = 0, Human = 1, Demon = 2 }
 public enum Job { None = 0, Farmer = 1, Gatherer = 2, Woodcutter = 3, Guard = 4, Trader = 5 }
 
 /// <summary>What a Work action is doing; values are part of the hash schema.</summary>
-public enum WorkGoal { None = 0, Deliver = 1, Harvest = 2, GatherFood = 3, GatherWood = 4, TradeLoad = 5, TradeTravel = 6, ReturnHome = 7, Build = 8 }
+public enum WorkGoal { None = 0, Deliver = 1, Harvest = 2, GatherFood = 3, GatherWood = 4, TradeLoad = 5, TradeTravel = 6, ReturnHome = 7, Build = 8, FetchForChild = 9, FeedChild = 10 }
 
 /// <summary>Settlement tuning (ticks, units). Defaults are provisional.</summary>
 public sealed record SettlementConfig(int Radius = 10, int FarmPlots = 6, int CropMax = 10, int CropGrowTicks = 150,
     int CarryCapacity = 4, int FoodTarget = 60, int WoodTarget = 30, int HarvestMinCrop = 3, int WorkScore = 150, int WorkCooldownTicks = 60,
-    int HouseCost = 0, int HouseCapacity = 4, int HouseLabourTicks = 200, int HouseShiftTicks = 20, int BirthFoodReserve = 2, int ChildRadius = 4)
+    int HouseCost = 0, int HouseCapacity = 4, int HouseLabourTicks = 200, int HouseShiftTicks = 20, int BirthFoodReserve = 2, int ChildRadius = 4,
+    int FoodStockPerMember = 0, bool ParentsFeedChildren = false)
 {
     public static SettlementConfig Default { get; } = new();
 
@@ -30,6 +31,7 @@ public sealed record SettlementConfig(int Radius = 10, int FarmPlots = 6, int Cr
         // R3: HouseCost 0 turns houses off.
         ArgumentOutOfRangeException.ThrowIfNegative(HouseCost);
         ArgumentOutOfRangeException.ThrowIfNegative(BirthFoodReserve);
+        ArgumentOutOfRangeException.ThrowIfNegative(FoodStockPerMember); // R7: 0 = harvest whatever is ripe
         foreach (int v in new[] { HouseLabourTicks, HouseShiftTicks, ChildRadius })
             ArgumentOutOfRangeException.ThrowIfLessThan(v, 1);
         ArgumentOutOfRangeException.ThrowIfLessThan(HouseCapacity, 3);
@@ -39,8 +41,9 @@ public sealed record SettlementConfig(int Radius = 10, int FarmPlots = 6, int Cr
     internal void WriteCanonical(BinaryWriter w)
     {
         foreach (int v in new[] { Radius, FarmPlots, CropMax, CropGrowTicks, CarryCapacity, FoodTarget, WoodTarget, HarvestMinCrop, WorkScore, WorkCooldownTicks,
-                     HouseCost, HouseCapacity, HouseLabourTicks, HouseShiftTicks, BirthFoodReserve, ChildRadius })
+                     HouseCost, HouseCapacity, HouseLabourTicks, HouseShiftTicks, BirthFoodReserve, ChildRadius, FoodStockPerMember })
             w.Write(v);
+        w.Write(ParentsFeedChildren);
     }
 }
 
@@ -224,12 +227,17 @@ public sealed partial class SimulationWorld
     {
         if (SettlementOf(e) is not { } s || StageOf(e, tick + 1) == LifeStage.Juvenile || e.Job == Job.Guard) return WorkGoal.None;
         int far = Math.Max(Math.Abs(e.X - s.X), Math.Abs(e.Y - s.Y));
+        if (e.CarryAmount > 0 && e.TradePartner == 0 && !e.OnTrip && e.CarryKind == ResourceKind.Food && HungryChild(e, e.X, e.Y) is not null)
+            return WorkGoal.FeedChild; // R7: food in hand goes to a hungry child first
         if (e.CarryAmount > 0)
             return e.TradePartner != 0 ? WorkGoal.TradeTravel : (e.OnTrip || far > MindCfg.PerceptionRadius) ? WorkGoal.ReturnHome : WorkGoal.Deliver;
         if (e.OnTrip || far > TownCfg.Radius) return WorkGoal.ReturnHome;
+        if (s.Food > 0 && HungryChild(e, s.X, s.Y) is not null) // R7; a store the short search cannot reach: walk home first
+            return CanWalk(e.X, e.Y, c => c == Cell(s.X, s.Y)) ? WorkGoal.FetchForChild : WorkGoal.ReturnHome;
         if (HousingGoal(e, s) is not WorkGoal.None and var housing) return housing;
-        foreach (var p in s.Plots)
-            if (p.Crop >= TownCfg.HarvestMinCrop) return WorkGoal.Harvest;
+        if (!StoreIsFull(s))
+            foreach (var p in s.Plots)
+                if (p.Crop >= TownCfg.HarvestMinCrop) return WorkGoal.Harvest;
         if (s.Food < TownCfg.FoodTarget) return WorkGoal.GatherFood;
         if (s.Wood < TownCfg.WoodTarget) return WorkGoal.GatherWood;
         if (TradeDeal(s) is not null) return WorkGoal.TradeLoad;
@@ -254,7 +262,10 @@ public sealed partial class SimulationWorld
                 return n >= 0 && resources[n].Amount > 0;
             case WorkGoal.TradeLoad:
             case WorkGoal.ReturnHome:
+            case WorkGoal.FetchForChild:
                 return cell == Cell(s.X, s.Y);
+            case WorkGoal.FeedChild:
+                return HungryChild(e, cell % options.MapWidth, cell / options.MapWidth, 1) is not null;
             case WorkGoal.Build:
                 return UnfinishedHouse(s.Id) is { } site && site.Cell == cell;
             case WorkGoal.TradeTravel:
@@ -291,6 +302,12 @@ public sealed partial class SimulationWorld
                 ScheduleCrop(s, hit.Index, now);
                 Emit(new WorldEvent(0, now, EventKinds.Harvested, 0, e.Id.Value, s.Id, e.X, e.Y, (int)ResourceKind.Food, crop));
                 GainXp(e, Skill.Farming, (long)crop * SkillCfg.XpPerHarvestUnit, now);
+                break;
+            case WorkGoal.FetchForChild when cell == Cell(s.X, s.Y) && e.CarryAmount == 0:
+                FetchForChild(e, s, now);
+                break;
+            case WorkGoal.FeedChild when e.CarryAmount > 0 && e.CarryKind == ResourceKind.Food:
+                FeedChild(e, now);
                 break;
             case WorkGoal.TradeLoad:
                 LoadTrade(e, s, now);

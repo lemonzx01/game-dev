@@ -90,7 +90,7 @@ public static class Realism
     {
         Body = BodyConfig.Realistic,
         Weather = WeatherConfig.Realistic, // R4 weather, cold and heat
-        Settlements = o.Settlements with { HouseCost = 20 }, // R3 houses and households
+        Settlements = o.Settlements with { HouseCost = 20, FoodStockPerMember = 10, ParentsFeedChildren = true }, // R3 houses; R7 full stores and parents
         Economy = EconomyConfig.Realistic, // R5 spoilage, prices, migration, abandoned towns
         Disease = DiseaseConfig.Realistic, // R6 fever from wounds, carcasses and outbreaks
         Ecology = o.Ecology with { CarcassDecayTicks = 4800 },

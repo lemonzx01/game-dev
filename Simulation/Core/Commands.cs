@@ -113,6 +113,8 @@ public static class EventKinds
     public const int Infected = 270, FellIll = 271, Recovered = 272;
     /// <summary>T020: Actor = issuer, Target = entity (Released: Reason = <see cref="ReleaseReason"/>).</summary>
     public const int Possessed = 280, Released = 281;
+    /// <summary>R7. Actor = parent, Target = settlement or child id, Amount = food units.</summary>
+    public const int FoodFetched = 263, ChildFed = 264;
     /// <summary>R3: Target = settlement, X/Y = new site, Reason = house id: a cut-off building site was moved.</summary>
     public const int HouseMoved = 242;
     /// <summary>R4: Reason = <see cref="Weather"/> of the new day, Amount = open-air temperature (°C).</summary>
