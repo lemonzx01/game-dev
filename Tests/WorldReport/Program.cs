@@ -62,6 +62,8 @@ try
         starvationPct = deaths == 0 ? 0 : 100.0 * starved / deaths,
         maxSharePct = alive == 0 ? 0 : 100.0 * last.Alive.Values.Max() / alive,
         trades = report.Days.Sum(d => d.Events.GetValueOrDefault(EventKinds.TradeSold)),
+        childFed = report.Days.Sum(d => d.Events.GetValueOrDefault(EventKinds.ChildFed)),
+        harvests = report.Days.Sum(d => d.Events.GetValueOrDefault(EventKinds.Harvested)),
         food = last.Towns.ToDictionary(t => t.Name, t => t.Food),
         towns = last.Towns.ToDictionary(t => t.Name, t => new { pop = t.Population, houses = t.Houses, homeless = t.Homeless, wood = t.Wood }),
     }));
@@ -142,7 +144,7 @@ internal sealed class Day(int number)
             case EventKinds.Infected: Add(Infections, (InfectionSource)e.Reason); break;
             case EventKinds.Recovered: Recovered++; break;
             case EventKinds.AnimalTamed: case EventKinds.SpellCast: case EventKinds.TradeSold:
-            case EventKinds.GuardAlert: case EventKinds.WokeUp: Add(Events, e.Kind); break;
+            case EventKinds.GuardAlert: case EventKinds.WokeUp: case EventKinds.ChildFed: case EventKinds.Harvested: Add(Events, e.Kind); break;
         }
     }
 

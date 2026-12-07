@@ -18,7 +18,7 @@ public sealed partial class SimulationWorld
 {
     private static readonly byte[] Magic = "FWSSAVE\0"u8.ToArray();
     public const uint SaveFormatVersion = 1;
-    public const uint StateSchema = 26;
+    public const uint StateSchema = 27;
     private static readonly JsonSerializerOptions OptionsJson = new() { WriteIndented = false };
 
     // ---- Save ----------------------------------------------------------------------------------
@@ -471,6 +471,10 @@ public sealed partial class SimulationWorld
                     case WorkGoal.Deliver:
                         Require(e.CarryAmount > 0, "Deliver requires carried cargo.");
                         break;
+                    case WorkGoal.FeedChild:
+                        Require(!e.OnTrip && e.TradePartner == 0 && e.CarryAmount > 0 && e.CarryKind == ResourceKind.Food, "FeedChild requires carried food.");
+                        break;
+                    case WorkGoal.FetchForChild:
                     case WorkGoal.TradeLoad:
                     case WorkGoal.Harvest:
                     case WorkGoal.GatherFood:
