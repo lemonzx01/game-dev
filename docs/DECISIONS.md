@@ -50,3 +50,6 @@ Claude Code ตรวจลำดับคำสั่ง อายุ snapshot 
 
 ## A012 · 2026-12-06 · Accepted (self-reviewed, A009) · R5
 **Decision:** R5 extends the public contract additively: `SimulationOptions.Economy` (`EconomyConfig`, off by default), `SettlementView.FoodPrice` / `WoodPrice` / `Abandoned` (defaulted), events `FoodSpoiled` (260), `Migrated` (261) and `SettlementAbandoned` (262, also a durable milestone). With migration on, a tamed animal's feeder may belong to another town. State schema 24; older saves are rejected as before. The frozen A007 contracts are unchanged.
+
+## A013 · 2026-12-07 · Accepted (self-reviewed, A009) · R6
+**Decision:** R6 extends the public contract additively: `SimulationOptions.Disease` (`DiseaseConfig`, off by default), enums `Illness` and `InfectionSource`, `EntityDetails.Illness` (defaulted), `DeathCause.Disease` (7), events `Infected` (270), `FellIll` (271) and `Recovered` (272). Heal may target a feverish townmate at any health. State schema 25; older saves are rejected as before. The frozen A007 contracts are unchanged.
