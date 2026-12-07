@@ -15,7 +15,9 @@ internal sealed class Opening(SimulationWorld simulation, MapView Map)
             Species = settings.Species is { } file ? SpeciesCatalog.FromJson(File.ReadAllText(file)) : SpeciesCatalog.Default, Body = BodyConfig.Default,
             Grants = ImmutableSortedDictionary<long, AuthorityGrant>.Empty.Add(ScenarioAuthor, AuthorityGrant.God)
         };
-        var simulation = new SimulationWorld(settings.Body ? Realism.Apply(options) : options); // same realism as the game
+        var simulation = new SimulationWorld(settings.Body
+            ? Realism.Apply(options) with { Disease = settings.NoDisease ? DiseaseConfig.Default : DiseaseConfig.Realistic }
+            : options); // same realism as the game
         var opening = new Opening(simulation, simulation.ReadMap());
         if (settings.Animals == 0) opening.SpawnOneNearCenter();
         else

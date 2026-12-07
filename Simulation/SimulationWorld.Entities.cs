@@ -33,6 +33,7 @@ internal sealed class EntityState
     public int Trust;                                        // trust toward TamerId
     public long TameAttemptUntil;                            // tick when an active untamed attempt claim expires (0 = none)
     public long BirthTick;
+    public long SickFrom, SickUntil, ImmuneUntil;           // R6 fever (SickUntil 0 = not infected)
     public int HungerPct = 100, ThirstPct = 100, RegenPct = 100; // R1 body rates (species, rest/sleep), see ApplyBodyRates
     private VitalsAnchor vitals;
     /// <summary>Vitals anchor; every assignment carries this entity's current rate percentages.</summary>
@@ -204,7 +205,7 @@ public sealed partial class SimulationWorld
                 var v = e.Vitals.At(tick, options.Vitals);
                 return new EntityDetails(worldId, entityId, tick, e.LifeState, e.Species, e.X, e.Y, e.BirthTick,
                     v.Hunger, v.Thirst, v.Health, null, DeathCause.None, e.Sex, e.MotherId, e.FatherId,
-                    tick - e.BirthTick, StageOf(e, tick), e.PregnantUntil, e.SettlementId, e.Job, e.CarryKind, e.CarryAmount);
+                    tick - e.BirthTick, StageOf(e, tick), e.PregnantUntil, e.SettlementId, e.Job, e.CarryKind, e.CarryAmount, IllnessOf(e, tick));
             }
         }
         if (deathIndex.TryGetValue(entityId.Value, out int d))
@@ -273,6 +274,9 @@ public sealed partial class SimulationWorld
             writer.Write(e.BuildSince);
             WriteSkills(writer, e);
             WriteAdventure(writer, e);
+            writer.Write(e.SickFrom);
+            writer.Write(e.SickUntil);
+            writer.Write(e.ImmuneUntil);
         }
         writer.Write((uint)deaths.Count);
         foreach (var r in deaths)

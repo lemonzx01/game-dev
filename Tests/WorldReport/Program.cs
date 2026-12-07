@@ -54,6 +54,8 @@ try
     Console.WriteLine("SUMMARY " + System.Text.Json.JsonSerializer.Serialize(new
     {
         seed = settings.Seed, days = settings.Days, body = settings.Body, alive,
+        starved, deathCount = deaths, recovered = report.Days.Sum(d => d.Recovered),
+        infections = report.Days.SelectMany(d => d.Infections).GroupBy(kv => kv.Key).ToDictionary(g => g.Key.ToString(), g => g.Sum(kv => kv.Value)),
         species = last.Alive.ToDictionary(kv => SpeciesCatalog.Default.TryGetValue(kv.Key, out var d) ? d.Name : kv.Key.ToString(), kv => kv.Value),
         births = speciesBirths.ToDictionary(kv => SpeciesCatalog.Default.TryGetValue(kv.Key, out var d) ? d.Name : kv.Key.ToString(), kv => kv.Value),
         deaths = speciesDeaths.ToDictionary(kv => (SpeciesCatalog.Default.TryGetValue(kv.Key.Species, out var d) ? d.Name : kv.Key.Species.ToString()) + ":" + kv.Key.Cause, kv => kv.Value),
@@ -71,18 +73,19 @@ catch (Exception ex) when (ex is ArgumentException or IOException or InvalidOper
 }
 return 0;
 
-internal sealed record Settings(int Days, ulong Seed, int Size, int Animals, int Settlers, bool Body, string Output, string? Species = null, bool TraceWolves = false)
+internal sealed record Settings(int Days, ulong Seed, int Size, int Animals, int Settlers, bool Body, string Output, string? Species = null, bool TraceWolves = false, bool NoDisease = false)
 {
     public static Settings Parse(string[] args)
     {
         int days = 30, size = 128, animals = 120, settlers = 10;
         ulong seed = 1;
-        bool body = true, traceWolves = false;
+        bool body = true, traceWolves = false, noDisease = false;
         string? output = null, species = null;
         for (int i = 0; i < args.Length; i++)
         {
             string key = args[i];
             if (key == "--no-body") { body = false; continue; }
+            if (key == "--no-disease") { noDisease = true; continue; }
             if (key == "--trace-wolves") { traceWolves = true; continue; }
             if (++i == args.Length) throw new ArgumentException($"Missing value for {key}.");
             string value = args[i];
@@ -105,7 +108,7 @@ internal sealed record Settings(int Days, ulong Seed, int Size, int Animals, int
         output ??= $"docs/reports/world-{seed}-{days}d.md";
         if (!string.Equals(Path.GetExtension(output), ".md", StringComparison.OrdinalIgnoreCase))
             throw new ArgumentException("--out must name a Markdown (.md) file.");
-        return new(days, seed, size, animals, settlers, body, output, species, traceWolves);
+        return new(days, seed, size, animals, settlers, body, output, species, traceWolves, noDisease);
     }
 }
 
@@ -119,6 +122,8 @@ internal sealed class Day(int number)
     public Dictionary<int, long> Events = [];
     public Dictionary<(int Species, DeathCause Cause), long> SpeciesDeaths = [];
     public Dictionary<int, long> SpeciesBirths = [];
+    public Dictionary<InfectionSource, long> Infections = [];
+    public long Recovered;
     public long Births, Dropped, Rejected;
     public double Mean, P99;
 
@@ -134,6 +139,8 @@ internal sealed class Day(int number)
             case EventKinds.ActionStarted: Add(Actions, (ActionKind)e.Reason); break;
             case EventKinds.EventsDropped: Dropped += e.Amount; break;
             case EventKinds.CommandRejected: Rejected++; break;
+            case EventKinds.Infected: Add(Infections, (InfectionSource)e.Reason); break;
+            case EventKinds.Recovered: Recovered++; break;
             case EventKinds.AnimalTamed: case EventKinds.SpellCast: case EventKinds.TradeSold:
             case EventKinds.GuardAlert: case EventKinds.WokeUp: Add(Events, e.Kind); break;
         }

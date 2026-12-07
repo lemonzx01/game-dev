@@ -175,6 +175,7 @@ public sealed partial class SimulationWorld
         OnNoise(prey.X, prey.Y, now); // FIX-R3 #2 (also wakes the victim if it was asleep)
         perceptionVersion++;
         OnAttacked(prey, attacker, now);
+        InfectWound(attacker, prey, v.Health - health, now); // R6
         if (SpeciesOf(prey) is { Retaliates: true } && prey.Mind.Kind != ActionKind.Defend && CanHarm(prey, attacker))
             StartFight(prey, attacker, now);
     }
@@ -298,7 +299,7 @@ public sealed partial class SimulationWorld
         && caster.SettlementId != 0 && target.SettlementId == caster.SettlementId
         && KnowsMagic(caster)
         && Math.Max(Math.Abs(target.X - caster.X), Math.Abs(target.Y - caster.Y)) <= MagicCfg.HealRange
-        && target.Vitals.At(now, options.Vitals).Health < MagicCfg.HealBelowHealth;
+        && (target.Vitals.At(now, options.Vitals).Health < MagicCfg.HealBelowHealth || IsSick(target, now));
 
     /// <summary>Heal a specific eligible townmate. Shared validation, mana, and fatigue costs (reused by T020).</summary>
     private bool CastHeal(EntityState caster, EntityState target, long now)
@@ -309,6 +310,7 @@ public sealed partial class SimulationWorld
         long healed = Math.Min(MagicCfg.HealAmount, VitalsConfig.MaxHealth - v.Health);
         target.Vitals = new VitalsAnchor(now, v.Hunger, v.Thirst, v.Health + healed);
         ScheduleDeath(target);
+        if (IsSick(target, now)) ShortenFever(target, now); // R6
         perceptionVersion++;
         Relate(target, caster.Id.Value, 300, now);
         Emit(new WorldEvent(0, now, EventKinds.SpellCast, 0, caster.Id.Value, target.Id.Value, target.X, target.Y, (int)Spell.Heal, healed));
@@ -322,7 +324,8 @@ public sealed partial class SimulationWorld
         if (caster.SettlementId == 0 || !KnowsMagic(caster) || ManaAt(caster, now) < MagicCfg.HealCost) return true;
         return RunCachedBestScan(
             caster, ScanPhase.Heal, null, ScanCacheKind.Heal, caster.SettlementId, 0,
-            caster.X, caster.Y, caster.X, caster.Y, MagicCfg.HealRange, MagicCfg.HealBelowHealth, now, shareInCache: true,
+            caster.X, caster.Y, caster.X, caster.Y, MagicCfg.HealRange,
+            DiseaseCfg.Enabled ? VitalsConfig.MaxHealth + 1 : MagicCfg.HealBelowHealth, now, shareInCache: true,
             out target, out _, out _);
     }
 

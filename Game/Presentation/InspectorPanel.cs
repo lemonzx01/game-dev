@@ -48,7 +48,8 @@ public partial class InspectorPanel : Label
             return sb.ToString();
         }
         sb.AppendLine($"at {d.X},{d.Y}  hunger {d.Hunger / 10_000}%  thirst {d.Thirst / 10_000}%  health {d.Health / 10_000}%"
-            + (d.PregnantUntil != 0 ? $"  pregnant until {d.PregnantUntil}" : ""));
+            + (d.PregnantUntil != 0 ? $"  pregnant until {d.PregnantUntil}" : "")
+            + (d.Illness switch { Illness.Ill => "  SICK (fever)", Illness.Immune => "  immune", _ => "" }));
         if (observer.SelectedRow() is { } row) sb.AppendLine($"doing: {(ActionKind)row.Action}{(observer.Following ? "  [following]" : "")}");
         if (d.SettlementId != 0)
         {
