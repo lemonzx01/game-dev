@@ -57,7 +57,7 @@ public partial class SimulationBridge : Node
         simulation = new SimulationWorld(Realism.Apply(new SimulationOptions
         {
             WorldId = World, Seed = Seed, Species = SpeciesCatalog.Default,
-            Grants = ImmutableSortedDictionary<long, AuthorityGrant>.Empty.Add(ScenarioAuthor, AuthorityGrant.God)
+            Grants = ImmutableSortedDictionary<long, AuthorityGrant>.Empty.Add(ScenarioAuthor, AuthorityGrant.God | AuthorityGrant.Possess)
         }));
         Map = simulation.ReadMap();
         if (StarterAnimals <= 0) SpawnOneNearCenter();
@@ -239,6 +239,24 @@ public partial class SimulationBridge : Node
 
     public CommandReceipt PaintTerrain(int x, int y, Terrain terrain) =>
         Submit(new SetTerrainCommand(World, ScenarioAuthor, CommandModes.God, x, y, terrain));
+
+    // ---- Possession (T020): the same player, through ordinary Player commands ----
+
+    public long PossessedId => simulation.ReadPossession(ScenarioAuthor);
+
+    public long PlayerTarget(PlayerVerb verb) => simulation.ReadPlayerTarget(ScenarioAuthor, verb);
+
+    public CommandReceipt PossessEntity(long id) => Submit(new PossessCommand(World, ScenarioAuthor, CommandModes.Player, id));
+
+    public CommandReceipt ReleaseBody() => Submit(new ReleaseCommand(World, ScenarioAuthor, CommandModes.Player));
+
+    public CommandReceipt MoveBody(int dx, int dy) => Submit(new MoveCommand(World, ScenarioAuthor, CommandModes.Player, dx, dy));
+
+    public CommandReceipt ActBody(PlayerVerb verb, long target = 0) =>
+        Submit(new InteractCommand(World, ScenarioAuthor, CommandModes.Player, verb, target));
+
+    /// <summary>True while a movement command waits for its tick (one at a time, also while paused).</summary>
+    public bool MovePending => playerCommands.Values.Any(c => c is MoveCommand);
 
     private CommandReceipt Submit(GameCommand command)
     {

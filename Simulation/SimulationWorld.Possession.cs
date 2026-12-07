@@ -90,15 +90,7 @@ public sealed partial class SimulationWorld
             return CommandReason.InvalidTarget;
         var target = entities[i];
         if (now < e.Mind.AttackReadyTick) return CommandReason.TooSoon;
-        bool adjacent = Math.Abs(target.X - e.X) + Math.Abs(target.Y - e.Y) <= 1;
-        bool valid = verb switch
-        {
-            PlayerVerb.Attack => adjacent && CanHarm(e, target) && AttackPower(e) > 0,
-            PlayerVerb.Firebolt => CanCastFirebolt(e, target, now),
-            PlayerVerb.Heal => CanHeal(e, target, now) && ManaAt(e, now) >= MagicCfg.HealCost,
-            _ => adjacent && CanFeedAnimal(e, target, now),
-        };
-        if (!valid) return CommandReason.InvalidTarget; // nothing is spent
+        if (!ValidTarget(e, target, verb, now)) return CommandReason.InvalidTarget; // nothing is spent
         if (e.Mind.Kind != ActionKind.Idle) StartIdle(e, now);
         e.Mind.AttackReadyTick = now + (verb is PlayerVerb.Firebolt or PlayerVerb.Heal ? MagicCfg.CastIntervalTicks : options.Ecology.AttackIntervalTicks);
         switch (verb)
@@ -109,6 +101,19 @@ public sealed partial class SimulationWorld
             default: Feed(e, target, now); break;
         }
         return CommandReason.None;
+    }
+
+    private bool ValidTarget(EntityState e, EntityState target, PlayerVerb verb, long now)
+    {
+        bool adjacent = Math.Abs(target.X - e.X) + Math.Abs(target.Y - e.Y) <= 1;
+        return verb switch
+        {
+            PlayerVerb.Attack => adjacent && CanHarm(e, target) && AttackPower(e) > 0,
+            PlayerVerb.Firebolt => CanCastFirebolt(e, target, now),
+            PlayerVerb.Heal => CanHeal(e, target, now) && ManaAt(e, now) >= MagicCfg.HealCost,
+            PlayerVerb.Feed => adjacent && CanFeedAnimal(e, target, now),
+            _ => false,
+        };
     }
 
     private string? PossessionStateError()
@@ -122,5 +127,26 @@ public sealed partial class SimulationWorld
                 || (grant & AuthorityGrant.Possess) == 0 || !issuers.Add(e.PossessedBy)) return "Possession invalid.";
         }
         return null;
+    }
+}
+
+public sealed partial class SimulationWorld
+{
+    /// <summary>
+    /// The nearest creature (then lowest id) the possessed body could use this verb on right now, or 0. Read only, so a
+    /// player's controls need no copy of the rules. The attack cooldown is not considered.
+    /// </summary>
+    public long ReadPlayerTarget(long issuerId, PlayerVerb verb)
+    {
+        CheckAccess();
+        if (issuerId <= 0 || BodyOf(issuerId) is not { } e) return 0;
+        long best = 0, bestDistance = long.MaxValue;
+        foreach (var other in entities)
+        {
+            if (other == e || other.LifeState != LifeStates.Alive || !ValidTarget(e, other, verb, tick)) continue;
+            long distance = Math.Abs(other.X - e.X) + Math.Abs(other.Y - e.Y);
+            if (distance < bestDistance) { best = other.Id.Value; bestDistance = distance; }
+        }
+        return best;
     }
 }

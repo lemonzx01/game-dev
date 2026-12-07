@@ -144,6 +144,8 @@ internal static class T020Tests
         Check(Do(w, Act(PlayerVerb.Firebolt, sheep)) == CommandReason.InvalidTarget, "a dragon knows no spells");
         Check(Do(w, Act(PlayerVerb.Attack, dragon)) == CommandReason.InvalidTarget, "not itself");
         w.MoveForTest(sheep, 11, 5);
+        Check(w.ReadPlayerTarget(Player, PlayerVerb.Attack) == sheep && w.ReadPlayerTarget(Player, PlayerVerb.Firebolt) == 0
+              && w.ReadPlayerTarget(Other, PlayerVerb.Attack) == 0, "the target on offer");
         Check(Do(w, Act(PlayerVerb.Attack, sheep)) == CommandReason.None, "bite");
         Check(Details(w, sheep).Health < VitalsConfig.MaxHealth, "it hurts");
         for (int i = 0; i < 40 && Details(w, sheep).LifeState == LifeStates.Alive; i++)

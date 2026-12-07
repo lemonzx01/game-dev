@@ -32,6 +32,7 @@ The bottom-right feed lists births, deaths (with cause and killer), attacks, spe
 
 ## What people and animals can do (T015–T019)
 - Towns farm, gather, store, trade with coins and keep guards (one per 8 members). Idle townsfolk read the town book; finishing it makes them casters with mana (Firebolt at range, Heal for wounded townmates).
+- **Playing a creature:** click it, press P. WASD walks, E eats or drinks, R attacks, T casts Firebolt, H heals, Y feeds an animal, Z rests, X leaves. The nearest valid target is chosen for you. Its body still gets hungry, hurt and can die. To play the dragon: G, Tab until Dragon, right-click to place it, G again, click it, P.
 - A fever can start from a bad wound, a rotting carcass or a town outbreak, and spreads to others of the same kind nearby. The inspector shows SICK or immune, the event feed reports fever and recovery, and Heal shortens it. Wolves and the dragon never catch it.
 - Villagers flee danger, but cornered or brave ones with friends nearby fight back. Damage depends on skill, health, allies and the target's toughness.
 - Idle townsfolk may feed nearby deer, rabbits or wolves from town food; the animal can refuse. With enough trust it is tamed by the town, stays nearby and is not treated as a threat.

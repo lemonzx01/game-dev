@@ -1,4 +1,4 @@
-[gd_scene load_steps=16 format=3]
+[gd_scene load_steps=17 format=3]
 
 [ext_resource type="Script" path="res://Integration/SimulationBridge.cs" id="1_bridge"]
 [ext_resource type="Script" path="res://Presentation/CameraController.cs" id="2_camera"]
@@ -8,6 +8,7 @@
 [ext_resource type="Script" path="res://Presentation/InspectorPanel.cs" id="6_inspector"]
 [ext_resource type="Script" path="res://Presentation/EventFeed.cs" id="7_feed"]
 [ext_resource type="Script" path="res://Presentation/GodTools.cs" id="8_god"]
+[ext_resource type="Script" path="res://Presentation/PossessionController.cs" id="15_possess"]
 [ext_resource type="Script" path="res://Presentation/TownsPanel.cs" id="9_towns"]
 [ext_resource type="Script" path="res://Presentation/DayNightTint.cs" id="10_tint"]
 [ext_resource type="Script" path="res://Presentation/EffectsLayer.cs" id="11_fx"]
@@ -38,6 +39,9 @@ script = ExtResource("5_observer")
 
 [node name="GodTools" type="Node2D" parent="."]
 script = ExtResource("8_god")
+
+[node name="Possession" type="Node" parent="."]
+script = ExtResource("15_possess")
 
 [node name="LightingTowns" type="Node2D" parent="."]
 script = ExtResource("12_lights")
@@ -113,3 +117,14 @@ offset_bottom = 12.0
 grow_horizontal = 0
 horizontal_alignment = 2
 script = ExtResource("9_towns")
+
+[node name="PlayerLabel" type="Label" parent="UI"]
+visible = false
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 12.0
+offset_top = -12.0
+offset_right = 12.0
+offset_bottom = -12.0
+grow_vertical = 0
