@@ -155,7 +155,7 @@ public sealed partial class SimulationWorld
         WriteSkills(w, e);
         WriteAdventure(w, e);
         w.Write(e.SickFrom); w.Write(e.SickUntil); w.Write(e.ImmuneUntil);
-        w.Write(e.PossessedBy); w.Write(e.NextMoveTick);
+        w.Write(e.PossessedBy); w.Write(e.NextMoveTick); w.Write(e.NextActTick);
     }
 
     // ---- Load ----------------------------------------------------------------------------------
@@ -541,7 +541,7 @@ public sealed partial class SimulationWorld
         ReadAdventureFrom(r, e);
         e.SickFrom = r.ReadInt64(); e.SickUntil = r.ReadInt64(); e.ImmuneUntil = r.ReadInt64();
         if (IllnessStateError(e) is { } illnessError) Require(false, illnessError);
-        e.PossessedBy = r.ReadInt64(); e.NextMoveTick = r.ReadInt64();
+        e.PossessedBy = r.ReadInt64(); e.NextMoveTick = r.ReadInt64(); e.NextActTick = r.ReadInt64();
         ApplyBodyRates(e); // R1: rates follow from species and the restored rest state
         if (BodyStateError(e) is { } bodyError) Require(false, bodyError); // FIX-R3 #12
         Require(e.CarryAmount >= 0 && e.SettlementId >= 0, "Carried amount or settlement invalid.");

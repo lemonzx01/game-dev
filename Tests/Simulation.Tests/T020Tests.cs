@@ -16,6 +16,7 @@ internal static class T020Tests
         ("T020 playing the dragon: attack, eat the kill, rest; invalid targets cost nothing", Dragon),
         ("T020 death while possessed releases the body with the reason", Death),
         ("T020 save and load every tick with commands queued, a switch and a death continue identically", SaveLoad),
+        ("T020 leaving and retaking skips no delay; feeding and eating keep their pace; a mage can heal itself", Pace),
         ("T020 nobody counts on a possessed defender, and a possessed trader keeps a loadable state", Others),
     ];
 
@@ -155,6 +156,7 @@ internal static class T020Tests
         }
         Check(Details(w, sheep).LifeState == LifeStates.Dead && Details(w, sheep).DeathCause == DeathCause.Combat
               || Details(w, sheep).DeathCause == DeathCause.Predation, "killed");
+        for (int i = 0; i < 4; i++) w.Step(); // the bite is not over yet
         long hungry = Details(w, dragon).Hunger;
         Check(Do(w, Act(PlayerVerb.Eat)) == CommandReason.None && Details(w, dragon).Hunger < hungry, "eats the kill");
         Check(Do(w, Act(PlayerVerb.Rest)) == CommandReason.None, "lies down");
@@ -203,6 +205,47 @@ internal static class T020Tests
             copy.Step();
             Check(copy.StateHash() == w.StateHash(), $"same after loading at step {t}");
         }
+    }
+
+    private static void Pace()
+    {
+        var w = Open(new VitalsConfig(0, 3000, 0, 0, 0, 250_000, 100_000, 4));
+        w.SubmitCommand(new FoundSettlementCommand(W, God, CommandModes.God, 8, 8, Faction.Human, "Town"));
+        w.Step();
+        long guard = Spawn(w, 5, 5), me = Spawn(w, 8, 8), sheep = Spawn(w, 30, 15, Deer); // the first one keeps watch, so "me" may feed animals
+        w.SetStorageForTest(1, 100, 0, 0);
+        for (int i = 0; i < 100; i++) w.Step();
+        Do(w, Take(me));
+
+        // One tick: step, leave, retake, step again.
+        w.SubmitCommand(Go(1, 0));
+        w.SubmitCommand(Free());
+        w.SubmitCommand(Take(me));
+        w.SubmitCommand(Go(1, 0));
+        int x = Details(w, me).X;
+        w.Step();
+        Check(Details(w, me).X == x + 1, "one step, however the keys are juggled");
+
+        w.MoveForTest(me, 8, 8); // at the town store
+        w.SetHungerForTest(me, 1_000_000 - 1);
+        Check(Do(w, Act(PlayerVerb.Eat)) == CommandReason.None, "eats from the store");
+        long hunger = Details(w, me).Hunger;
+        Check(Do(w, Act(PlayerVerb.Eat)) == CommandReason.TooSoon && Details(w, me).Hunger >= hunger, "one mouthful at a time");
+
+        for (int i = 0; i < 10; i++) w.Step();
+        var here = Details(w, me);
+        w.MoveForTest(sheep, here.X + 1, here.Y);
+        Check(Do(w, Act(PlayerVerb.Feed, sheep)) == CommandReason.None, "fed once");
+        for (int i = 0; i < 10; i++) w.Step();
+        w.MoveForTest(sheep, here.X + 1, here.Y);
+        long food = w.ReadSettlements()[0].Food;
+        Check(Do(w, Act(PlayerVerb.Feed, sheep)) == CommandReason.TooSoon && w.ReadSettlements()[0].Food == food, "no faster than the AI");
+
+        w.SetSkillForTest(me, Skill.Scholarship, 1_000_000);
+        w.SetManaForTest(me, 100);
+        w.SetHealthForTest(me, 300_000);
+        Check(w.ReadPlayerTarget(Player, PlayerVerb.Heal) == me, "nobody else to heal");
+        Check(Do(w, Act(PlayerVerb.Heal, me)) == CommandReason.None && Details(w, me).Health > 300_000, "heals itself");
     }
 
     private static void Others()

@@ -34,7 +34,7 @@ internal sealed class EntityState
     public long TameAttemptUntil;                            // tick when an active untamed attempt claim expires (0 = none)
     public long BirthTick;
     public long SickFrom, SickUntil, ImmuneUntil;           // R6 fever (SickUntil 0 = not infected)
-    public long PossessedBy, NextMoveTick;                   // T020: issuer playing this body (0 = the AI)
+    public long PossessedBy, NextMoveTick, NextActTick;                // T020: issuer playing this body (0 = the AI)
     public int HungerPct = 100, ThirstPct = 100, RegenPct = 100; // R1 body rates (species, rest/sleep), see ApplyBodyRates
     private VitalsAnchor vitals;
     /// <summary>Vitals anchor; every assignment carries this entity's current rate percentages.</summary>
@@ -281,6 +281,7 @@ public sealed partial class SimulationWorld
             writer.Write(e.ImmuneUntil);
             writer.Write(e.PossessedBy);
             writer.Write(e.NextMoveTick);
+            writer.Write(e.NextActTick);
         }
         writer.Write((uint)deaths.Count);
         foreach (var r in deaths)

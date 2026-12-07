@@ -34,8 +34,7 @@ public sealed partial class SimulationWorld
         StartIdle(e, now);   // reading, building, sleep and any path or step stop here
         e.Mind.ThinkToken++; // the pending think is superseded
         e.Mind.CommitUntil = now;
-        e.PossessedBy = issuer;
-        e.NextMoveTick = now;
+        e.PossessedBy = issuer; // the walking and acting delays stay with the body, so leaving and retaking skips nothing
         perceptionVersion++;
         Emit(new WorldEvent(0, now, EventKinds.Possessed, 0, issuer, entityId, e.X, e.Y));
         return CommandReason.None;
@@ -45,7 +44,6 @@ public sealed partial class SimulationWorld
     {
         long issuer = e.PossessedBy;
         e.PossessedBy = 0;
-        e.NextMoveTick = 0;
         perceptionVersion++;
         Emit(new WorldEvent(0, now, EventKinds.Released, 0, issuer, e.Id.Value, e.X, e.Y, (int)reason));
         if (reason != ReleaseReason.Died) FinishAction(e, now); // the AI decides again on the next tick
@@ -73,6 +71,7 @@ public sealed partial class SimulationWorld
             SetResting(e, true, now);
             return CommandReason.None;
         }
+        if (now < e.NextActTick) return CommandReason.TooSoon;
         if (verb is PlayerVerb.Eat or PlayerVerb.Drink)
         {
             var reason = verb == PlayerVerb.Drink ? TryConsume(e.Id, ResourceKind.Water, now)
@@ -82,23 +81,28 @@ public sealed partial class SimulationWorld
             if (verb == PlayerVerb.Eat && reason is not (CommandReason.None or CommandReason.NotNeeded)
                 && DietOf(e) == Diet.Omnivore && TryConsume(e.Id, ResourceKind.Meat, now) == CommandReason.None)
                 reason = CommandReason.None;
-            if (reason == CommandReason.None && e.Mind.Kind != ActionKind.Idle) StartIdle(e, now);
+            if (reason != CommandReason.None) return reason;
+            e.NextActTick = now + options.Ecology.AttackIntervalTicks; // one mouthful at a time
+            if (e.Mind.Kind != ActionKind.Idle) StartIdle(e, now);
             return reason;
         }
 
-        if (FindLive(targetId) is not (int i and >= 0) || entities[i].LifeState != LifeStates.Alive || entities[i] == e)
+        if (FindLive(targetId) is not (int i and >= 0) || entities[i].LifeState != LifeStates.Alive || (entities[i] == e && verb != PlayerVerb.Heal))
             return CommandReason.InvalidTarget;
         var target = entities[i];
-        if (now < e.Mind.AttackReadyTick) return CommandReason.TooSoon;
+        if (verb == PlayerVerb.Feed && now < e.Mind.NoWorkUntil) return CommandReason.TooSoon; // the AI waits too
         if (!ValidTarget(e, target, verb, now)) return CommandReason.InvalidTarget; // nothing is spent
         if (e.Mind.Kind != ActionKind.Idle) StartIdle(e, now);
-        e.Mind.AttackReadyTick = now + (verb is PlayerVerb.Firebolt or PlayerVerb.Heal ? MagicCfg.CastIntervalTicks : options.Ecology.AttackIntervalTicks);
+        e.NextActTick = now + (verb is PlayerVerb.Firebolt or PlayerVerb.Heal ? MagicCfg.CastIntervalTicks : options.Ecology.AttackIntervalTicks);
         switch (verb)
         {
             case PlayerVerb.Attack: Attack(e, target, now); break;
             case PlayerVerb.Firebolt: CastFirebolt(e, target, now); break;
             case PlayerVerb.Heal: CastHeal(e, target, now); break;
-            default: Feed(e, target, now); break;
+            default:
+                Feed(e, target, now);
+                e.Mind.NoWorkUntil = now + TameCfg.CooldownTicks;
+                break;
         }
         return CommandReason.None;
     }
@@ -121,7 +125,7 @@ public sealed partial class SimulationWorld
         var issuers = new HashSet<long>();
         foreach (var e in entities)
         {
-            if (e.NextMoveTick < 0) return "Move cooldown invalid.";
+            if (e.NextMoveTick < 0 || e.NextActTick < 0) return "Move cooldown invalid.";
             if (e.PossessedBy == 0) continue;
             if (e.LifeState != LifeStates.Alive || !options.Grants.TryGetValue(e.PossessedBy, out var grant)
                 || (grant & AuthorityGrant.Possess) == 0 || !issuers.Add(e.PossessedBy)) return "Possession invalid.";
@@ -147,6 +151,7 @@ public sealed partial class SimulationWorld
             long distance = Math.Abs(other.X - e.X) + Math.Abs(other.Y - e.Y);
             if (distance < bestDistance) { best = other.Id.Value; bestDistance = distance; }
         }
+        if (best == 0 && verb == PlayerVerb.Heal && ValidTarget(e, e, verb, tick)) return e.Id.Value; // others first, then oneself
         return best;
     }
 }
