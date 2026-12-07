@@ -56,3 +56,6 @@ Claude Code ตรวจลำดับคำสั่ง อายุ snapshot 
 
 ## A014 · 2026-12-07 · Accepted (self-reviewed, A009) · T020
 **Decision:** T020 extends the public contract additively: `AuthorityGrant.Possess`, `CommandModes.Player`, commands `Possess`/`Release`/`Move`/`Interact`, enums `PlayerVerb` and `ReleaseReason`, `CommandReason` 18-21, events `Possessed` (280) and `Released` (281), `ReadPossession` and `ReadPlayerTarget`. State schema 26; older saves are rejected as before.
+
+## A015 (2026-12-08, Accepted): errands are derived, not stored
+R7 parent errands save no child id: the work goal and carried food are the whole state, and the child is chosen again from the household at each step. A child that cannot be walked to is not chosen. Stores are capped by not harvesting, never by discarding food.
