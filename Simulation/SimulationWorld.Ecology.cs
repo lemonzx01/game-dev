@@ -183,13 +183,17 @@ public sealed partial class SimulationWorld
         e.Mind.PathIndex = 0;
         int step = ChaseStep(e, foe);
         if (step >= 0) MoveTo(e, step);
-        else if (!CanCastFirebolt(e, foe, now)) // a caster in range stands and waits for the next bolt
+        else if (!CanCastFirebolt(e, foe, now) // a caster in range stands and waits for the next bolt
+                 && Math.Max(Math.Abs(foe.X - e.X), Math.Abs(foe.Y - e.Y)) <= DefendSearchRadius) // too far to judge: wait
         {
             RequestPath(e, ActionKind.Defend);
             return;
         }
         ScheduleStep(e, now + MoveTicks(e));
     }
+
+    // A town threat can be farther off than a creature sees, so the way round is searched wider (within the same node budget).
+    private int DefendSearchRadius => 2 * MindCfg.PerceptionRadius;
 
     /// <summary>K18: there was no way to this foe a short while ago, and it is still out of both arm's and spell's reach.</summary>
     private bool GivenUpOn(EntityState e, EntityState foe, long now) =>

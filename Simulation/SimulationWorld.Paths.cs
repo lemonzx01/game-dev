@@ -27,6 +27,21 @@ public sealed partial class SimulationWorld
     private bool OnCooldown(in MindState m, ActionKind kind, long now) =>
         (kind switch { ActionKind.Eat => m.NoFoodUntil, ActionKind.Work or ActionKind.Read or ActionKind.Tame => m.NoWorkUntil, _ => m.NoWaterUntil }) > now;
 
+    /// <summary>Whether every step of a path keeps to the animal's leash (stricter outside its grounds than the search).</summary>
+    private bool LeashAllows(EntityState e, int[] path)
+    {
+        if (!AnimalLeashTarget(e, out int hx, out int hy, out int radius)) return true;
+        int x = e.X, y = e.Y;
+        foreach (int cell in path)
+        {
+            int nx = cell % options.MapWidth, ny = cell / options.MapWidth;
+            if (!StepHonorsLeash(x, y, hx, hy, radius, nx, ny)) return false;
+            x = nx;
+            y = ny;
+        }
+        return true;
+    }
+
     private bool IsBeside(long id, int cell) =>
         FindLive(id) is int i and >= 0 && Math.Abs(cell % options.MapWidth - entities[i].X) + Math.Abs(cell / options.MapWidth - entities[i].Y) <= 1;
 
@@ -106,7 +121,7 @@ public sealed partial class SimulationWorld
                     && e.WorkGoal is WorkGoal.Harvest or WorkGoal.GatherFood or WorkGoal.GatherWood
                     && HasRecentDangerMemory(e, now);
                 path = navigation.FindNearest(terrain, options.MapWidth, options.MapHeight, e.X, e.Y,
-                    MindCfg.PerceptionRadius, (int)budget,
+                    request.Kind == ActionKind.Defend ? DefendSearchRadius : MindCfg.PerceptionRadius, (int)budget,
                     cell => request.Kind switch
                     {
                         ActionKind.Eat => CanEatAt(e, cell),
@@ -117,6 +132,7 @@ public sealed partial class SimulationWorld
                         _ => CanConsumeAt(cell, ResourceKind.Water),
                     }, out expanded, canVisit);
             }
+            if (request.Kind == ActionKind.Defend && path is not null && !LeashAllows(e, path)) path = null; // K18: it could never walk it
             remaining -= expanded;
             LastPathExpansions += expanded;
             LastPathsServed++;

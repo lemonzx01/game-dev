@@ -15,6 +15,9 @@ internal static class FixK18Tests
         ("K18 a caster who cannot walk there keeps casting", CasterKeepsCasting),
         ("K18 a dragon struck from out of reach stops retaliating", DragonLetsGo),
         ("K18 once the way opens the defence resumes", ResumesWhenOpen),
+        ("K18 a tamed beast outside its grounds does not search the same barred way again and again", LeashedOutside),
+        ("K18 one foe out of reach does not make a guard drop the one it is fighting", KeepsTheFight),
+        ("K18 a distant foe with a rock in the way is walked to, not written off", FarWithRock),
         ("K18 save and load on every tick of search, walk and wait continue identically", SaveLoad),
     ];
 
@@ -144,6 +147,62 @@ internal static class FixK18Tests
         f.Open(14, 12);
         f.Run(900);
         Check(f.Hits(guard) > 0, "once there is one, the guard goes");
+    }
+
+    private static void LeashedOutside()
+    {
+        var f = Make();
+        long dragon = f.Spawn(24, 12, Dragon), wolf = f.Spawn(24, 15, Wolf);
+        f.World.SetTamedForTest(dragon, 1);
+        f.World.MoveForTest(dragon, 24, 12);
+        f.World.MoveForTest(wolf, 24, 15);
+        f.World.HitForTest(wolf, dragon);
+        Check(f.World.ActionOf(dragon) == ActionKind.Defend, "it turns on the wolf");
+        for (int t = 0; t < 30 && f.World.ActionOf(dragon) == ActionKind.Defend; t++)
+        {
+            f.World.MoveForTest(wolf, 24, 15);
+            f.Run(1);
+        }
+        Check(f.World.ActionOf(dragon) != ActionKind.Defend, $"its leash bars the way, so it lets go (at {f.World.PositionOf(dragon)})");
+    }
+
+    // MoveForTest ends the moved creature's action, so only the wolves are moved once the fight is on.
+    private static void KeepsTheFight()
+    {
+        var f = Make(Pen(14, 12));
+        long guard = f.Spawn(12, 12, Human);
+        f.Spawn(14, 12, Wolf); // penned
+        f.Run(40);
+        var at = f.World.PositionOf(guard);
+        long loose = f.Spawn(at.X, at.Y + 1, Wolf); // beside the guard: the nearer of the two, so it is taken on
+        for (int t = 0; t < 60 && f.World.ActionOf(guard) != ActionKind.Defend; t++)
+        {
+            f.World.MoveForTest(loose, at.X, at.Y + 1);
+            f.Run(1);
+        }
+        Check(f.World.ActionOf(guard) == ActionKind.Defend, "fighting the loose wolf");
+        int dropped = 0;
+        for (int t = 0; t < 80; t++)
+        {
+            var g = f.World.PositionOf(guard);
+            f.World.MoveForTest(loose, 12, g.Y <= 12 ? g.Y + 7 : g.Y - 7); // always well off, the penned one always nearer
+            f.Run(1);
+            if (f.World.ActionOf(guard) != ActionKind.Defend) dropped++;
+        }
+        Check(dropped <= 5, $"stays after the wolf it can reach ({dropped} of 80 ticks off the fight)");
+    }
+
+    private static void FarWithRock()
+    {
+        var f = Make((5, 12));
+        long guard = f.Spawn(4, 12, Human), wolf = f.Spawn(17, 12, Wolf);
+        for (int t = 0; t < 600 && f.Hits(guard) == 0; t++)
+        {
+            f.World.MoveForTest(wolf, 17, 12);
+            f.Run(1);
+        }
+        Check(f.Hits(guard) > 0, $"the guard gets there (stands at {f.World.PositionOf(guard)})");
+        Check(!f.Events.Any(e => e.Kind == EventKinds.PathFailed && e.Actor == guard), "without ever calling it unreachable");
     }
 
     private static void SaveLoad()
