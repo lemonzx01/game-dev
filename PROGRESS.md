@@ -6,6 +6,9 @@ T001–T014 DONE and merged to main (2026-11-24; T003–T014 merged by owner ins
 
 ## Handoff log
 
+### 2026-12-07 | Claude Code | R6 disease and wounds merged
+One fever (wounds, rotting carcasses, town outbreaks), spread, immunity, Heal; schema 25, old saves rejected. 193/193 tests, 6 Godot acceptances, 17,872 save/load round trips, no speed regression. Wolves lost on 1 of 20 worlds (totals level), so DONE partial. Report: docs/reports/R6-disease.md. Not pushed; not seen on screen.
+
 **2026-12-06 | Claude Code | R5 economy and migration | main | merged (self-reviewed, A009)**
 
 - Food spoils 2% a day, prices follow stock, hungry members of a lean town move within their faction, empty towns become ruins (A012). Schema 24: older saves rejected. 184/184 tests, 6 Godot acceptances, sweep clean. 20 worlds x 60 days: starvation share 14.4% (was 14.2%), no townsfolk deaths. Migration and ruins never occur in the two-town opening. docs/reports/R5-economy.md.
