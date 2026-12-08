@@ -69,14 +69,21 @@ bare. Details:
 | people / houses | 5,249 / 1,612 | 5,176 / 1,612 | −0.9 / 0 |
 
 **Sheep: a trade-off to watch.** Sheep totals do not move (t −0.3), but flocks die out in 3 worlds on LR (seeds 1, 5, 13)
-and 1 on main (seed 17, which survives on LR). Rerun of those four seeds: on LR sheep starve less (seeds 5 and 13: 1 and 0
-vs 20 and 10) and are eaten more (104 vs 68 and 79 vs 58); in seeds 1 and 13 the flock is down to 4–5 by day 90–120,
-while the wolves are still alive, and does not recover. A hungry sheep that grazes outside its pen is easier for a wolf to
-reach. This belongs with the predator–prey balance task; it is not a reason to keep herds starving.
+and 1 on main (seed 17, which survives on LR). Rerun of those seeds with causes and the wolf count over time:
+- Seeds 5 and 13: on LR the wolves live longer (to about day 140 and 120, against 90 and 120 on main) and keep eating the
+  flock while it shrinks (sheep eaten 104 vs 68 and 79 vs 58; sheep starving 1 and 0 vs 20 and 10). Sheep births fall
+  with the flock (160 vs 396, 80 vs 373). A hungry sheep that grazes outside its pen is easier for a wolf to reach, and
+  the better-fed wolves last longer.
+- Seed 1 is near extinction on both builds: main falls to 3–6 sheep from day 61 on and recovers only late; LR falls to
+  1 by day 81 (fewer sheep eaten than on main, 34 vs 41, and fewer born, 22 vs 93).
+This belongs with the predator–prey balance task; it is not a reason to keep herds starving.
 
-**Step time.** The batch runs above ran ten at a time and their timings are not comparable. Timed one run at a time
-(seeds 5–7 × 30 days, mean of the daily figures): mean step 0.083 / 0.081 / 0.066 ms on main and 0.081 / 0.080 / 0.066 ms
-on LR (no change); daily p99 0.31 / 0.27 / 0.27 ms vs 0.37 / 0.32 / 0.26 ms (within run-to-run noise at this size).
+**Step time.** The batch runs above ran ten at a time and their timings are not comparable. Timed one run at a time,
+twice (seeds 5–7 × 30 days, mean of the daily figures): mean step on main 0.083 / 0.081 / 0.066 ms and 0.093 / 0.082 /
+0.173 ms; on LR 0.081 / 0.080 / 0.066 ms and 0.087 / 0.352 / 0.071 ms. Daily p99 on main 0.31 / 0.27 / 0.27 ms and
+0.38 / 0.26 / 1.37 ms; on LR 0.37 / 0.32 / 0.26 ms and 0.41 / 4.66 / 0.28 ms. The same build varies by 20% and more from
+run to run (and one run in each build was disturbed by something else on the machine), so no change in step time can be
+seen at this size; the clean first pass shows the same mean.
 
 ## Tests
 `Tests/Simulation.Tests/LRTests.cs`, 10 cases on a small map whose only food lies 14 tiles from home: a hungry sheep and a
