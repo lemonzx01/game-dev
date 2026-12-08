@@ -1,0 +1,1124 @@
+{
+ "tile": [
+  64,
+  32
+ ],
+ "sprites": {
+  "grass_a": {
+   "x": 325,
+   "y": 103,
+   "w": 64,
+   "h": 32,
+   "ax": 32,
+   "ay": 16,
+   "kind": "ground"
+  },
+  "grass_b": {
+   "x": 390,
+   "y": 103,
+   "w": 64,
+   "h": 32,
+   "ax": 32,
+   "ay": 16,
+   "kind": "ground"
+  },
+  "grass_c": {
+   "x": 0,
+   "y": 149,
+   "w": 64,
+   "h": 32,
+   "ax": 32,
+   "ay": 16,
+   "kind": "ground"
+  },
+  "forest": {
+   "x": 65,
+   "y": 149,
+   "w": 64,
+   "h": 32,
+   "ax": 32,
+   "ay": 16,
+   "kind": "ground"
+  },
+  "rock": {
+   "x": 130,
+   "y": 149,
+   "w": 64,
+   "h": 32,
+   "ax": 32,
+   "ay": 16,
+   "kind": "ground"
+  },
+  "snow": {
+   "x": 195,
+   "y": 149,
+   "w": 64,
+   "h": 32,
+   "ax": 32,
+   "ay": 16,
+   "kind": "ground"
+  },
+  "shallow": {
+   "x": 260,
+   "y": 149,
+   "w": 64,
+   "h": 32,
+   "ax": 32,
+   "ay": 16,
+   "kind": "ground"
+  },
+  "deep": {
+   "x": 325,
+   "y": 149,
+   "w": 64,
+   "h": 32,
+   "ax": 32,
+   "ay": 16,
+   "kind": "ground"
+  },
+  "farmland": {
+   "x": 390,
+   "y": 149,
+   "w": 64,
+   "h": 32,
+   "ax": 32,
+   "ay": 16,
+   "kind": "ground"
+  },
+  "path": {
+   "x": 0,
+   "y": 182,
+   "w": 64,
+   "h": 32,
+   "ax": 32,
+   "ay": 16,
+   "kind": "ground"
+  },
+  "sand": {
+   "x": 65,
+   "y": 182,
+   "w": 64,
+   "h": 32,
+   "ax": 32,
+   "ay": 16,
+   "kind": "ground"
+  },
+  "mud": {
+   "x": 130,
+   "y": 182,
+   "w": 64,
+   "h": 32,
+   "ax": 32,
+   "ay": 16,
+   "kind": "ground"
+  },
+  "house_thatch": {
+   "x": 194,
+   "y": 0,
+   "w": 64,
+   "h": 60,
+   "ax": 32,
+   "ay": 59,
+   "kind": "building"
+  },
+  "house_slate": {
+   "x": 129,
+   "y": 0,
+   "w": 64,
+   "h": 63,
+   "ax": 32,
+   "ay": 62,
+   "kind": "building"
+  },
+  "house_tile": {
+   "x": 259,
+   "y": 0,
+   "w": 64,
+   "h": 59,
+   "ax": 32,
+   "ay": 58,
+   "kind": "building"
+  },
+  "site_1": {
+   "x": 195,
+   "y": 103,
+   "w": 64,
+   "h": 36,
+   "ax": 32,
+   "ay": 35,
+   "kind": "building"
+  },
+  "site_2": {
+   "x": 389,
+   "y": 0,
+   "w": 64,
+   "h": 58,
+   "ax": 32,
+   "ay": 57,
+   "kind": "building"
+  },
+  "site_3": {
+   "x": 324,
+   "y": 0,
+   "w": 64,
+   "h": 59,
+   "ax": 32,
+   "ay": 58,
+   "kind": "building"
+  },
+  "human_front_idle": {
+   "x": 15,
+   "y": 215,
+   "w": 7,
+   "h": 18,
+   "ax": 3,
+   "ay": 17,
+   "kind": "creature"
+  },
+  "human_front_walk_0": {
+   "x": 190,
+   "y": 215,
+   "w": 8,
+   "h": 17,
+   "ax": 4,
+   "ay": 16,
+   "kind": "creature"
+  },
+  "human_front_walk_1": {
+   "x": 199,
+   "y": 215,
+   "w": 8,
+   "h": 17,
+   "ax": 4,
+   "ay": 16,
+   "kind": "creature"
+  },
+  "human_front_walk_2": {
+   "x": 23,
+   "y": 215,
+   "w": 8,
+   "h": 18,
+   "ax": 4,
+   "ay": 17,
+   "kind": "creature"
+  },
+  "human_front_walk_3": {
+   "x": 32,
+   "y": 215,
+   "w": 7,
+   "h": 18,
+   "ax": 3,
+   "ay": 17,
+   "kind": "creature"
+  },
+  "human_front_work": {
+   "x": 255,
+   "y": 215,
+   "w": 11,
+   "h": 16,
+   "ax": 5,
+   "ay": 15,
+   "kind": "creature"
+  },
+  "human_front_attack": {
+   "x": 398,
+   "y": 215,
+   "w": 12,
+   "h": 15,
+   "ax": 6,
+   "ay": 14,
+   "kind": "creature"
+  },
+  "human_back_idle": {
+   "x": 40,
+   "y": 215,
+   "w": 7,
+   "h": 18,
+   "ax": 3,
+   "ay": 17,
+   "kind": "creature"
+  },
+  "human_back_walk_0": {
+   "x": 48,
+   "y": 215,
+   "w": 7,
+   "h": 18,
+   "ax": 3,
+   "ay": 17,
+   "kind": "creature"
+  },
+  "human_back_walk_1": {
+   "x": 208,
+   "y": 215,
+   "w": 8,
+   "h": 17,
+   "ax": 4,
+   "ay": 16,
+   "kind": "creature"
+  },
+  "human_back_walk_2": {
+   "x": 56,
+   "y": 215,
+   "w": 7,
+   "h": 18,
+   "ax": 3,
+   "ay": 17,
+   "kind": "creature"
+  },
+  "human_back_walk_3": {
+   "x": 64,
+   "y": 215,
+   "w": 8,
+   "h": 18,
+   "ax": 4,
+   "ay": 17,
+   "kind": "creature"
+  },
+  "human_back_work": {
+   "x": 394,
+   "y": 182,
+   "w": 11,
+   "h": 19,
+   "ax": 5,
+   "ay": 18,
+   "kind": "creature"
+  },
+  "human_back_attack": {
+   "x": 267,
+   "y": 215,
+   "w": 12,
+   "h": 16,
+   "ax": 6,
+   "ay": 15,
+   "kind": "creature"
+  },
+  "guard_front_idle": {
+   "x": 73,
+   "y": 215,
+   "w": 10,
+   "h": 18,
+   "ax": 5,
+   "ay": 17,
+   "kind": "creature"
+  },
+  "guard_front_walk_0": {
+   "x": 84,
+   "y": 215,
+   "w": 9,
+   "h": 18,
+   "ax": 4,
+   "ay": 17,
+   "kind": "creature"
+  },
+  "guard_front_walk_1": {
+   "x": 280,
+   "y": 215,
+   "w": 9,
+   "h": 16,
+   "ax": 4,
+   "ay": 15,
+   "kind": "creature"
+  },
+  "guard_front_walk_2": {
+   "x": 290,
+   "y": 215,
+   "w": 13,
+   "h": 16,
+   "ax": 6,
+   "ay": 15,
+   "kind": "creature"
+  },
+  "guard_front_walk_3": {
+   "x": 304,
+   "y": 215,
+   "w": 8,
+   "h": 16,
+   "ax": 4,
+   "ay": 15,
+   "kind": "creature"
+  },
+  "guard_front_work": {
+   "x": 411,
+   "y": 215,
+   "w": 11,
+   "h": 15,
+   "ax": 5,
+   "ay": 14,
+   "kind": "creature"
+  },
+  "guard_front_attack": {
+   "x": 423,
+   "y": 215,
+   "w": 14,
+   "h": 15,
+   "ax": 7,
+   "ay": 14,
+   "kind": "creature"
+  },
+  "guard_back_idle": {
+   "x": 406,
+   "y": 182,
+   "w": 10,
+   "h": 19,
+   "ax": 5,
+   "ay": 18,
+   "kind": "creature"
+  },
+  "guard_back_walk_0": {
+   "x": 217,
+   "y": 215,
+   "w": 9,
+   "h": 17,
+   "ax": 4,
+   "ay": 16,
+   "kind": "creature"
+  },
+  "guard_back_walk_1": {
+   "x": 227,
+   "y": 215,
+   "w": 8,
+   "h": 17,
+   "ax": 4,
+   "ay": 16,
+   "kind": "creature"
+  },
+  "guard_back_walk_2": {
+   "x": 236,
+   "y": 215,
+   "w": 9,
+   "h": 17,
+   "ax": 4,
+   "ay": 16,
+   "kind": "creature"
+  },
+  "guard_back_walk_3": {
+   "x": 246,
+   "y": 215,
+   "w": 8,
+   "h": 17,
+   "ax": 4,
+   "ay": 16,
+   "kind": "creature"
+  },
+  "guard_back_work": {
+   "x": 313,
+   "y": 215,
+   "w": 12,
+   "h": 16,
+   "ax": 6,
+   "ay": 15,
+   "kind": "creature"
+  },
+  "guard_back_attack": {
+   "x": 326,
+   "y": 215,
+   "w": 13,
+   "h": 16,
+   "ax": 6,
+   "ay": 15,
+   "kind": "creature"
+  },
+  "demon_front_idle": {
+   "x": 94,
+   "y": 215,
+   "w": 8,
+   "h": 18,
+   "ax": 4,
+   "ay": 17,
+   "kind": "creature"
+  },
+  "demon_front_walk_0": {
+   "x": 103,
+   "y": 215,
+   "w": 9,
+   "h": 18,
+   "ax": 4,
+   "ay": 17,
+   "kind": "creature"
+  },
+  "demon_front_walk_1": {
+   "x": 113,
+   "y": 215,
+   "w": 10,
+   "h": 18,
+   "ax": 5,
+   "ay": 17,
+   "kind": "creature"
+  },
+  "demon_front_walk_2": {
+   "x": 124,
+   "y": 215,
+   "w": 10,
+   "h": 18,
+   "ax": 5,
+   "ay": 17,
+   "kind": "creature"
+  },
+  "demon_front_walk_3": {
+   "x": 135,
+   "y": 215,
+   "w": 10,
+   "h": 18,
+   "ax": 5,
+   "ay": 17,
+   "kind": "creature"
+  },
+  "demon_front_work": {
+   "x": 340,
+   "y": 215,
+   "w": 12,
+   "h": 16,
+   "ax": 6,
+   "ay": 15,
+   "kind": "creature"
+  },
+  "demon_front_attack": {
+   "x": 353,
+   "y": 215,
+   "w": 13,
+   "h": 16,
+   "ax": 6,
+   "ay": 15,
+   "kind": "creature"
+  },
+  "demon_back_idle": {
+   "x": 417,
+   "y": 182,
+   "w": 8,
+   "h": 19,
+   "ax": 4,
+   "ay": 18,
+   "kind": "creature"
+  },
+  "demon_back_walk_0": {
+   "x": 426,
+   "y": 182,
+   "w": 8,
+   "h": 19,
+   "ax": 4,
+   "ay": 18,
+   "kind": "creature"
+  },
+  "demon_back_walk_1": {
+   "x": 435,
+   "y": 182,
+   "w": 8,
+   "h": 19,
+   "ax": 4,
+   "ay": 18,
+   "kind": "creature"
+  },
+  "demon_back_walk_2": {
+   "x": 444,
+   "y": 182,
+   "w": 8,
+   "h": 19,
+   "ax": 4,
+   "ay": 18,
+   "kind": "creature"
+  },
+  "demon_back_walk_3": {
+   "x": 453,
+   "y": 182,
+   "w": 8,
+   "h": 19,
+   "ax": 4,
+   "ay": 18,
+   "kind": "creature"
+  },
+  "demon_back_work": {
+   "x": 146,
+   "y": 215,
+   "w": 13,
+   "h": 18,
+   "ax": 6,
+   "ay": 17,
+   "kind": "creature"
+  },
+  "demon_back_attack": {
+   "x": 462,
+   "y": 182,
+   "w": 11,
+   "h": 19,
+   "ax": 5,
+   "ay": 18,
+   "kind": "creature"
+  },
+  "sheep_front_idle": {
+   "x": 23,
+   "y": 235,
+   "w": 11,
+   "h": 11,
+   "ax": 5,
+   "ay": 10,
+   "kind": "creature"
+  },
+  "sheep_front_walk_0": {
+   "x": 35,
+   "y": 235,
+   "w": 11,
+   "h": 11,
+   "ax": 5,
+   "ay": 10,
+   "kind": "creature"
+  },
+  "sheep_front_walk_1": {
+   "x": 47,
+   "y": 235,
+   "w": 11,
+   "h": 11,
+   "ax": 5,
+   "ay": 10,
+   "kind": "creature"
+  },
+  "sheep_front_walk_2": {
+   "x": 59,
+   "y": 235,
+   "w": 11,
+   "h": 11,
+   "ax": 5,
+   "ay": 10,
+   "kind": "creature"
+  },
+  "sheep_front_walk_3": {
+   "x": 129,
+   "y": 235,
+   "w": 11,
+   "h": 10,
+   "ax": 5,
+   "ay": 9,
+   "kind": "creature"
+  },
+  "sheep_front_graze": {
+   "x": 71,
+   "y": 235,
+   "w": 11,
+   "h": 11,
+   "ax": 5,
+   "ay": 10,
+   "kind": "creature"
+  },
+  "sheep_front_rest": {
+   "x": 243,
+   "y": 235,
+   "w": 11,
+   "h": 8,
+   "ax": 5,
+   "ay": 7,
+   "kind": "creature"
+  },
+  "sheep_back_idle": {
+   "x": 438,
+   "y": 215,
+   "w": 11,
+   "h": 12,
+   "ax": 5,
+   "ay": 11,
+   "kind": "creature"
+  },
+  "sheep_back_walk_0": {
+   "x": 450,
+   "y": 215,
+   "w": 11,
+   "h": 12,
+   "ax": 5,
+   "ay": 11,
+   "kind": "creature"
+  },
+  "sheep_back_walk_1": {
+   "x": 83,
+   "y": 235,
+   "w": 10,
+   "h": 11,
+   "ax": 5,
+   "ay": 10,
+   "kind": "creature"
+  },
+  "sheep_back_walk_2": {
+   "x": 462,
+   "y": 215,
+   "w": 10,
+   "h": 12,
+   "ax": 5,
+   "ay": 11,
+   "kind": "creature"
+  },
+  "sheep_back_walk_3": {
+   "x": 473,
+   "y": 215,
+   "w": 11,
+   "h": 12,
+   "ax": 5,
+   "ay": 11,
+   "kind": "creature"
+  },
+  "sheep_back_graze": {
+   "x": 94,
+   "y": 235,
+   "w": 11,
+   "h": 11,
+   "ax": 5,
+   "ay": 10,
+   "kind": "creature"
+  },
+  "sheep_back_rest": {
+   "x": 189,
+   "y": 235,
+   "w": 11,
+   "h": 9,
+   "ax": 5,
+   "ay": 8,
+   "kind": "creature"
+  },
+  "deer_front_idle": {
+   "x": 474,
+   "y": 182,
+   "w": 14,
+   "h": 19,
+   "ax": 7,
+   "ay": 18,
+   "kind": "creature"
+  },
+  "deer_front_walk_0": {
+   "x": 489,
+   "y": 182,
+   "w": 14,
+   "h": 19,
+   "ax": 7,
+   "ay": 18,
+   "kind": "creature"
+  },
+  "deer_front_walk_1": {
+   "x": 0,
+   "y": 215,
+   "w": 14,
+   "h": 19,
+   "ax": 7,
+   "ay": 18,
+   "kind": "creature"
+  },
+  "deer_front_walk_2": {
+   "x": 160,
+   "y": 215,
+   "w": 14,
+   "h": 18,
+   "ax": 7,
+   "ay": 17,
+   "kind": "creature"
+  },
+  "deer_front_walk_3": {
+   "x": 175,
+   "y": 215,
+   "w": 14,
+   "h": 18,
+   "ax": 7,
+   "ay": 17,
+   "kind": "creature"
+  },
+  "deer_front_graze": {
+   "x": 367,
+   "y": 215,
+   "w": 15,
+   "h": 16,
+   "ax": 7,
+   "ay": 15,
+   "kind": "creature"
+  },
+  "deer_front_alert": {
+   "x": 379,
+   "y": 182,
+   "w": 14,
+   "h": 20,
+   "ax": 7,
+   "ay": 19,
+   "kind": "creature"
+  },
+  "deer_back_idle": {
+   "x": 290,
+   "y": 182,
+   "w": 14,
+   "h": 22,
+   "ax": 7,
+   "ay": 21,
+   "kind": "creature"
+  },
+  "deer_back_walk_0": {
+   "x": 305,
+   "y": 182,
+   "w": 15,
+   "h": 22,
+   "ax": 7,
+   "ay": 21,
+   "kind": "creature"
+  },
+  "deer_back_walk_1": {
+   "x": 321,
+   "y": 182,
+   "w": 13,
+   "h": 22,
+   "ax": 6,
+   "ay": 21,
+   "kind": "creature"
+  },
+  "deer_back_walk_2": {
+   "x": 335,
+   "y": 182,
+   "w": 15,
+   "h": 22,
+   "ax": 7,
+   "ay": 21,
+   "kind": "creature"
+  },
+  "deer_back_walk_3": {
+   "x": 351,
+   "y": 182,
+   "w": 13,
+   "h": 22,
+   "ax": 6,
+   "ay": 21,
+   "kind": "creature"
+  },
+  "deer_back_graze": {
+   "x": 383,
+   "y": 215,
+   "w": 14,
+   "h": 16,
+   "ax": 7,
+   "ay": 15,
+   "kind": "creature"
+  },
+  "deer_back_alert": {
+   "x": 365,
+   "y": 182,
+   "w": 13,
+   "h": 22,
+   "ax": 6,
+   "ay": 21,
+   "kind": "creature"
+  },
+  "rabbit_front_idle": {
+   "x": 292,
+   "y": 235,
+   "w": 4,
+   "h": 5,
+   "ax": 2,
+   "ay": 4,
+   "kind": "creature"
+  },
+  "rabbit_front_walk_0": {
+   "x": 270,
+   "y": 235,
+   "w": 5,
+   "h": 6,
+   "ax": 2,
+   "ay": 5,
+   "kind": "creature"
+  },
+  "rabbit_front_walk_1": {
+   "x": 276,
+   "y": 235,
+   "w": 5,
+   "h": 6,
+   "ax": 2,
+   "ay": 5,
+   "kind": "creature"
+  },
+  "rabbit_front_walk_2": {
+   "x": 297,
+   "y": 235,
+   "w": 5,
+   "h": 5,
+   "ax": 2,
+   "ay": 4,
+   "kind": "creature"
+  },
+  "rabbit_front_walk_3": {
+   "x": 303,
+   "y": 235,
+   "w": 5,
+   "h": 5,
+   "ax": 2,
+   "ay": 4,
+   "kind": "creature"
+  },
+  "rabbit_front_graze": {
+   "x": 327,
+   "y": 235,
+   "w": 4,
+   "h": 4,
+   "ax": 2,
+   "ay": 3,
+   "kind": "creature"
+  },
+  "rabbit_front_alert": {
+   "x": 255,
+   "y": 235,
+   "w": 4,
+   "h": 7,
+   "ax": 2,
+   "ay": 6,
+   "kind": "creature"
+  },
+  "rabbit_back_idle": {
+   "x": 282,
+   "y": 235,
+   "w": 4,
+   "h": 6,
+   "ax": 2,
+   "ay": 5,
+   "kind": "creature"
+  },
+  "rabbit_back_walk_0": {
+   "x": 287,
+   "y": 235,
+   "w": 4,
+   "h": 6,
+   "ax": 2,
+   "ay": 5,
+   "kind": "creature"
+  },
+  "rabbit_back_walk_1": {
+   "x": 260,
+   "y": 235,
+   "w": 4,
+   "h": 7,
+   "ax": 2,
+   "ay": 6,
+   "kind": "creature"
+  },
+  "rabbit_back_walk_2": {
+   "x": 309,
+   "y": 235,
+   "w": 5,
+   "h": 5,
+   "ax": 2,
+   "ay": 4,
+   "kind": "creature"
+  },
+  "rabbit_back_walk_3": {
+   "x": 315,
+   "y": 235,
+   "w": 5,
+   "h": 5,
+   "ax": 2,
+   "ay": 4,
+   "kind": "creature"
+  },
+  "rabbit_back_graze": {
+   "x": 321,
+   "y": 235,
+   "w": 5,
+   "h": 5,
+   "ax": 2,
+   "ay": 4,
+   "kind": "creature"
+  },
+  "rabbit_back_alert": {
+   "x": 265,
+   "y": 235,
+   "w": 4,
+   "h": 7,
+   "ax": 2,
+   "ay": 6,
+   "kind": "creature"
+  },
+  "wolf_front_idle": {
+   "x": 141,
+   "y": 235,
+   "w": 10,
+   "h": 10,
+   "ax": 5,
+   "ay": 9,
+   "kind": "creature"
+  },
+  "wolf_front_walk_0": {
+   "x": 201,
+   "y": 235,
+   "w": 9,
+   "h": 9,
+   "ax": 4,
+   "ay": 8,
+   "kind": "creature"
+  },
+  "wolf_front_walk_1": {
+   "x": 211,
+   "y": 235,
+   "w": 10,
+   "h": 9,
+   "ax": 5,
+   "ay": 8,
+   "kind": "creature"
+  },
+  "wolf_front_walk_2": {
+   "x": 222,
+   "y": 235,
+   "w": 9,
+   "h": 9,
+   "ax": 4,
+   "ay": 8,
+   "kind": "creature"
+  },
+  "wolf_front_walk_3": {
+   "x": 232,
+   "y": 235,
+   "w": 10,
+   "h": 9,
+   "ax": 5,
+   "ay": 8,
+   "kind": "creature"
+  },
+  "wolf_front_eat": {
+   "x": 152,
+   "y": 235,
+   "w": 11,
+   "h": 10,
+   "ax": 5,
+   "ay": 9,
+   "kind": "creature"
+  },
+  "wolf_front_attack": {
+   "x": 106,
+   "y": 235,
+   "w": 11,
+   "h": 11,
+   "ax": 5,
+   "ay": 10,
+   "kind": "creature"
+  },
+  "wolf_back_idle": {
+   "x": 485,
+   "y": 215,
+   "w": 10,
+   "h": 12,
+   "ax": 5,
+   "ay": 11,
+   "kind": "creature"
+  },
+  "wolf_back_walk_0": {
+   "x": 496,
+   "y": 215,
+   "w": 10,
+   "h": 12,
+   "ax": 5,
+   "ay": 11,
+   "kind": "creature"
+  },
+  "wolf_back_walk_1": {
+   "x": 118,
+   "y": 235,
+   "w": 10,
+   "h": 11,
+   "ax": 5,
+   "ay": 10,
+   "kind": "creature"
+  },
+  "wolf_back_walk_2": {
+   "x": 0,
+   "y": 235,
+   "w": 10,
+   "h": 12,
+   "ax": 5,
+   "ay": 11,
+   "kind": "creature"
+  },
+  "wolf_back_walk_3": {
+   "x": 11,
+   "y": 235,
+   "w": 11,
+   "h": 12,
+   "ax": 5,
+   "ay": 11,
+   "kind": "creature"
+  },
+  "wolf_back_eat": {
+   "x": 164,
+   "y": 235,
+   "w": 11,
+   "h": 10,
+   "ax": 5,
+   "ay": 9,
+   "kind": "creature"
+  },
+  "wolf_back_attack": {
+   "x": 176,
+   "y": 235,
+   "w": 12,
+   "h": 10,
+   "ax": 6,
+   "ay": 9,
+   "kind": "creature"
+  },
+  "storehouse": {
+   "x": 0,
+   "y": 0,
+   "w": 128,
+   "h": 102,
+   "ax": 64,
+   "ay": 101,
+   "kind": "building"
+  },
+  "well": {
+   "x": 195,
+   "y": 182,
+   "w": 29,
+   "h": 32,
+   "ax": 14,
+   "ay": 31,
+   "kind": "prop"
+  },
+  "stall": {
+   "x": 225,
+   "y": 182,
+   "w": 31,
+   "h": 30,
+   "ax": 15,
+   "ay": 29,
+   "kind": "prop"
+  },
+  "dock": {
+   "x": 130,
+   "y": 103,
+   "w": 64,
+   "h": 40,
+   "ax": 32,
+   "ay": 39,
+   "kind": "building"
+  },
+  "crop_young": {
+   "x": 260,
+   "y": 103,
+   "w": 64,
+   "h": 33,
+   "ax": 32,
+   "ay": 32,
+   "kind": "building"
+  },
+  "crop_tall": {
+   "x": 65,
+   "y": 103,
+   "w": 64,
+   "h": 44,
+   "ax": 32,
+   "ay": 43,
+   "kind": "building"
+  },
+  "crop_ripe": {
+   "x": 0,
+   "y": 103,
+   "w": 64,
+   "h": 45,
+   "ax": 32,
+   "ay": 44,
+   "kind": "building"
+  },
+  "fence": {
+   "x": 257,
+   "y": 182,
+   "w": 32,
+   "h": 28,
+   "ax": 16,
+   "ay": 27,
+   "kind": "prop"
+  }
+ }
+}
