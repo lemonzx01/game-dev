@@ -25,10 +25,16 @@ the tests. The simulation is unchanged (`git diff main -- Simulation` is empty, 
 
 ## Real size
 - A person is 18 px, a sheep 11, a deer 19, a wolf 10 and a rabbit 6 (3 would be true size).
-- Houses are 64 px wide.
+- Houses are 80 px wide (about 7.5 m) and the town storehouse 96 px (about 9 m). At 64 px the owner found them too small
+  beside the fields and trees, so they now overhang their cell a little.
+  - The storehouse is really 2 x 2 cells, but the simulation puts farm plots on the cells beside the town centre, so it is
+    drawn on its one cell.
+  - Both were enlarged with nearest-neighbour sampling (about 1.15x), which keeps hard pixel edges.
+- Tall and ripe crop stalks were lowered from about 1.1 m to 0.65 m (`lower()` in the importer keeps the plot's footprint),
+  so the fields beside the town centre no longer bury the houses.
 - The old top-down sheet already drew people at 17 px and sheep and wolves at 10, so small animals are as small as before.
-- The town storehouse is really 2 x 2 cells but is drawn one cell wide: the simulation puts farm plots on the cells beside
-  the town centre, and a 2 x 2 barn would cover them.
+
+![town with grown fields](ISO-town-balance.png)
 
 ![real-size preview](ISO-real-size-preview.png)
 

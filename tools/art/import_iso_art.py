@@ -68,9 +68,14 @@ CREATURES = {  # name: (file, rows x cols, height px, column names, picks)
         'front': [(0, 0, False), (0, 1, False), (0, 2, False)],
         'back': [(1, 0, False), (1, 0, False), (1, 2, False)]}),
 }
+# Buildings are drawn wider than their one cell so they read as homes beside 18 px people, trees and fields (the owner
+# found 64 px houses too small): a cottage about 7.5 m wide, the storehouse about 9 m. They slightly overhang the
+# neighbouring cells.
+HOUSE_W, STORE_W = 80, 96
+CROP_LOWER = 5  # tall and ripe crop: stalks lowered from about 1.1 m to 0.65 m so fields never bury the houses
 TOWN = [  # name, centre on the 240 x 134 sheet, width px, height px (one of them; the other follows), kind
-    # really 2 x 2 cells, but the simulation puts farm plots on the cells next to the town centre: one cell wide
-    ('storehouse', (60, 36), TILE_W, None, 'building'),
+    # really 2 x 2 cells, but the simulation puts farm plots on the cells next to the town centre
+    ('storehouse', (60, 36), STORE_W, None, 'building'),
     ('well', (207, 28), None, round(3.0 * M), 'prop'),  # 3 m to the roof ridge
     ('stall', (148, 70), None, round(2.8 * M), 'prop'),
     ('dock', (209, 76), TILE_W, None, 'building'),
@@ -216,6 +221,8 @@ def scale(a, w=None, h=None, cut=128):
     sh, sw = a.shape[:2]
     if w is None: w = max(1, round(sw * h / sh))
     if h is None: h = max(1, round(sh * w / sw))
+    if w > sw and h > sh:  # enlarging: nearest keeps hard pixel edges (a box filter would blend them)
+        return np.asarray(Image.fromarray(a, 'RGBA').resize((w, h), Image.Resampling.NEAREST)).copy()
     pre = a.astype(float)
     pre[..., :3] *= pre[..., 3:4] / 255
     big = Image.fromarray(np.clip(pre, 0, 255).astype(np.uint8), 'RGBA').resize((w, h), Image.Resampling.BOX)
@@ -224,6 +231,20 @@ def scale(a, w=None, h=None, cut=128):
     o[..., :3] = np.where(alpha > 0, o[..., :3] * 255 / np.maximum(alpha, 1), 0)
     o[..., 3] = np.where(o[..., 3] >= cut, 255, 0)
     return np.clip(o, 0, 255).astype(np.uint8)
+
+
+def lower(a, k):
+    """Makes a raised block (a crop field) k px lower without moving its footprint: in each column the k rows just above
+    its bottom edge pixel are removed and everything above drops by k."""
+    out = np.zeros_like(a)
+    for x in range(a.shape[1]):
+        ys = np.nonzero(a[:, x, 3])[0]
+        if len(ys) == 0: continue
+        yb = ys[-1]
+        keep = a[:max(0, yb - k), x]
+        out[k:k + len(keep), x] = keep
+        out[yb, x] = a[yb, x]
+    return out[k:]
 
 
 def outline(a):
@@ -315,8 +336,8 @@ def build():
         sprites[name] = (s, (ax, s.shape[0] - 1), 'prop')
 
     for name, cell in zip(HOUSES, cells(rgba(native(SRC / '03-houses.png')), 2, 3)):
-        s = scale(cell, w=TILE_W)
-        sprites[name] = (s, (TILE_W // 2, s.shape[0] - 1), 'building')
+        s = scale(cell, w=HOUSE_W)
+        sprites[name] = (s, (HOUSE_W // 2, s.shape[0] - 1), 'building')
 
     for sp, (file, (rows, cols), height, names, picks) in CREATURES.items():
         fr = frames(rgba(native(SRC / f'{file}.png')), rows, cols)
@@ -338,6 +359,7 @@ def build():
         bx = min(boxes, key=lambda b: abs((b[0] + b[2]) / 2 - cx) + abs((b[1] + b[3]) / 2 - cy))
         if abs((bx[0] + bx[2]) / 2 - cx) + abs((bx[1] + bx[3]) / 2 - cy) > 20: raise ValueError(f'{name} not found')
         s = scale(cut(a, bx[4]), w=w, h=h)
+        if name in ('crop_tall', 'crop_ripe'): s = lower(s, CROP_LOWER)
         sprites[name] = (s, (s.shape[1] // 2, s.shape[0] - 1), kind)
     return sprites
 
