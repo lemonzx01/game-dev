@@ -11,6 +11,15 @@ survive do so only after the wolves are gone. Prey breed in spring and summer on
 Areas: Simulation (predation, breeding, species data), Tests/Simulation.Tests, Tests/WorldReport (if a measure is missing),
 docs/reports/PP-*.md. Not TASKS/PROGRESS/KNOWN_ISSUES (integration).
 
-Acceptance (draft, to be fixed after diagnosis): 20 seeds × 240 days vs LR: wolves alive at day 240 on most worlds; deer
-and rabbits not extinct on more worlds than LR; sheep not worse; starvation not worse; step time unchanged; Default options
-unchanged; save/load safe.
+Acceptance (fixed 2026-12-09, before design; realism preset, WorldReport opening, 20 seeds × 240 days, against LR):
+- wolves alive at day 240 on at least 15 of 20 worlds (LR: 0 of 20); a closed 128 × 128 map with towns cut out holds only
+  a handful to a few tens of wolves, so some extinctions are chance; misses are reported, not tuned away;
+- peak wolf count bounded (reported per world; no boom to several times the opening's 6 followed by a crash);
+- deer and rabbits extinct on no more worlds than LR (LR: deer 4, rabbits 6); sheep alive and starvation deaths not worse
+  than LR (paired, within noise);
+- no animals from nothing (no immigration at the map edge unless the owner agrees);
+- Default options unchanged (golden hash moves only with the schema); save/load continues identically; step time not
+  measurably worse (timed one run at a time).
+
+Schema chain: MKT 30 and LR 30 (whichever merges second goes to 31); PP adds options on top of LR, so PP takes the next
+number after both (31 if MKT is not merged first, else 32), regenerating the golden hash.
