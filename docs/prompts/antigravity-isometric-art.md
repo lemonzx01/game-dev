@@ -250,3 +250,69 @@ along the diagonal from upper left (head) to lower right (feet), the same length
 Leave at least 12 pixels of magenta between frames.
 Crisp pixel art scaled up 8x nearest-neighbor, flat solid magenta #FF00FF background, no text, no ground, no shadow.
 ```
+
+---
+
+## Batch 2 (2026-12-09): things the game shows with no picture yet
+Carcasses (eaten by wolves, a source of fever) are not drawn at all; an abandoned town shows only a "(ruins)" label;
+winter has no look of its own. Paste this message into Antigravity:
+
+> Generate images only, three images, in order. Do not edit any code, docs, settings or git; do not commit; do not run builds.
+> Use prompts 14, 15 and 16 in `docs/prompts/antigravity-isometric-art.md` (worktree `worktrees/ISO-claude`), one image per prompt.
+> Attach as references exactly the 3 images listed under each prompt (our own sheets in `Assets/Source/iso-art-2026-12-08/`,
+> style references in `Assets/Source/iso-reference-2026-12-08/`).
+> If the server reports no capacity (503), wait and retry the same prompt later; do not change the prompt.
+> Save each image as PNG named exactly as given into `Assets/Source/iso-art-2026-12-08/`. Do not touch any other file.
+> When done, reply with the file names and the image tool/model used.
+
+Rules for all three: the same pixel size, outline and palette as our sheets; light from the upper left; each item stands
+directly on the magenta background with NO ground tile, NO base, NO grass patch, NO soil block and NO shadow (the lesson
+of image 2b); wide clean magenta gaps between items; crisp pixel art scaled up nearest-neighbor; flat solid magenta
+#FF00FF background; no text.
+
+### 14. `14-carcasses.png` (16:9)
+Attach: `08-sheep.png`, `09-deer.png`, `11-wolf.png` (ours).
+```
+Isometric 2:1 pixel art prop sheet for a medieval fantasy nature simulation, exactly the same pixel size, outline and
+palette as the attached deer, sheep and wolf sheets, light from the upper left.
+Animal remains lying on their side along the isometric diagonal, tasteful and readable, no blood pool, no splatter, no gore.
+Top row, a large animal (deer size, brown hide), 3 stages: 1) freshly killed, whole, lying still, eyes closed;
+2) half eaten: the hind half opened to show a few pale ribs, the head and forelegs whole; 3) bare bones: a skull with
+small antlers, a curved rib cage and scattered leg bones, pale bone colour.
+Bottom row, 3 more: 4) a small animal (rabbit size) freshly killed, whole; 5) small bones and a tuft of fur;
+6) a dead sheep, whole, white wool.
+Leave at least 16 pixels of magenta between items.
+Flat solid magenta #FF00FF background, no ground, no shadow, no text.
+```
+
+### 15. `15-ruins.png` (16:9)
+Attach: `03-houses.png`, `04-town.png` (ours), `0-overview-pair.png` (reference).
+```
+Isometric 2:1 pixel art building sheet for a medieval fantasy village simulation, exactly the same pixel size, outline,
+palette and footprints as the attached house and town sheets, light from the upper left.
+Abandoned and ruined versions of the attached buildings, years after the people left, each the same footprint and
+facing as its intact version:
+Top row: 1) the stone cottage with its thatched roof fallen in and a dark doorway; 2) the timber-framed house with the
+slate roof half gone, bare roof beams and a broken shutter; 3) the stone house with the red tile roof collapsed, one
+wall standing to half height.
+Bottom row: 4) the town storehouse barn (2x2 footprint) with the roof caved in and the hay cart tipped over and rotting;
+5) the stone well with the roof and bucket gone, stones fallen; 6) the market stall with a torn, faded awning.
+Weeds, moss and small saplings grow from the rubble; no fire, no people, no animals.
+Flat solid magenta #FF00FF background, no ground, no shadow, no text.
+```
+
+### 16. `16-winter.png` (16:9)
+Attach: `02b-trees-rocks.png`, `03-houses.png` (ours), `0-overview-pair.png` (reference).
+```
+Isometric 2:1 pixel art prop and building sheet for a medieval fantasy village simulation, exactly the same pixel size,
+outline, palette, shapes and sizes as the attached tree and house sheets, light from the upper left. Winter versions
+of the same objects, same silhouettes:
+Top row: 1) deciduous tree A bare, no leaves, a thin line of snow on the upper branches; 2) deciduous tree B bare with
+snow; 3) the smaller deciduous tree C bare with snow; 4) pine tree A with snow resting on its branches; 5) pine tree B
+with snow.
+Bottom row: 6) the grey boulder cluster with snow caps; 7) the berry bush bare with snow; 8) the stone cottage with snow
+on the thatched roof; 9) the timber-framed house with snow on the slate roof; 10) the stone house with snow on the red
+tile roof. Snow is soft white with pale blue shading, lying only on top surfaces.
+Leave at least 16 pixels of magenta between items.
+Flat solid magenta #FF00FF background, no ground, no shadow, no text.
+```
