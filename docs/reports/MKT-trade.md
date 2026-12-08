@@ -65,8 +65,9 @@ trees in reach; the rest of the drop went with it (no mechanism was found for it
   treeless town kept choosing a failing wood trip (so it never exported), and the no-buyer control of the cutting test could
   not fail.
 - Save/load sweep (temporary harness, not kept): 4 opening worlds × 40 days, save and reload every 50 ticks and carry on
-  from the copy: 7,680 round trips, every one identical to the uninterrupted run.
-- All 7 Godot acceptances pass (Effects, Possession, Presentation, Observer, GodTools, Settlement, Mood).
+  from the copy: 7,680 round trips, every one identical to the uninterrupted run. It ran one commit before the final
+  cutting-for-sale restriction, which adds no state.
+- All 7 Godot acceptances pass on the final commit (Effects, Possession, Presentation, Observer, GodTools, Settlement, Mood).
 - `git diff main -- Game` is empty. WorldReport gains two columns, `sold_food_units` and `sold_wood_units`.
 - The test runner takes an optional group-name prefix (`dotnet run --project Tests/Simulation.Tests -c Release -- MKT`).
 
