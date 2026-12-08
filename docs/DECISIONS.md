@@ -67,3 +67,9 @@ Only ActionKind.Defend uses a budgeted path when the straight step fails, and re
 
 The nearest-threat scan is cached and shared by neighbours, so a brave person's exception is applied to its result, not inside it.
 Bravery 950/970 was picked by measurement: wild wolf numbers are level with the rule off, though fights halve and more wolves starve (docs/reports/K2-brave-tamer.md).
+
+## A018 (2026-12-08, Accepted): isometric view on one projection, art at real size
+The owner chose an isometric look (2026-12-08). Every presentation node goes through `Game/Presentation/Iso.cs`: a cell is a
+64 x 32 diamond, cell (x, y) maps to ((x-y)*32, (x+y)*16) and things stand at the cell centre. The ground is a TileMapLayer
+that an acceptance proves lines up with Iso. Art is scaled to real size (1 m about 10.7 px), so small animals are small.
+Sprites come in two facings (front down-right, back up-right) and are mirrored for the other two. The simulation is unchanged.

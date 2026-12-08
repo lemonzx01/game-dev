@@ -21,22 +21,21 @@ The reference images are style reference only (unknown licence): never copy them
 
 ## Real proportions (applied by Claude Code when importing)
 Image tools draw every subject at a similar size, so Claude Code rescales each sprite to real size. Antigravity only needs
-consistent pixel density inside one image. Scale: one map cell is about 6 m, a 128 x 64 px ground diamond; 1 m is about 21 px.
+consistent pixel density inside one image. Scale: one map cell is about 6 m, a 64 x 32 px ground diamond; 1 m is about 10.7 px.
 
 | Thing | Real size | In game (px tall unless noted) |
 |---|---|---|
-| ground cell | 6 m | 128 x 64 diamond |
-| person (human, demon, guard) | 1.7 m | 36 |
-| sheep | 0.9 m at the back, 1.3 m long | 20 tall, 28 long |
-| deer | 1.1 m at the shoulder, 1.8 m head up | 38 |
-| wolf | 0.8 m at the shoulder, 1.5 m long | 17 tall, 32 long |
-| rabbit | 0.3 m | 7 (drawn a little large to stay readable) |
-| dragon | 6.5 m tall standing, 16 m nose to tail, 20 m wingspan | 140 tall, 340 long |
-| cottage | 6 m wide, 6.5 m to the ridge | 128 wide, 140 |
-| storehouse (2 x 2 cells) | 12 m wide, 8 m | 256 wide, 170 |
-| deciduous tree | 10 m | 210 |
-| pine | 12 m | 250 |
-| berry bush, boulders, well, market stall | 1 m, 1 m, 2.5 m, 2.5 m | 21, 21, 52, 52 |
+| ground cell | 6 m | 64 x 32 diamond |
+| person (human, demon, guard) | 1.7 m | 18 |
+| sheep | 1 m with the head up | 11 |
+| deer | 1.8 m head up | 19 |
+| wolf | 0.95 m with the head up | 10 |
+| rabbit | 0.3 m | 6 (drawn a little large to stay readable) |
+| dragon | 6.5 m tall standing, 16 m nose to tail, 20 m wingspan | 69 tall, 170 long |
+| cottage | 6 m wide | 64 wide |
+| storehouse | 12 m wide (2 x 2 cells) | drawn one cell (64) wide: the farm plots take the cells beside the town centre |
+| deciduous tree, pine | 10 m, 12 m | 107, 128 |
+| well, market stall | 3 m, 2.8 m | 32, 30 |
 
 ## Rules for every image
 - Isometric pixel art, 2:1 projection (a ground tile is a diamond twice as wide as tall), light from the top-left.

@@ -1,0 +1,52 @@
+# ISO: isometric view (Claude Code, 2026-12-08)
+
+The owner asked for an isometric look like their reference pictures, with real proportions between everything.
+Antigravity generated the images (`docs/prompts/antigravity-isometric-art.md`); Claude Code did the import, the renderer and
+the tests. The simulation is unchanged (`git diff main -- Simulation` is empty, golden hash unchanged).
+
+## What changed
+- `tools/art/import_iso_art.py` turns the 11 generated sheets into `Game/Assets/Art/iso/iso_atlas.{png,json}` and
+  `iso_ground.png`:
+  - It reads each 240 x 134 art-pixel image (median per art pixel) and keys out the magenta background.
+  - Magenta blended into edges and into gaps between thin strokes (wheat, legs) is repaired from the nearest real colour.
+  - It cuts by connected components, because the sheets do not follow the asked layout: the sheep sheet has 4 rows with
+    mixed facings, the wolf sheet 3. Per-sheet picks normalise every sheet to a front (down-right) and a back (up-right)
+    facing.
+  - It scales everything to real size on a 64 x 32 tile (1 m about 10.7 px).
+- `Game/Presentation/Iso.cs` is the one projection. Picking, camera follow, God tools, effects and town lamps all use it.
+- `MapRenderer`:
+  - Ground is an isometric TileMapLayer rebuilt per map revision. Water next to land is shallow and grass next to water
+    is sand.
+  - Houses (three styles, three building-site stages), farm plots (bare, young, tall, ripe), the town barn, resources and
+    creatures are culled to the view and sorted back to front.
+  - Creatures face the way their last step went on screen.
+  - People asleep or dead lie on their side.
+  - Sleepers in a house are hidden by it. Anyone on the town-centre cell or on a plot is drawn in front of it.
+
+## Real size
+- A person is 18 px, a sheep 11, a deer 19, a wolf 10 and a rabbit 6 (3 would be true size).
+- Houses are 64 px wide.
+- The old top-down sheet already drew people at 17 px and sheep and wolves at 10, so small animals are as small as before.
+- The town storehouse is really 2 x 2 cells but is drawn one cell wide: the simulation puts farm plots on the cells beside
+  the town centre, and a 2 x 2 barn would cover them.
+
+![real-size preview](ISO-real-size-preview.png)
+
+## Screenshots (Godot `--write-movie`, seed 1)
+![town at noon](ISO-town-noon.png)
+![zoomed out](ISO-overview.png)
+
+## Not done yet (waiting on Antigravity, quota until about 18:02)
+- Trees, stumps and berry bushes still use the previous 32 px props, enlarged for trees. Image 2 drew every prop on a
+  ground block, so `02b-trees-rocks.png` (no ground) is the redo.
+- The dragon still uses its owner-sheet row, scaled to 6.5 m (69 px). Image 12 is a properly proportioned isometric dragon.
+- There are no lying, reading or dead frames: idle frames are turned on their side and greyed.
+- Shores are whole-tile steps (no blended transition tiles).
+- `grass_c` is imported but not used: its dark blotches read as shadows when tiled.
+
+## Tests
+- Simulation 238/238 and the golden hash are unchanged (no simulation change).
+- All 7 Godot acceptances pass. New checks:
+  - Presentation: ground tiles sit exactly at `Iso.Feet` at the four map corners, and the projection round-trips.
+  - Effects: every living person and animal is drawn from its own species' isometric sprite.
+  - Effects: the fallback dragon is drawn at real size and faces its on-screen step.
