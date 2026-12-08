@@ -1,6 +1,6 @@
 # Handoff LR — long-run collapse (Claude Code, 2026-12-08)
 
-State: CLAIMED / DIAGNOSING. Branch `feat/LR-longrun`, worktree `worktrees/LR-claude`, from the MKT tip (merge MKT first).
+State: CLAIMED / DIAGNOSING. Branch `feat/LR-longrun`, worktree `worktrees/LR-claude`, from main (independent of MKT; main shows the same collapse).
 
 Problem (new, to be K36 at integration): over 240 days (seeds 1–4, realism preset) every world loses all its wolves
 (days 63–80) and rabbits (days 111–202), and 2–3 of 4 lose deer, on main and on MKT alike. Towns grow to 77–175 people and
