@@ -123,6 +123,7 @@ public partial class MapRenderer : Node2D
     // on their cell centre (DrawResource), and scenery keeps clear of the centre so the two never stand in one spot.
     private readonly List<(Vector2 Feet, string Name, int Cell)> decor = [];
     private readonly HashSet<int> occupied = []; // house and plot cells in view this frame: no scenery on them
+    private readonly HashSet<int> nodeFront = []; // zoomed out: cells whose scenery is redrawn over a resource node
     private const int TownClearing = 3;          // cells around a town centre kept free of scenery (fields, houses)
 
     // ---- Ground marks (GroundMarks: soil, fences, paths, yards), rebuilt when towns, houses or plots change ----
@@ -159,6 +160,8 @@ public partial class MapRenderer : Node2D
         PlaceDecor(map); // paths and fields push scenery aside
     }
     public int DecorCount => decor.Count;
+    /// <summary>Every scenery item's cell and sprite (acceptance: none on a path, a field or a town clearing).</summary>
+    public IEnumerable<(int Cell, string Name)> DecorItems { get { foreach (var d in decor) yield return (d.Cell, d.Name); } }
     // Zoomed in, scenery is depth-sorted with creatures each frame (someone can walk behind a tree). Zoomed out there are
     // thousands of trees and creatures are a few pixels tall, so scenery is drawn once into FarScenery instead.
     private const float NearZoom = 0.75f;
@@ -382,7 +385,7 @@ public partial class MapRenderer : Node2D
                 if (!InView(Iso.Feet(p.X, p.Y))) continue;
                 plots.Add(p);
                 occupied.Add(p.Y * bridge.Map.Width + p.X);
-                items.Add(new Item(Iso.ToWorld(p.X, p.Y).Y, ItemKind.Plot, plots.Count - 1, p.Y * 65536L + p.X));
+                items.Add(new Item(Iso.ToWorld(p.X, p.Y).Y + GroundMarks.PlotSortOffset, ItemKind.Plot, plots.Count - 1, p.Y * 65536L + p.X));
             }
             foreach (var house in bridge.Houses(town.Id))
             {
@@ -397,10 +400,24 @@ public partial class MapRenderer : Node2D
             if (InView(marks.Fences[i].Mid))
                 items.Add(new Item(marks.Fences[i].SortY, ItemKind.Fence, i, i));
 
-        if (!farScenery.Visible)
-            for (int i = 0; i < decor.Count; i++)
-                if (InView(decor[i].Feet) && !occupied.Contains(decor[i].Cell))
-                    items.Add(new Item(decor[i].Feet.Y, ItemKind.Decor, i, i));
+        // Zoomed out, scenery comes from the baked layer, under everything drawn here. A tree from a Wood or Food node
+        // would then cover baked trees standing in front of it, so scenery on a node's cell and the cells in front of it is
+        // drawn again here, sorted, over the baked copy.
+        if (farScenery.Visible)
+        {
+            nodeFront.Clear();
+            int mw = bridge.Map.Width;
+            foreach (var item in items)
+                if (item.Kind == ItemKind.Resource)
+                {
+                    var n = nodes[item.Index];
+                    nodeFront.Add(n.Y * mw + n.X); nodeFront.Add(n.Y * mw + n.X + 1);
+                    nodeFront.Add((n.Y + 1) * mw + n.X); nodeFront.Add((n.Y + 1) * mw + n.X + 1);
+                }
+        }
+        for (int i = 0; i < decor.Count; i++)
+            if (InView(decor[i].Feet) && !occupied.Contains(decor[i].Cell) && (!farScenery.Visible || nodeFront.Contains(decor[i].Cell)))
+                items.Add(new Item(decor[i].Feet.Y, ItemKind.Decor, i, i));
 
         foreach (var chunk in snapshot.Chunks)
             foreach (EntityRow row in chunk)

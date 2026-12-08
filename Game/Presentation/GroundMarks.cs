@@ -22,6 +22,9 @@ public readonly record struct FencePiece(Vector2 Mid, bool Mirrored, float SortY
 public sealed class GroundMarks
 {
     public const int Res = 4;
+    /// <summary>Plots sort this far after their top corner (MapRenderer), so a back fence fits between them and the cell
+    /// behind.</summary>
+    public const float PlotSortOffset = 0.01f;
     private const float HousePath = 0.22f, Road = 0.32f, Yard = 1.35f; // radii in cells
 
     public Image Mask { get; private set; } = Image.CreateEmpty(Res, Res, false, Image.Format.Rgba8);
@@ -48,18 +51,26 @@ public sealed class GroundMarks
         for (int t = 0; t < towns.Count; t++)
         {
             var town = towns[t];
-            var parent = Search(map, town.Centre, blocked, fields);
-            foreach (var house in town.Houses) AddRoute(map, parent, town.Centre, house, path, HousePath);
             // A road to the nearest other town (each pair once).
-            int nearest = -1;
-            for (int o = 0; o < towns.Count; o++)
-                if (o != t && (nearest < 0 || Dist2(towns[o].Centre, town.Centre) < Dist2(towns[nearest].Centre, town.Centre))) nearest = o;
-            if (nearest >= 0 && (nearest > t || NearestOf(towns, nearest) != t))
-                AddRoute(map, parent, town.Centre, towns[nearest].Centre, path, Road);
+            int nearest = NearestOf(towns, t);
+            bool road = nearest >= 0 && (nearest > t || NearestOf(towns, nearest) != t);
+            var targets = new HashSet<int>();
+            foreach (var house in town.Houses) targets.Add(house.Y * w + house.X);
+            if (road) targets.Add(towns[nearest].Centre.Y * w + towns[nearest].Centre.X);
+            var parent = Search(map, town.Centre, blocked, fields, targets);
+            int firstRoute = Routes.Count;
+            foreach (var house in town.Houses) AddRoute(map, parent, town.Centre, house, path, HousePath);
+            if (road) AddRoute(map, parent, town.Centre, towns[nearest].Centre, path, Road);
             Stamp(path, w, h, new Vector2(town.Centre.X + 0.5f, town.Centre.Y + 0.5f), Yard);
 
+            // Gates: the first cell of every route out of the centre. Routes usually leave diagonally between two plots,
+            // so the plot edges facing that cell stay open instead of closing the path off at a fence corner.
+            var gates = new HashSet<int>();
+            for (int r = firstRoute; r < Routes.Count; r++)
+                if (Routes[r].Count > 1) gates.Add(Routes[r][1].Y * w + Routes[r][1].X);
+
             // Soil fills each plot cell exactly; fences go on every plot edge that does not face another plot, the town
-            // centre or a house (the yard side stays open as the field gate).
+            // centre, a house or a gate.
             foreach (var plot in town.Plots)
             {
                 for (int sy = 0; sy < Res; sy++)
@@ -70,7 +81,7 @@ public sealed class GroundMarks
                     var n = new Vector2I(plot.X + dx, plot.Y + dy);
                     bool inside = n.X >= 0 && n.Y >= 0 && n.X < w && n.Y < h;
                     int ni = n.Y * w + n.X;
-                    if (inside && (fields.Contains(ni) || blocked.Contains(ni) || n == town.Centre)) continue;
+                    if (inside && (fields.Contains(ni) || blocked.Contains(ni) || gates.Contains(ni) || n == town.Centre)) continue;
                     Fences.Add(Fence(plot, dx, dy));
                 }
             }
@@ -89,8 +100,9 @@ public sealed class GroundMarks
     private static readonly (int Dx, int Dy)[] Sides = [(0, -1), (-1, 0), (1, 0), (0, 1)];
 
     // The edge of cell `c` towards (dx, dy). Edges along the y axis run down-left like the fence art; edges along the x axis
-    // run down-right, so the art is mirrored. Back edges sort just before the plot (its crop hides the fence foot), front
-    // edges at their midpoint (after the plot, in front of the crop).
+    // run down-right, so the art is mirrored. Back edges sort between whatever stands on the cell behind them (at its
+    // centre, the plot's top corner) and the plot itself (MapRenderer sorts plots at that corner + PlotSortOffset), so the
+    // crop hides the fence foot; front edges sort at their midpoint, after the plot and in front of the crop.
     private static FencePiece Fence(Vector2I c, int dx, int dy)
     {
         Vector2 a, b;
@@ -98,7 +110,7 @@ public sealed class GroundMarks
         else { float y = dy < 0 ? c.Y : c.Y + 1; a = Iso.ToWorld(c.X, y); b = Iso.ToWorld(c.X + 1, y); }
         var mid = (a + b) / 2;
         bool back = dx < 0 || dy < 0;
-        return new FencePiece(mid, dy != 0, back ? Iso.ToWorld(c.X, c.Y).Y - 0.02f : mid.Y);
+        return new FencePiece(mid, dy != 0, back ? Iso.ToWorld(c.X, c.Y).Y + PlotSortOffset / 2 : mid.Y);
     }
 
     private static int Dist2(Vector2I a, Vector2I b) => (a - b).LengthSquared();
@@ -125,7 +137,8 @@ public sealed class GroundMarks
 
     // Dijkstra from a town centre over land: returns each cell's parent on its cheapest route (-1: unreachable).
     // Houses are walls (a route may only end on one), fields are costly to cross, diagonals never cut a water corner.
-    private static int[] Search(MapView map, Vector2I from, HashSet<int> blocked, HashSet<int> fields)
+    // It stops once every target is settled (a settled cell's parent is final), so routes are the same as a full search.
+    private static int[] Search(MapView map, Vector2I from, HashSet<int> blocked, HashSet<int> fields, HashSet<int> targets)
     {
         int w = map.Width, h = map.Height;
         var dist = new float[w * h];
@@ -139,6 +152,7 @@ public sealed class GroundMarks
         while (open.TryDequeue(out int i, out float d))
         {
             if (d > dist[i]) continue;
+            if (targets.Remove(i) && targets.Count == 0) break;
             if (i != start && blocked.Contains(i)) continue; // reached a house: do not walk through it
             int x = i % w, y = i / w;
             foreach (var (dx, dy, len) in Steps)

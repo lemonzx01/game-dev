@@ -70,7 +70,31 @@ public partial class SettlementAcceptance : Node
             }
             foreach (var p in plotCells)
                 Check(marks.Mask.GetPixel(p.X * GroundMarks.Res + 1, p.Y * GroundMarks.Res + 1).G > 0.99f, $"soil under plot {p}");
-            Check(plotCells.Count == 0 || marks.Fences.Count > 0, "fields are fenced");
+            Check(houseCells.Count == 0 || marks.Routes.Any(r => houseCells.Contains(r[^1])), "dirt paths lead to houses");
+            // Fences: exactly one piece on every plot edge that faces neither another plot, a house, its town centre nor
+            // a gate (the first cell of a route out of that centre).
+            int expectedFences = 0;
+            var allPlots = plotCells.ToHashSet();
+            foreach (var t in towns)
+            {
+                var centre = new Vector2I(t.X, t.Y);
+                var gates = marks.Routes.Where(r => r[0] == centre && r.Count > 1).Select(r => r[1]).ToHashSet();
+                foreach (var p in bridge.FarmPlots(t.Id))
+                    foreach (var (dx, dy) in new[] { (0, -1), (-1, 0), (1, 0), (0, 1) })
+                    {
+                        var n = new Vector2I(p.X + dx, p.Y + dy);
+                        bool inside = n.X >= 0 && n.Y >= 0 && n.X < map.Width && n.Y < map.Height;
+                        if (!inside || !(allPlots.Contains(n) || houseCells.Contains(n) || n == centre || gates.Contains(n))) expectedFences++;
+                    }
+            }
+            Check(marks.Fences.Count == expectedFences, $"fields are fenced ({marks.Fences.Count}/{expectedFences})");
+            // Scenery keeps off paths, fields and the 3-cell clearing round each town centre.
+            foreach (var (cell, _) in renderer.DecorItems)
+            {
+                int x = cell % map.Width, y = cell / map.Width;
+                Check(!marks.PathCells.Contains(cell) && !marks.FieldCells.Contains(cell) && towns.All(t => Math.Max(Math.Abs(t.X - x), Math.Abs(t.Y - y)) > 3),
+                    $"scenery on a path, field or clearing at ({x},{y})");
+            }
 
             // Found a third town with the God tool on a grass tile far from both towns.
             int site = Enumerable.Range(0, map.Cells.Length).First(c =>

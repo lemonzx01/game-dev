@@ -65,6 +65,41 @@ The owner asked for a prettier map like their reference: continuous grass, natur
 ![town with the smooth ground](ISO-smooth-ground.png)
 ![night: the ground darkens and the store lamp lights it](ISO-night-ground.png)
 
+## Fields, fences, paths and roads (2026-12-08)
+`Game/Presentation/GroundMarks.cs` derives presentation-only marks from simulation read models (towns, houses, farm
+plots) and never feeds anything back (Settlement acceptance checks the state hash is unchanged):
+- Furrowed soil fills every plot cell. The shader paints it, so neighbouring plots form one continuous field, and it wins
+  over the warped waterline, so water never cuts into a fenced field. Bare plots no longer draw the `farmland` sprite.
+- Fences stand on every plot edge that does not face another plot, a house, the town centre or a gate. A gate is the
+  first cell of a route out of the centre: routes usually leave diagonally between two plots, and the gate keeps them
+  from running through a fence corner.
+- A dirt path runs from every house to its town centre, a trampled yard surrounds each centre, and a road joins each
+  town to its nearest neighbour. Routes are a cheapest path over land (Dijkstra, 8 directions): water is impassable,
+  diagonals never cut a water corner, houses are walls, fields cost extra, and forest, snow and mountain cost more
+  than grass. Two rounds of Chaikin smoothing turn the cell staircase into curves, stamped into a mask with 4 texels per
+  cell.
+- Scenery keeps off paths and fields. Forest shores run straight down to the water; sand banks are only on grass.
+- The marks are rebuilt only when a town, house or plot appears, moves or disappears. Each search stops once all its
+  targets are reached.
+- Zoomed out, single-pixel ground detail fades out, so the map does not twinkle while panning.
+- Zoomed out, scenery on a resource node's cell and the cells in front of it is drawn again in depth order, so a
+  harvestable tree never covers a scenery tree standing in front of it.
+- Back fences sort between whatever stands behind them and the plot, so the crop hides the fence foot and a bush
+  behind the fence stays behind it.
+
+Before merging, a review workflow ran three independent reviewers, and a skeptic tried to refute each finding. It
+confirmed 11 findings: all are fixed, and the acceptance tests now check them. The Settlement acceptance checks:
+- every route starts at a town centre and ends at a house or a town, steps cell by cell and never crosses water or a
+  house;
+- a road joins the towns and paths lead to houses;
+- there is soil under every plot;
+- the fence count is exact;
+- no scenery stands on a path, a field or a town clearing.
+The Presentation acceptance checks that every forest cell outside those carries at least two trees.
+
+![fenced fields and paths](ISO-fields-paths.png)
+![the road between towns](ISO-road.png)
+
 ## Screenshots (Godot `--write-movie`, seed 1)
 ![town at noon](ISO-town-noon.png)
 
@@ -83,7 +118,8 @@ The owner asked for a prettier map like their reference: continuous grass, natur
 - Sleeping and dead people are still their standing frame turned on its side (the owner found it unreadable); the lying
   frames are asked for in prompt 13.
 - The dragon redo (prompt 12b) is a red fire-breathing dragon with two legs and wings as forelimbs, as the owner chose.
-- No fenced or furrowed fields, paths or town aprons yet.
+- Fields are fenced on cell edges only (no gates other than the route gates); paths have no bridges, so towns on
+  different landmasses get no road.
 
 ## Tests
 - Simulation 238/238 and the golden hash are unchanged (no simulation change).

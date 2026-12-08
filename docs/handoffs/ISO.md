@@ -8,6 +8,8 @@ Task ID: ISO | agent: Claude Code (Antigravity drew the art and made a first imp
 - Reports: `docs/reports/ISO-isometric.md` and `docs/reports/ISO-effects.md`.
 
 ## Latest changes
+- **Fields, fences, paths and roads** (`GroundMarks.cs`): see "Fields, fences, paths and roads" in the report. A review
+  workflow confirmed 11 findings; all are fixed and tested.
 - **Smooth ground and scenery.**
   - `Shaders/terrain.gdshader` gives organic borders, sand banks and textured grass.
   - Forest cells get scenery trees with shadows; zoomed out they come from a baked layer.
@@ -33,8 +35,5 @@ Task ID: ISO | agent: Claude Code (Antigravity drew the art and made a first imp
   - make the dragon's CREATURES entry 6 columns (idle, walk_0..3, attack);
   - update `MapRenderer.Column` for the dragon and the dragon size check.
 - When `13-lying.png` arrives: import sleep and dead frames, and use them in `DrawCreature` instead of the turned frame.
-- Look gaps still open:
-  1. Fenced, furrowed fields and the grass plates under crops.
-  2. Dirt paths and town aprons.
-  3. Creature contact shadows.
+- Look gaps still open: creature contact shadows.
 - Then review, merge `--no-ff` to `main` and re-export the build. Ask before pushing.

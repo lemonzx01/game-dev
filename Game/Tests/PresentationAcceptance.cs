@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Game.Integration;
 using Game.Presentation;
 using Godot;
@@ -48,8 +49,22 @@ public partial class PresentationAcceptance : Node
             camera.Zoom = Vector2.One * 0.3f; renderer._Process(0);
             bool far = renderer.SceneryBaked;
             camera.Zoom = Vector2.One * 2f; renderer._Process(0);
-            if (renderer.DecorCount < forests * 3 / 2 || !far || renderer.SceneryBaked || camera.MinZoom > 0.2f)
-                throw new Exception($"Scenery: {renderer.DecorCount} for {forests} forest cells, far {far}, min zoom {camera.MinZoom}");
+            if (forests == 0 || !far || renderer.SceneryBaked || camera.MinZoom > 0.2f)
+                throw new Exception($"Scenery: {forests} forest cells, far {far}, min zoom {camera.MinZoom}");
+            // Every forest cell outside a town clearing, a path and a field carries at least two scenery trees.
+            var trees = new System.Collections.Generic.Dictionary<int, int>();
+            foreach (var (cell, name) in renderer.DecorItems)
+                if (name is not "boulders" and not "reeds") trees[cell] = trees.GetValueOrDefault(cell) + 1;
+            var settled = bridge.Settlements();
+            for (int i = 0; i < bridge.Map.Cells.Length; i++)
+            {
+                int x = i % size.X, y = i / size.X;
+                bool clearing = false;
+                foreach (var t in settled) clearing |= Math.Max(Math.Abs(t.X - x), Math.Abs(t.Y - y)) <= 3;
+                if (bridge.Map.Cells[i] == FantasyWorld.Simulation.Terrain.Forest && !clearing && !renderer.Marks.PathCells.Contains(i)
+                    && !renderer.Marks.FieldCells.Contains(i) && trees.GetValueOrDefault(i) < 2)
+                    throw new Exception($"Forest cell ({x},{y}) has {trees.GetValueOrDefault(i)} scenery trees");
+            }
             camera.Zoom = zoomWas;
             camera.Position += new Vector2(40, 70);
             using var wheel = new InputEventMouseButton { Pressed = true, ButtonIndex = MouseButton.WheelUp };
