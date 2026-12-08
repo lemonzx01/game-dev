@@ -121,3 +121,32 @@ Leave plenty of magenta space around each pose so wings and tail do not touch th
 Crisp pixel art scaled up nearest-neighbor, flat magenta #FF00FF background, no text, no ground.
 ```
 Attach: `0-overview-pair.png`, `05-villager.png`, `11-wolf.png`.
+
+### 12b. `12b-dragon.png` (redo, 2026-12-08)
+The first dragon (`12-dragon.png`) is drawn side-on, so its "back" frames still face right with the head turned. Its walk
+frame is nearly the same as its idle frame, and its outline and shading differ from the villagers and the wolf. The owner
+found it odd. Paste this message into Antigravity:
+
+> Generate ONE image only. Do not edit any code, docs, settings or git; do not commit; do not run builds.
+> Save it as PNG named exactly `12b-dragon.png` into `Assets/Source/iso-art-2026-12-08/`. Do not touch any other file.
+> Attach these 3 of our own images as references: `Assets/Source/iso-art-2026-12-08/11-wolf.png`,
+> `Assets/Source/iso-art-2026-12-08/05-villager.png`, `Assets/Source/iso-art-2026-12-08/03-houses.png`.
+> When done, reply with the file name and the image tool/model used.
+
+```
+Isometric 2:1 pixel art creature sheet for a medieval fantasy village simulation, in exactly the same style as the
+attached wolf, villager and houses: the same outline weight, the same muted natural palette, light from the upper left.
+A large green dragon with real dragon anatomy: a heavy four-legged body like a huge armoured lizard, a long S-curved
+neck, a horned head with a strong jaw, a long tapering tail, and two bat-like wings folded tight along the back.
+Natural proportions, not cute, not chibi, no big head.
+TRUE isometric three-quarter views like the attached wolf, not a side view:
+top row facing DOWN-RIGHT toward the viewer (we see the chest, the face and the right flank, the tail goes up-left
+behind it); bottom row facing UP-RIGHT away from the viewer (we see the back, the folded wings from behind and the back of
+the head, the tail comes toward the lower left).
+Each row, left to right, 6 frames: standing, walk 1, walk 2, walk 3, walk 4, breathing fire forward.
+The 4 walk frames must clearly differ: legs alternate in a real four-legged walk cycle, the body stays level.
+Wings stay folded in every frame except a slight lift when breathing fire.
+The dragon is about 64 pixels tall standing in native pixels, feet on the same baseline in every frame.
+Leave at least 12 pixels of magenta between frames so wings and tails never touch.
+Crisp pixel art scaled up 4x nearest-neighbor, flat solid magenta #FF00FF background, no text, no ground, no shadow.
+```
