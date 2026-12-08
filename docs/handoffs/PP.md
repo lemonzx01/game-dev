@@ -12,8 +12,10 @@ Areas: Simulation (predation, breeding, species data), Tests/Simulation.Tests, T
 docs/reports/PP-*.md. Not TASKS/PROGRESS/KNOWN_ISSUES (integration).
 
 Acceptance (fixed 2026-12-09, before design; realism preset, WorldReport opening, 20 seeds × 240 days, against LR):
-- wolves alive at day 240 on at least 15 of 20 worlds (LR: 0 of 20); a closed 128 × 128 map with towns cut out holds only
-  a handful to a few tens of wolves, so some extinctions are chance; misses are reported, not tuned away;
+- wild wolves alive at day 240 on at least 15 of 20 worlds (LR: 0 of 20); a closed 128 × 128 map with towns cut out holds
+  only a handful to a few tens of wolves, so some extinctions are chance; misses are reported, not tuned away. Counted:
+  wolves not tamed to a town (clarified 2026-12-09: tamed wolves live in towns and breed there, so counting them would let
+  a variant that pushes wolves into towns pass), with at least one adult of each sex;
 - peak wolf count bounded (reported per world; no boom to several times the opening's 6 followed by a crash);
 - deer and rabbits extinct on no more worlds than LR (LR: deer 4, rabbits 6); sheep alive and starvation deaths not worse
   than LR (paired, within noise);
