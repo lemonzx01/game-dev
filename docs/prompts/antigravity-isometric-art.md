@@ -129,7 +129,7 @@ found it odd, showed red dragon pictures they like, then chose a wyvern ("เป
 two legs, and the wings are its arms. The simulation species stays the dragon; only its art changes (the importer reads
 this file as the `dragon` sprites).
 
-Then the owner showed the look they want (2026-12-08, "อยากได้สไตแบบนี้"): three dragon study sheets in a realistic,
+Then the owner showed the look they want (2026-12-08, "อยากได้สไตแบบนี้"): dragon study sheets in a realistic,
 natural-history style. What to take from them, as style only (they are someone else's characters: never copy a design,
 a name, a marking, a saddle or a harness):
 - a believable animal, an apex predator: lean and muscular, heavy armour scales, not a fairy-tale or cartoon dragon;
@@ -138,7 +138,10 @@ a name, a marking, a saddle or a harness):
 - a ridge of spines from the head down the back to the tail, paler plated belly scales;
 - huge leathery wings with visible veins, bony fingers and a ragged trailing edge;
 - a long muscular tail ending in a bladed spade;
-- deep red scales with golden horns and spine tips (the owner's red references and this sheet agree).
+- deep red scales with golden horns and spine tips (the owner's red references and the red sheet agree).
+
+The owner kept only two sheets as the reference ("แค่นี้พอ"): the red one with its wings spread and the bronze one that
+walks on its wings. A third, dark blue sketch was dropped: do not use it.
 
 The owner then said a dragon or a wyvern is fine ("มังกรหรือไวเวิร์นก็ได้"): the style matters more than the leg count.
 Last, the owner settled it: a dragon built like the ones in their favourite fantasy series, two hind legs and wings as
