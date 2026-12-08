@@ -81,7 +81,8 @@ The owner asked for a prettier map like their reference: continuous grass, natur
 - There are no lying, reading or dead frames: idle frames are turned on their side and greyed.
 - The ground tiles from `01-terrain.png` are now only the shape the ground shader paints into; its colours are its own.
 - Sleeping and dead people are still their standing frame turned on its side (the owner found it unreadable); the lying
-  frames are asked for in prompt 13. The dragon redo (prompt 12b) follows the owner's red dragon references.
+  frames are asked for in prompt 13.
+- The dragon redo (prompt 12b) is a red wyvern, as the owner chose, coloured like their red dragon references.
 - No fenced or furrowed fields, paths or town aprons yet.
 
 ## Tests
