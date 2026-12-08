@@ -396,6 +396,7 @@ public sealed partial class SimulationWorld
 
         EntityState? threat;
         int distance;
+        bool? courts = null; // K2: asked once per think, as looking for other beasts spends query budget
         if (!resuming || resumePhase == ScanPhase.NearestThreat)
         {
             if (!TryScanNearestThreat(e, now, out threat, out distance)) return;
@@ -408,7 +409,7 @@ public sealed partial class SimulationWorld
             }
             e.Mind.PendingThreatId = threat?.Id.Value ?? 0;
             e.Mind.PendingThreatDist = distance;
-            if (threat is not null && !IsCourting(e, threat, now)) OnThreatSeen(e, threat, distance, now); // danger raises fear and is remembered
+            if (threat is not null && !(courts = IsCourting(e, threat, now)).Value) OnThreatSeen(e, threat, distance, now); // danger raises fear and is remembered
             if (!resuming)
                 ScheduleThink(e, now + (threat is null ? cfg.ThinkIntervalTicks : cfg.DangerThinkIntervalTicks));
         }
@@ -423,7 +424,7 @@ public sealed partial class SimulationWorld
 
         // K2: the animal a brave person is courting is no danger to them. After the scan, whose result neighbours share.
         EntityState? courted = null;
-        if (threat is not null && IsCourting(e, threat, now))
+        if (threat is not null && (courts ?? IsCourting(e, threat, now)))
         {
             courted = threat;
             threat = null;
@@ -440,6 +441,7 @@ public sealed partial class SimulationWorld
         var town = SettlementOf(e);
         bool inTownAlarm = IsTownAlarmActiveForMember(e, town, now);
         if (threat is null && !inTownAlarm && current is not (ActionKind.Idle or ActionKind.Wander) && now < e.Mind.CommitUntil
+            && (courted is null || current == ActionKind.Tame || OnCooldown(e.Mind, ActionKind.Tame, now)) // K2: a chance not to wait on
             && !(IsAsleep(e) && NeedsUrgent(e, now))) // FIX-R3 #9: hunger or thirst wakes a sleeper
         {
             ClearScanState(ref e.Mind);

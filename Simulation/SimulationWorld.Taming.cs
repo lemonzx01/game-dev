@@ -96,7 +96,7 @@ public sealed partial class SimulationWorld
         bool engaged = e.Mind.Kind == ActionKind.Tame && e.Mind.TargetEntity == animal.Id.Value
             || animal.TamerId == e.Id.Value && now < animal.TameAttemptUntil;
         if (!engaged && InTownGrounds(animal.X, animal.Y)) return false; // a beast among the houses is a matter for defence
-        if (e.UnreachableFoe == animal.Id.Value && e.UnreachableUntil > now) return false;
+        if (e.UnreachableFoe == animal.Id.Value && e.UnreachableUntil > now && Math.Abs(animal.X - e.X) + Math.Abs(animal.Y - e.Y) > 1) return false;
         if (e.Psyche.Bravery < (IsStrongThreat(animal, now) ? TameCfg.BraveTamerStrong : TameCfg.BraveTamer)) return false;
         if (animal.Mind.Kind is ActionKind.Hunt or ActionKind.Defend && animal.Mind.TargetEntity == e.Id.Value) return false;
         foreach (var m in e.Psyche.Memories)
