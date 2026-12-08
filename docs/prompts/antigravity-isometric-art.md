@@ -316,3 +316,31 @@ tile roof. Snow is soft white with pale blue shading, lying only on top surfaces
 Leave at least 16 pixels of magenta between items.
 Flat solid magenta #FF00FF background, no ground, no shadow, no text.
 ```
+
+## Batch 3 (2026-12-09): autumn
+Winter has its own look (16); autumn does not. With these the game can turn the leaves in autumn and lay down dry grass
+and leaf litter. Claude Code sends this message to Antigravity itself (the owner asked it to, 2026-12-09):
+
+> Generate one image only. Do not edit any code, docs, settings or git; do not commit; do not run builds. Use prompt 17 in
+> `docs/prompts/antigravity-isometric-art.md` (worktree `worktrees/ISO-claude`). Attach as references exactly the 3 images
+> listed under it (ours, in `Assets/Source/iso-art-2026-12-08/`). If the server reports no capacity (503), wait and retry
+> the same prompt later; do not change the prompt. Save the image as PNG named exactly `17-autumn.png` into
+> `Assets/Source/iso-art-2026-12-08/`. Do not touch any other file. When done, reply with the file name and the image
+> tool/model used.
+
+### 17. `17-autumn.png` (16:9)
+Attach: `02b-trees-rocks.png`, `01-terrain.png`, `16-winter.png` (ours).
+```
+Isometric 2:1 pixel art sheet for a medieval fantasy village simulation, exactly the same pixel size, outline, palette,
+shapes and sizes as the attached tree, terrain and winter sheets, light from the upper left. Autumn versions of the same
+objects, same silhouettes:
+Top row, standing props, each directly on the magenta background with NO ground tile, NO base and NO shadow:
+1) deciduous tree A in full autumn colour, warm orange and gold leaves; 2) deciduous tree B, deep red and rust leaves;
+3) the smaller deciduous tree C, bright yellow leaves; 4) deciduous tree A late in autumn, half bare, a few brown leaves
+left; 5) the berry bush with rust-red leaves and a few dark berries.
+Bottom row, four flat diamond floor tiles exactly like the attached terrain tiles (same diamond size and edge):
+6) grass A in autumn, dry yellow-green; 7) grass B in autumn with a few fallen orange leaves; 8) forest floor covered in
+brown and orange leaf litter; 9) farmland after the harvest, pale straw stubble in rows.
+Leave at least 16 pixels of magenta between items.
+Flat solid magenta #FF00FF background, no text.
+```
