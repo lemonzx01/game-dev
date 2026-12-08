@@ -13,8 +13,9 @@ all wood: 312 wood units against 48 food).
 - **Wood is restocked.** A town buys wood below WoodTarget, as before. A seller keeps max(WoodTarget, HouseCost) and sells
   once it has a load above that (38 in the preset), instead of at twice the target (60).
 - **A load never exceeds the buyer's shortfall** at loading time (one seller fills a 20-unit gap with 8 + 8 + 4).
-- **Cutting for sale.** While another town would buy wood, one member in three a day (`CutForSaleEvery`) of a town with trees
-  in reach cuts wood up to one load above what it keeps. With no buyer nothing changes.
+- **Cutting for sale.** While a town with no trees in reach wants wood, one member in three a day (`CutForSaleEvery`) of a
+  town with trees cuts wood up to one load above what it keeps. A buyer that has trees of its own gets no extra cutting: in a
+  30-world test that version added no trade or wood in the opening but about half of the deer drop below.
 - **No timber (K13).** Once a day a town with no tree within reach of its centre is marked `NoTimber` (saved); its members
   stop going out for wood that is not there, so the town still exports food, and it buys its wood like anyone else. Before,
   such a town kept its members on failing wood trips while below WoodTarget and could not send a trader until bought wood
@@ -29,30 +30,37 @@ all wood: 312 wood units against 48 food).
 
 | | main | MKT |
 |---|---|---|
-| Sales | 282 | **643** |
+| Sales | 282 | **613** |
 | Worlds with at least one sale | 88 | 93 |
-| Sales per world, median (max) | 3 (8) | 6 (20) |
-| Units sold: food / wood | 481 / 1,753 | 916 / 3,332 |
-| Townsfolk at day 60 / houses | 6,699 / 3,042 | 6,671 / 3,037 |
-| Starvation share of deaths, average / seeds under 25% | 13.2% / 91 | 13.5% / 94 |
-| Wolves alive / worlds without wolves | 626 / 6 | 574 / 6 (other worlds; all had 8 or fewer) |
-| Sheep / rabbits alive | 5,044 / 2,853 | 5,150 / 2,832 |
-| **Deer alive** | 3,279 | **2,838 (−13%)** |
-| Step time: mean / average of each world's worst daily p99 (10 runs in parallel) | 0.199 / 3.41 ms | 0.195 / 3.52 ms |
+| Sales per world, median (max) | 3 (8) | 5 (19) |
+| Units sold: food / wood | 481 / 1,753 | 827 / 3,324 |
+| Townsfolk at day 60 / houses | 6,699 / 3,042 | 6,715 / 3,050 |
+| Starvation share of deaths, average / seeds under 25% | 13.2% / 91 | 13.0% / 95 |
+| Wolves alive / worlds without wolves | 626 / 6 | 634 / 3 |
+| Deer / sheep / rabbits alive | 3,279 / 5,044 / 2,853 | 3,149 / 5,168 / 2,959 |
 
-**Deer (new known issue).** Deer end 4.4 a world fewer (paired over 100 worlds, t ≈ −2.9) because fewer are born; their
-deaths by predation do not change. A same-build ablation over 30 worlds (need-driven trade off reproduces main exactly, seed
-for seed) rules out the obvious causes: total wood cut does not change, people's wild-food eating rises by 22 units a world out
-of about 1,800, and starting coins make no difference. Turning cutting-for-sale off halves the drop (−3.2 instead of −6.2 a
-world). No mechanism was found; like K30 (wolves with R7), a small change in town behaviour shifts a fragile population.
+Paired per world, no animal count moves beyond noise (deer −1.3 a world, t ≈ −1.0; wolves +0.1; sheep +1.2; rabbits +1.1);
+sales rise by 3.3 a world (t ≈ +10).
+
+Step time, quiet side-by-side runs (seeds 5–7, 30 days, one at a time): mean 0.135 / 0.122 / 0.105 ms on main against
+0.133 / 0.124 / 0.118 ms; average daily p99 0.53 / 0.42 / 0.43 against 0.52 / 0.40 / 0.51 ms. No regression beyond run-to-run
+noise.
+
+**An earlier version cost deer.** Cutting for sale for any wood buyer, as first written, ended with 13% fewer deer over the same
+100 worlds (t ≈ −2.9): fewer were born, predation did not change. A same-build ablation over 30 worlds (need-driven trade off
+reproduces main exactly, seed for seed) ruled out total wood cut, people's wild-food eating and starting coins, and showed
+cutting for sale added no trade or wood in the opening while causing about half of the drop. It now serves only towns with no
+trees in reach; the rest of the drop went with it (no mechanism was found for it, like K30).
 
 ## Verification
 
 - 244/244 test groups; `Tests/Simulation.Tests/MKTTests.cs` has 6 scenarios: a treeless town buys a house's wood and builds
   (saved and reloaded while a load is on the road: identical continuation); a town that cannot pay gets none; a town with
   trees cuts its own and still builds; a lean town buys exactly its shortfall (8, 8, 4) from a treeless seller; a seller keeps
-  7 a member; full stores do not trade and the deal cache stays idle; cutting for sale supplies wood a buyer needs, and
-  without a buyer sells nothing and peaks at the same wood as with cutting off; preset and validation. The treeless-seller fix was reverted on purpose and the test caught it.
+  7 a member; full stores do not trade and the deal cache stays idle; cutting for sale supplies wood a treeless buyer
+  needs, while with no buyer, or a buyer that has trees, the seller sells and peaks exactly as with cutting off; preset and
+  validation. The treeless-seller fix and the treeless-buyer check were each removed on purpose and the tests caught it.
+- A final review (code and report, findings checked) found no code defect; its one report correction is applied.
 - An independent review (3 reviewers, each finding checked by a skeptic) confirmed two defects, both fixed: members of a
   treeless town kept choosing a failing wood trip (so it never exported), and the no-buyer control of the cutting test could
   not fail.
@@ -64,6 +72,8 @@ world). No mechanism was found; like K30 (wolves with R7), a small change in tow
 
 ## Not done
 
+- K13 is only partly fixed: a treeless town buys wood until its coins run out (250 pay for one or two houses' wood at the
+  price ceiling). After that it earns only by selling food to a lean neighbour, which is rare.
 - Return cargo (a trader buying wood with the money from food) and barter. Coins still move by themselves between treasuries.
 - Two sellers can each send a load to the same buyer before it arrives, so a buyer can receive a load more than it lacked.
 - A town only ever trades with its nearest buyer; there is no comparison of prices across towns.
