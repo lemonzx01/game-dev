@@ -38,9 +38,30 @@ the tests. The simulation is unchanged (`git diff main -- Simulation` is empty, 
 
 ![real-size preview](ISO-real-size-preview.png)
 
+## Smooth ground and scenery (2026-12-08)
+The owner asked for a prettier map like their reference: continuous grass, natural shores, woods that read as woods.
+- `Game/Presentation/Shaders/terrain.gdshader` paints the ground per world pixel instead of per diamond tile.
+  - `MapRenderer.BakeFields` bakes one signed distance field per terrain class (water, forest, mountain, snow) into a
+    texture with one RGBA8 texel per cell. Bilinear sampling gives smooth borders; a slow noise warp (under half a cell)
+    makes them wander.
+  - Shores get a wet-sand line, a sand bank, a light waterline, a shallow band and deep water with slow ripples.
+  - Grass is four greens in soft patches with sparse tufts and flowers; the forest floor is dark moss.
+  - Every cell centre still shows the simulation's own terrain (Presentation acceptance checks all cells with
+    `GroundClassAt`, which decodes the fields as the shader does).
+- Scenery (presentation only, not resources): 2-3 trees on each forest cell, the odd boulder on mountains and reeds on
+  grass beside water, each with a soft shadow falling lower right. Scenery keeps clear of the cell centre (where a Wood
+  node stands), of any house or field, and of a 3-cell clearing around each town centre.
+- Zoomed in (zoom 0.75 and up), scenery is depth-sorted with creatures each frame, so someone can walk behind a tree.
+  Zoomed out, it is drawn once into a baked layer (`FarScenery`); shadows are always baked (`SceneryShadows`).
+  - Measured, whole map in view: drawing everything per frame took about 95 ms; with the baked layers the per-frame
+    draw is under 1 ms. The terrain shader costs about 6% (147 against 156 fps at zoom 1).
+- The wheel now zooms out until the whole map fits, and the space outside the map is a dark slate colour.
+
+![whole map](ISO-overview.png)
+![town with the smooth ground](ISO-smooth-ground.png)
+
 ## Screenshots (Godot `--write-movie`, seed 1)
 ![town at noon](ISO-town-noon.png)
-![zoomed out](ISO-overview.png)
 
 ## Not done yet / known limitations
 - Trees, stumps, berry bushes, boulders and reeds come from `02b-trees-rocks.png` and the dragon from `12-dragon.png`;
@@ -53,8 +74,10 @@ the tests. The simulation is unchanged (`git diff main -- Simulation` is empty, 
   - Trees are never mirrored: all the art is lit from the upper left.
   - The bottom-middle dragon frame faced front-right in the source, so `dragon_back_walk` reuses the back idle frame.
 - There are no lying, reading or dead frames: idle frames are turned on their side and greyed.
-- Shores are whole-tile steps (no blended transition tiles).
-- `grass_c` is imported but not used: its dark blotches read as shadows when tiled.
+- The ground tiles from `01-terrain.png` are now only the shape the ground shader paints into; its colours are its own.
+- Sleeping and dead people are still their standing frame turned on its side (the owner found it unreadable); the lying
+  frames are asked for in prompt 13. The dragon redo (prompt 12b) follows the owner's red dragon references.
+- No fenced or furrowed fields, paths or town aprons yet.
 
 ## Tests
 - Simulation 238/238 and the golden hash are unchanged (no simulation change).

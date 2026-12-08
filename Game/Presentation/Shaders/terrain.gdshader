@@ -1,0 +1,94 @@
+// Isometric ground (ISO). Paints the terrain per world pixel instead of per diamond tile, so borders between grass,
+// forest, rock, snow and water are organic and shores get sand banks. MapRenderer bakes one signed distance field per
+// terrain class (in cells, + inside, - outside) into `fields`: r water, g forest, b mountain, a snow. Bilinear sampling of
+// a distance field gives smooth contours; a low-frequency noise warp makes them wander. The class at every cell centre
+// always matches the simulation map (the warp stays under half a cell; MapRenderer.GroundClassAt mirrors the decode).
+shader_type canvas_item;
+render_mode unshaded;
+
+uniform sampler2D fields : filter_linear, repeat_disable;
+uniform vec2 map_size = vec2(128.0, 128.0);
+
+varying vec2 world;
+
+void vertex() {
+	world = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy;
+}
+
+float hash(vec2 p) {
+	uvec2 q = uvec2(ivec2(floor(p)) + ivec2(65536));
+	uint h = q.x * 1597334677u ^ q.y * 3812015801u;
+	h = h * 747796405u + 2891336453u;
+	h = ((h >> ((h >> 28u) + 4u)) ^ h) * 277803737u;
+	h = (h >> 22u) ^ h;
+	return float(h) * (1.0 / 4294967295.0);
+}
+
+float vnoise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+
+float fbm(vec2 p) {
+	return vnoise(p) * 0.55 + vnoise(p * 2.03 + 17.1) * 0.3 + vnoise(p * 4.07 + 5.3) * 0.15;
+}
+
+// Four hard tones from dark to light (pixel art: no gradients).
+vec3 tone4(float t, vec3 a, vec3 b, vec3 c, vec3 d) {
+	return t < 0.36 ? a : t < 0.52 ? b : t < 0.68 ? c : d;
+}
+
+void fragment() {
+	vec2 px = floor(world) + 0.5; // one colour per world pixel keeps it crisp at any zoom
+	vec2 cell = vec2(px.x / 32.0 + px.y / 16.0, px.y / 16.0 - px.x / 32.0) * 0.5;
+	vec2 warp = vec2(fbm(cell * 1.3), fbm(cell * 1.3 + 31.7)) - 0.5;
+	warp += (vec2(vnoise(cell * 5.0 + 3.1), vnoise(cell * 5.0 + 9.4)) - 0.5) * 0.25;
+	vec4 sd = texture(fields, (cell + warp * 0.6) / map_size) * 8.0 - 4.0;
+
+	float grain = hash(px);
+	float big = fbm(cell * 0.45);              // meadow-sized patches
+	float t = fbm(px / 10.0) * 0.6 + big * 0.4 + (grain - 0.5) * 0.05;
+	vec3 col;
+
+	if (sd.r > 0.0) {
+		// Water: a light lip at the waterline, a shallow band, then deep water with slow drifting ripples.
+		if (sd.r < 0.06) col = vec3(0.70, 0.88, 0.89);
+		else if (sd.r < 0.42 + (big - 0.5) * 0.2) col = t < 0.5 ? vec3(0.42, 0.68, 0.74) : vec3(0.48, 0.74, 0.79);
+		else {
+			col = tone4(t * 0.9 + 0.05, vec3(0.15, 0.23, 0.31), vec3(0.18, 0.27, 0.35), vec3(0.20, 0.29, 0.37), vec3(0.22, 0.32, 0.41));
+			float ripple = vnoise(vec2(px.x * 0.11 + TIME * 0.25, px.y * 0.55));
+			if (ripple > 0.80 && mod(px.y, 3.0) < 1.0) col = vec3(0.33, 0.46, 0.56);
+		}
+	} else if (sd.r > -0.08) {
+		col = vec3(0.67, 0.55, 0.37); // wet sand at the waterline
+	} else if (sd.r > -0.34 + (t - 0.5) * 0.25 && sd.b <= 0.0 && sd.a <= 0.0) {
+		col = grain > 0.93 ? vec3(0.80, 0.68, 0.48) : t < 0.5 ? vec3(0.86, 0.76, 0.56) : vec3(0.90, 0.80, 0.61);
+	} else {
+		float m = max(sd.g, max(sd.b, sd.a));
+		if (m > 0.0 && m == sd.g) {
+			// Forest floor: dark moss with leaf litter; lighter right at the edge so the canopy line reads.
+			col = tone4(t, vec3(0.16, 0.22, 0.12), vec3(0.19, 0.25, 0.14), vec3(0.23, 0.29, 0.16), vec3(0.27, 0.33, 0.18));
+			if (sd.g < 0.10) col = vec3(0.30, 0.37, 0.19);
+			if (grain > 0.975) col = vec3(0.36, 0.28, 0.16);
+		} else if (m > 0.0 && m == sd.b) {
+			col = tone4(t, vec3(0.36, 0.37, 0.39), vec3(0.42, 0.43, 0.45), vec3(0.47, 0.48, 0.50), vec3(0.54, 0.55, 0.57));
+			float pebble = hash(floor(px / 2.0) + 7.0);
+			if (pebble > 0.93) col = mod(px.y, 2.0) < 1.0 ? vec3(0.63, 0.64, 0.66) : vec3(0.28, 0.29, 0.31);
+			if (sd.b < 0.07) col = vec3(0.33, 0.34, 0.33);
+		} else if (m > 0.0) {
+			col = tone4(t, vec3(0.80, 0.87, 0.92), vec3(0.87, 0.93, 0.96), vec3(0.92, 0.97, 0.98), vec3(0.95, 0.99, 1.0));
+			if (sd.a < 0.07) col = vec3(0.72, 0.79, 0.84);
+		} else {
+			// Grass: four greens in soft patches, sparse dark tufts, bright blades and the odd flower.
+			col = tone4(t, vec3(0.36, 0.40, 0.20), vec3(0.42, 0.47, 0.24), vec3(0.46, 0.52, 0.26), vec3(0.52, 0.58, 0.29));
+			if (grain > 0.993) col = vec3(0.30, 0.35, 0.17);
+			else if (grain < 0.006) col = vec3(0.60, 0.66, 0.34);
+			else if (grain < 0.0072 && big > 0.55) col = vec3(0.86, 0.78, 0.36);
+			// Grass darkens a little towards forests (undergrowth).
+			if (sd.g > -0.22 && grain > 0.5) col *= 0.88;
+		}
+	}
+	COLOR = vec4(col, step(0.5, texture(TEXTURE, UV).a)); // the tile's diamond keeps the map edge clean
+}

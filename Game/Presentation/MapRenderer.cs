@@ -51,11 +51,25 @@ public partial class MapRenderer : Node2D
         TextureFilter = TextureFilterEnum.Nearest;
         ground = MakeGround();
         AddChild(ground);
+        shadow = MakeShadow();
+        // Static layers under everything drawn per frame; Godot keeps their draw commands until the map changes.
+        shadowLayer = new Node2D { ShowBehindParent = true, Name = "SceneryShadows" };
+        shadowLayer.Draw += DrawSceneryShadows;
+        AddChild(shadowLayer);
+        farScenery = new Node2D { ShowBehindParent = true, Name = "FarScenery", Visible = false };
+        farScenery.Draw += DrawFarScenery;
+        AddChild(farScenery);
         BuildTerrain();
         var map = bridge.Map;
         var camera = GetViewport().GetCamera2D()!;
         camera.Position = Iso.ToWorld(map.Width / 2f, map.Height / 2f);
         camera.Zoom = Vector2.One * StartZoom; // close enough to see creatures; wheel zooms out to the whole map
+        if (camera is CameraController control) // the wheel can zoom out until the whole map diamond fits on screen
+        {
+            var screen = GetViewportRect().Size;
+            float span = map.Width + map.Height;
+            control.MinZoom = Mathf.Min(control.MinZoom, Mathf.Min(screen.X / (span * Iso.TileW / 2f), screen.Y / (span * Iso.TileH / 2f)));
+        }
     }
 
     private static TileMapLayer MakeGround()
@@ -98,7 +112,173 @@ public partial class MapRenderer : Node2D
                 };
                 ground.SetCell(new Vector2I(x, y), 0, new Vector2I(tile, 0));
             }
+        BakeFields(map);
+        PlaceDecor(map);
         builtRevision = bridge.MapRevision;
+    }
+
+    // ---- Scenery (presentation only) ----
+    // Forest cells get two or three trees, mountains the odd boulder, shores reeds, so woods read as woods from far away.
+    // These are scenery for the terrain itself, not harvestable resources: Wood nodes from the simulation are still drawn
+    // on their cell centre (DrawResource), and scenery keeps clear of the centre so the two never stand in one spot.
+    private readonly List<(Vector2 Feet, string Name, int Cell)> decor = [];
+    private readonly HashSet<int> occupied = []; // house and plot cells in view this frame: no scenery on them
+    private const int TownClearing = 3;          // cells around a town centre kept free of scenery (fields, houses)
+    private int decorTowns = -1;
+    public int DecorCount => decor.Count;
+    // Zoomed in, scenery is depth-sorted with creatures each frame (someone can walk behind a tree). Zoomed out there are
+    // thousands of trees and creatures are a few pixels tall, so scenery is drawn once into FarScenery instead.
+    private const float NearZoom = 0.75f;
+    private Node2D shadowLayer = null!, farScenery = null!;
+    private Texture2D shadow = null!;
+    public bool SceneryBaked => farScenery.Visible;
+
+    private static ImageTexture MakeShadow()
+    {
+        var image = Image.CreateEmpty(32, 16, false, Image.Format.Rgba8);
+        for (int y = 0; y < 16; y++)
+            for (int x = 0; x < 32; x++)
+            {
+                float dx = (x + 0.5f - 16) / 16f, dy = (y + 0.5f - 8) / 8f;
+                if (dx * dx + dy * dy <= 1) image.SetPixel(x, y, ShadowColor);
+            }
+        return ImageTexture.CreateFromImage(image);
+    }
+
+    private void DrawSceneryShadows()
+    {
+        foreach (var (feet, name, _) in decor)
+            if (name != "reeds") DrawShadowOn(shadowLayer, feet, name == "boulders" ? 9f : 15f);
+    }
+
+    private void DrawFarScenery()
+    {
+        foreach (var (feet, name, _) in decor)
+        {
+            var (region, anchor) = atlas[name];
+            farScenery.DrawTextureRectRegion(iso, new Rect2(feet - anchor, region.Size), region);
+        }
+    }
+
+    private void DrawShadowOn(CanvasItem canvas, Vector2 feet, float radius) =>
+        canvas.DrawTextureRect(shadow, new Rect2(feet + new Vector2(radius * 0.35f - radius, 1 - radius / 2), new Vector2(radius * 2, radius)), false);
+
+    private void PlaceDecor(MapView map)
+    {
+        decor.Clear();
+        var settled = bridge.Settlements(); // towns appear on the first tick, so this runs again then
+        decorTowns = settled.Count;
+        for (int y = 0; y < map.Height; y++)
+            for (int x = 0; x < map.Width; x++)
+            {
+                var kind = map.At(x, y);
+                uint h = CellHash(x + 911, y + 37);
+                int cell = y * map.Width + x;
+                bool clearing = false;
+                foreach (var town in settled)
+                    clearing |= Mathf.Max(Mathf.Abs(town.X - x), Mathf.Abs(town.Y - y)) <= TownClearing;
+                if (clearing) continue;
+                if (kind == Terrain.Forest)
+                {
+                    int count = 2 + (int)(h % 2);
+                    for (int k = 0; k < count; k++)
+                    {
+                        uint r = CellHash(x * 4 + k + 1, y * 7 + 3);
+                        var off = new Vector2((r & 255) / 255f - 0.5f, ((r >> 8) & 255) / 255f - 0.5f) * 0.9f;
+                        if (Mathf.Abs(off.X) < 0.22f && Mathf.Abs(off.Y) < 0.22f) off = off.Normalized() * 0.32f; // keep the centre free
+                        string tree = (r >> 16) % 10 < 7 ? Trees[(r >> 20) % 3] : Trees[3 + (r >> 20) % 2];
+                        decor.Add((Iso.ToWorld(x + 0.5f + off.X, y + 0.5f + off.Y), tree, cell));
+                    }
+                }
+                else if (kind == Terrain.Mountain && h % 4 == 0)
+                    decor.Add((Iso.ToWorld(x + 0.3f + (h >> 8) % 5 * 0.1f, y + 0.3f + (h >> 12) % 5 * 0.1f), "boulders", cell));
+                else if (kind == Terrain.Grass && h % 3 == 0 && Touches(map, x, y, t => t == Terrain.Water))
+                    decor.Add((Iso.ToWorld(x + 0.25f + (h >> 8) % 6 * 0.1f, y + 0.25f + (h >> 12) % 6 * 0.1f), "reeds", cell));
+            }
+        decor.Sort((a, b) => a.Feet.Y != b.Feet.Y ? a.Feet.Y.CompareTo(b.Feet.Y) : a.Feet.X.CompareTo(b.Feet.X)); // back to front
+        shadowLayer.QueueRedraw();
+        farScenery.QueueRedraw();
+    }
+
+    // ---- Smooth ground (Shaders/terrain.gdshader) ----
+    // One signed distance field per terrain class, in cells (+ inside, - outside, 0 on the border between cell centres),
+    // clamped to +-FieldRange and packed into one RGBA8 texel per cell: r water, g forest, b mountain, a snow.
+    private const float FieldRange = 4f;
+    private static readonly Terrain[] FieldClasses = [Terrain.Water, Terrain.Forest, Terrain.Mountain, Terrain.Snow];
+    private Image? fieldImage;
+    private ImageTexture? fieldTexture;
+
+    private void BakeFields(MapView map)
+    {
+        int w = map.Width, h = map.Height;
+        var bytes = new byte[w * h * 4];
+        for (int c = 0; c < FieldClasses.Length; c++)
+        {
+            var kind = FieldClasses[c];
+            var toInside = Chamfer(map, t => t == kind);   // distance to the nearest cell of this class
+            var toOutside = Chamfer(map, t => t != kind);  // distance to the nearest cell of any other class
+            for (int i = 0; i < w * h; i++)
+            {
+                float sd = map.Cells[i] == kind ? toOutside[i] - 0.5f : 0.5f - toInside[i];
+                sd = Mathf.Clamp(sd, -FieldRange, FieldRange);
+                bytes[i * 4 + c] = (byte)Mathf.RoundToInt((sd + FieldRange) / (2 * FieldRange) * 255f);
+            }
+        }
+        fieldImage = Image.CreateFromData(w, h, false, Image.Format.Rgba8, bytes);
+        if (fieldTexture == null || fieldTexture.GetWidth() != w || fieldTexture.GetHeight() != h)
+            fieldTexture = ImageTexture.CreateFromImage(fieldImage);
+        else
+            fieldTexture.Update(fieldImage);
+        var material = ground.Material as ShaderMaterial ?? new ShaderMaterial { Shader = GD.Load<Shader>("res://Presentation/Shaders/terrain.gdshader") };
+        material.SetShaderParameter("fields", fieldTexture);
+        material.SetShaderParameter("map_size", new Vector2(w, h));
+        ground.Material = material;
+    }
+
+    // Two-pass chamfer distance (1 and sqrt 2) from every cell to the nearest cell matching `source`.
+    private static float[] Chamfer(MapView map, System.Func<Terrain, bool> source)
+    {
+        int w = map.Width, h = map.Height;
+        const float Far = 1e6f, Diagonal = 1.41421356f;
+        var d = new float[w * h];
+        for (int i = 0; i < d.Length; i++) d[i] = source(map.Cells[i]) ? 0f : Far;
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+            {
+                int i = y * w + x;
+                if (x > 0) d[i] = Mathf.Min(d[i], d[i - 1] + 1f);
+                if (y > 0)
+                {
+                    d[i] = Mathf.Min(d[i], d[i - w] + 1f);
+                    if (x > 0) d[i] = Mathf.Min(d[i], d[i - w - 1] + Diagonal);
+                    if (x + 1 < w) d[i] = Mathf.Min(d[i], d[i - w + 1] + Diagonal);
+                }
+            }
+        for (int y = h - 1; y >= 0; y--)
+            for (int x = w - 1; x >= 0; x--)
+            {
+                int i = y * w + x;
+                if (x + 1 < w) d[i] = Mathf.Min(d[i], d[i + 1] + 1f);
+                if (y + 1 < h)
+                {
+                    d[i] = Mathf.Min(d[i], d[i + w] + 1f);
+                    if (x + 1 < w) d[i] = Mathf.Min(d[i], d[i + w + 1] + Diagonal);
+                    if (x > 0) d[i] = Mathf.Min(d[i], d[i + w - 1] + Diagonal);
+                }
+            }
+        return d;
+    }
+
+    /// <summary>The terrain the ground shader paints at a cell's centre, decoded from the baked fields exactly as the
+    /// shader does without its noise warp (acceptance: must equal the simulation map everywhere).</summary>
+    public Terrain GroundClassAt(int x, int y)
+    {
+        var p = fieldImage!.GetPixel(x, y);
+        float[] sd = [p.R * 2 * FieldRange - FieldRange, p.G * 2 * FieldRange - FieldRange, p.B * 2 * FieldRange - FieldRange, p.A * 2 * FieldRange - FieldRange];
+        if (sd[0] > 0) return Terrain.Water;
+        float m = Mathf.Max(sd[1], Mathf.Max(sd[2], sd[3]));
+        if (m <= 0) return Terrain.Grass;
+        return m == sd[1] ? Terrain.Forest : m == sd[2] ? Terrain.Mountain : Terrain.Snow;
     }
 
     private static bool Touches(MapView map, int x, int y, System.Func<Terrain, bool> match) =>
@@ -115,6 +295,8 @@ public partial class MapRenderer : Node2D
     public override void _Process(double delta)
     {
         if (builtRevision != bridge.MapRevision) BuildTerrain();
+        else if (bridge.Settlements().Count != decorTowns) PlaceDecor(bridge.Map);
+        farScenery.Visible = GetViewport().GetCamera2D() is { } eye && eye.Zoom.X < NearZoom;
         UpdateMotion((float)delta);
         if (!cameraPlaced && bridge.Settlements() is { Count: > 0 } towns) // towns appear on the first tick
         {
@@ -130,7 +312,7 @@ public partial class MapRenderer : Node2D
     // centre, so those people are drawn in front of the walls. Plots are low and sort at their back corner, so anyone
     // on or next to a plot stands on top of it. Ties break by kind, then by a fixed key (creature id), so overlapping
     // sprites never swap order from frame to frame.
-    private enum ItemKind : byte { Resource, Plot, House, Store, Creature }
+    private enum ItemKind : byte { Decor, Resource, Plot, House, Store, Creature }
     private readonly record struct Item(float Y, ItemKind Kind, int Index, long Key);
 
     private readonly List<Item> items = [];
@@ -148,12 +330,16 @@ public partial class MapRenderer : Node2D
         if (snapshot is null)
             return;
         view = (GetGlobalTransformWithCanvas().AffineInverse() * GetViewportRect()).Grow(160); // tall sprites reach in
-        items.Clear(); rows.Clear(); plots.Clear(); houses.Clear(); towns.Clear();
+        items.Clear(); rows.Clear(); plots.Clear(); houses.Clear(); towns.Clear(); occupied.Clear();
 
         if (nodesTick != snapshot.Tick) { nodes = bridge.ResourceNodes(); nodesTick = snapshot.Tick; }
         for (int i = 0; i < nodes.Count; i++)
             if (nodes[i].Kind is ResourceKind.Food or ResourceKind.Wood && InView(Iso.Feet(nodes[i].X, nodes[i].Y)))
                 items.Add(new Item(Iso.Feet(nodes[i].X, nodes[i].Y).Y, ItemKind.Resource, i, nodes[i].Y * 65536L + nodes[i].X));
+        // Soft shadows under standing trees (scenery shadows are in SceneryShadows): light comes from the upper left.
+        foreach (var item in items)
+            if (nodes[item.Index].Kind == ResourceKind.Wood && nodes[item.Index].Amount > 0)
+                DrawShadowOn(this, Iso.Feet(nodes[item.Index].X, nodes[item.Index].Y), 15f);
 
         foreach (var town in bridge.Settlements())
         {
@@ -163,15 +349,22 @@ public partial class MapRenderer : Node2D
             {
                 if (!InView(Iso.Feet(p.X, p.Y))) continue;
                 plots.Add(p);
+                occupied.Add(p.Y * bridge.Map.Width + p.X);
                 items.Add(new Item(Iso.ToWorld(p.X, p.Y).Y, ItemKind.Plot, plots.Count - 1, p.Y * 65536L + p.X));
             }
             foreach (var house in bridge.Houses(town.Id))
             {
                 if (!InView(Iso.Feet(house.X, house.Y))) continue;
                 houses.Add(house);
+                occupied.Add(house.Y * bridge.Map.Width + house.X);
                 items.Add(new Item(Iso.Feet(house.X, house.Y).Y - 0.01f, ItemKind.House, houses.Count - 1, house.Y * 65536L + house.X));
             }
         }
+
+        if (!farScenery.Visible)
+            for (int i = 0; i < decor.Count; i++)
+                if (InView(decor[i].Feet) && !occupied.Contains(decor[i].Cell))
+                    items.Add(new Item(decor[i].Feet.Y, ItemKind.Decor, i, i));
 
         foreach (var chunk in snapshot.Chunks)
             foreach (EntityRow row in chunk)
@@ -187,6 +380,7 @@ public partial class MapRenderer : Node2D
         foreach (var item in items)
             switch (item.Kind)
             {
+                case ItemKind.Decor: DrawAtlas(decor[item.Index].Name, decor[item.Index].Feet); break;
                 case ItemKind.Resource: DrawResource(nodes[item.Index]); break;
                 case ItemKind.Plot: DrawPlot(plots[item.Index]); break;
                 case ItemKind.House: DrawHouse(houses[item.Index]); break;
@@ -199,12 +393,18 @@ public partial class MapRenderer : Node2D
     private void DrawAtlas(string name, Vector2 at, bool mirrored = false, Color? tint = null)
     {
         var (region, anchor) = atlas[name];
-        DrawSetTransform(at, 0, new Vector2(mirrored ? -1 : 1, 1));
+        if (!mirrored) // one draw call: scenery can mean hundreds per frame
+        {
+            DrawTextureRectRegion(iso, new Rect2(at - anchor, region.Size), region, tint ?? Colors.White);
+            return;
+        }
+        DrawSetTransform(at, 0, new Vector2(-1, 1));
         DrawTextureRectRegion(iso, new Rect2(-anchor, region.Size), region, tint ?? Colors.White);
         DrawSetTransform(Vector2.Zero, 0, Vector2.One);
     }
 
     private static readonly string[] Trees = ["tree_a", "tree_b", "tree_c", "pine_a", "pine_b"];
+    private static readonly Color ShadowColor = new(0.04f, 0.07f, 0.03f, 0.32f); // flat 2:1 ellipse, shifted lower right
 
     private void DrawResource(ResourceView n)
     {
@@ -379,7 +579,7 @@ public partial class MapRenderer : Node2D
         var origin = turn == 0 ? feet : feet + new Vector2(0, -2);
         DrawSetTransform(origin, turn, new Vector2(sprite.Mirrored ? -sprite.Scale : sprite.Scale, sprite.Scale));
         DrawTextureRectRegion(sprite.Sheet, new Rect2(-sprite.Anchor, sprite.Region.Size), sprite.Region,
-            dead ? new Color(0.78f, 0.76f, 0.8f, 0.9f) : Colors.White);
+            dead ? new Color(0.78f, 0.76f, 0.8f) : Colors.White);
         DrawSetTransform(Vector2.Zero, 0, Vector2.One);
     }
 

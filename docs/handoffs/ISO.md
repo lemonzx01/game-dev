@@ -8,6 +8,14 @@ Task ID: ISO | agent: Claude Code (Antigravity drew the art and made a first imp
 - Reports: `docs/reports/ISO-isometric.md` and `docs/reports/ISO-effects.md`.
 
 ## Latest changes
+- **Smooth ground and scenery.**
+  - `Shaders/terrain.gdshader` gives organic borders, sand banks and textured grass.
+  - Forest cells get scenery trees with shadows; zoomed out they come from a baked layer.
+  - The camera can zoom out to the whole map.
+  - See "Smooth ground and scenery" in the report.
+- **Art requests for Antigravity**, waiting for the owner to paste them:
+  - 12b: a red dragon in true isometric views;
+  - 13: lying frames for sleeping and dead people.
 - **Trees, rocks and the dragon.** `02b-trees-rocks.png` and `12-dragon.png` (Antigravity) are imported.
   - Antigravity's first import resampled them on the wrong pixel grid and enlarged trees and the dragon by a non-whole factor.
   - Claude Code changed the import: the right grid (256 x 143), trees and dragon at 1x, small props shrunk to real height.
@@ -20,10 +28,13 @@ Task ID: ISO | agent: Claude Code (Antigravity drew the art and made a first imp
 - All 7 Godot acceptances pass.
 
 ## Next step
-- The owner says houses look too small and crops nearly hide them: balance building and crop sizes.
-- Then the look-gap list, in order:
-  1. Ground palette and stop-gap tile fixes.
-  2. Remove the grass plates baked under buildings.
-  3. Shadows.
-  4. Fenced fields.
+- When `12b-dragon.png` arrives:
+  - measure its grid;
+  - make the dragon's CREATURES entry 6 columns (idle, walk_0..3, attack);
+  - update `MapRenderer.Column` for the dragon and the dragon size check.
+- When `13-lying.png` arrives: import sleep and dead frames, and use them in `DrawCreature` instead of the turned frame.
+- Look gaps still open:
+  1. Fenced, furrowed fields and the grass plates under crops.
+  2. Dirt paths and town aprons.
+  3. Creature contact shadows.
 - Then review, merge `--no-ff` to `main` and re-export the build. Ask before pushing.

@@ -35,7 +35,22 @@ public partial class PresentationAcceptance : Node
                 if (Iso.CellAt(Iso.Feet(x, y)) != new Vector2I(x, y) || !Iso.ToCell(Iso.ToWorld(x + 0.25f, y + 0.75f)).IsEqualApprox(new Vector2(x + 0.25f, y + 0.75f)))
                     throw new Exception($"Projection does not round-trip at ({x},{y})");
             }
+            // The smooth ground shader paints the simulation's own terrain at every cell centre (only borders wander).
+            for (int y = 0; y < size.Y; y++)
+                for (int x = 0; x < size.X; x++)
+                    if (renderer.GroundClassAt(x, y) != bridge.Map.At(x, y))
+                        throw new Exception($"Ground shader paints {renderer.GroundClassAt(x, y)} at ({x},{y}), map has {bridge.Map.At(x, y)}");
             var camera = world.GetNode<CameraController>("Camera2D");
+            // Forest scenery exists, and zoomed far out it is drawn from the baked layer instead of per frame.
+            int forests = 0;
+            for (int i = 0; i < bridge.Map.Cells.Length; i++) if (bridge.Map.Cells[i] == FantasyWorld.Simulation.Terrain.Forest) forests++;
+            var zoomWas = camera.Zoom;
+            camera.Zoom = Vector2.One * 0.3f; renderer._Process(0);
+            bool far = renderer.SceneryBaked;
+            camera.Zoom = Vector2.One * 2f; renderer._Process(0);
+            if (renderer.DecorCount < forests * 3 / 2 || !far || renderer.SceneryBaked || camera.MinZoom > 0.2f)
+                throw new Exception($"Scenery: {renderer.DecorCount} for {forests} forest cells, far {far}, min zoom {camera.MinZoom}");
+            camera.Zoom = zoomWas;
             camera.Position += new Vector2(40, 70);
             using var wheel = new InputEventMouseButton { Pressed = true, ButtonIndex = MouseButton.WheelUp };
             float zoomBefore = camera.Zoom.X; // T008 starts zoomed out to fit the map
