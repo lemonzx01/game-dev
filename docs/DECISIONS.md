@@ -62,3 +62,8 @@ R7 parent errands save no child id: the work goal and carried food are the whole
 
 ## A016 (2026-12-08, Accepted): defenders path round, hunters stay greedy
 Only ActionKind.Defend uses a budgeted path when the straight step fails, and remembers one unreachable foe (UnreachableFoe/UnreachableUntil, saved; schema 28). Hunting is left greedy so predator-prey balance does not move.
+
+## A017 (2026-12-08, Accepted): courage is applied per person after the shared threat scan
+
+The nearest-threat scan is cached and shared by neighbours, so a brave person's exception is applied to its result, not inside it.
+Bravery 950/970 was picked so that wild wolves stay as numerous as without the rule (docs/reports/K2-brave-tamer.md).
