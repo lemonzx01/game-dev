@@ -157,3 +157,25 @@ The dragon is about 64 pixels tall standing in native pixels, feet on the same b
 Leave at least 12 pixels of magenta between frames so wings and tails never touch.
 Crisp pixel art scaled up 4x nearest-neighbor, flat solid magenta #FF00FF background, no text, no ground, no shadow.
 ```
+
+### 13. `13-lying.png` (16:9, 2026-12-08)
+There are no lying frames, so sleeping and dead people are drawn by turning the standing frame on its side. The owner
+found that unreadable ("ทำไมคนมันเป็นแบบนั้น"). Paste this message into Antigravity:
+
+> Generate ONE image only. Do not edit any code, docs, settings or git; do not commit; do not run builds.
+> Save it as PNG named exactly `13-lying.png` into `Assets/Source/iso-art-2026-12-08/`. Do not touch any other file.
+> Attach these 3 of our own images as references: `Assets/Source/iso-art-2026-12-08/05-villager.png`,
+> `Assets/Source/iso-art-2026-12-08/06-guard.png`, `Assets/Source/iso-art-2026-12-08/07-demon.png`.
+> When done, reply with the file name and the image tool/model used.
+
+```
+Isometric 2:1 pixel art character sheet for a medieval village simulation, exactly the same characters, pixel size,
+outline and palette as the attached villager, guard and demon sheets, light from the upper left.
+Three rows, one per character: top row the human villager, middle row the town guard, bottom row the demon villager.
+Each row, left to right, 2 frames, all lying flat on the ground seen from the isometric three-quarter view, the body
+along the diagonal from upper left (head) to lower right (feet), the same length as the character is tall standing:
+1) asleep on a small straw bedroll, eyes closed, arms at the sides, a short blanket over the legs;
+2) fallen and lying still on the bare ground, face up, arms loose; no blood, no gore.
+Leave at least 12 pixels of magenta between frames.
+Crisp pixel art scaled up 8x nearest-neighbor, flat solid magenta #FF00FF background, no text, no ground, no shadow.
+```
