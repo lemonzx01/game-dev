@@ -5,28 +5,30 @@ using Godot;
 
 namespace Game.Presentation;
 
-// Draws the bridge's most recent real WorldSnapshot with the project's pixel-art atlases
-// (Assets/CREDITS.md). Terrain is baked into one texture per map revision; resources,
-// farm plots, towns and creatures are drawn from simulation read models each frame. It never invents entities,
+// Draws the bridge's most recent real WorldSnapshot in the isometric view (ADR A018, projection in Iso.cs) with the
+// isometric atlas (Assets/Art/iso, imported by tools/art/import_iso_art.py at real proportions). Terrain is an
+// isometric TileMapLayer rebuilt once per map revision; houses, farm plots, resources and creatures are drawn from
+// simulation read models each frame, culled to the view and sorted back to front. It never invents entities,
 // positions, stock or outcomes that are not in the simulation.
 public partial class MapRenderer : Node2D
 {
     [Export] public NodePath BridgePath = "../SimulationBridge";
-    [Export] public float CellSize = 16f;
     [Export] public Color PlaceholderColor = new(0.9f, 0.85f, 0.2f);
     [Export] public NodePath ObserverPath = "../Observer";
-    [Export] public float StartZoom = 3f; // integer zoom keeps the 24 px character art crisp
+    [Export] public float StartZoom = 3f; // integer zoom keeps the pixel art crisp
 
-    // Atlas regions (see Assets/CREDITS.md).
-    private const int TileForest = 3, TileMountain = 4, TileSnow = 5, TileShallow = 6, TileDeep = 7, TileFarmland = 8;
-    private const int ShoreFirst = 9, ShimmerFirst = 13;
-    private static readonly Rect2 Ring = new(224, 0, 32, 32);
-    private static Rect2 Prop(int slot) => new(slot * 32, 0, 32, 32);
+    /// <summary>One sprite as drawn: its sheet and region, the region pixel placed on the anchor point, facing and scale.
+    /// Name is the atlas sprite (empty for the fallback sheets). Used by the acceptance tests to prove what is drawn.</summary>
+    public readonly record struct DrawnSprite(Texture2D Sheet, Rect2 Region, Vector2 Anchor, bool Mirrored, float Scale, string Name);
+
+    // Ground strip columns (tools/art/import_iso_art.py GROUND).
+    private const int GrassA = 0, Forest = 3, Rock = 4, Snow = 5, Shallow = 6, Deep = 7, Sand = 10;
 
     private SimulationBridge bridge = null!;
     private ObserverController? observer;
-    private Texture2D terrainAtlas = null!, humanoid = null!, plants = null!, characters = null!;
-    private ImageTexture terrain = null!;
+    private Texture2D iso = null!, props = null!, characters = null!;
+    private readonly Dictionary<string, (Rect2 Region, Vector2 Anchor)> atlas = [];
+    private TileMapLayer ground = null!;
     private int builtRevision = -1;
     private bool cameraPlaced;
     private IReadOnlyList<ResourceView> nodes = [];
@@ -38,60 +40,73 @@ public partial class MapRenderer : Node2D
     {
         bridge = GetNode<SimulationBridge>(BridgePath);
         observer = GetNodeOrNull<ObserverController>(ObserverPath);
-        terrainAtlas = GD.Load<Texture2D>("res://Assets/Art/environment_tiles.png");
-        humanoid = GD.Load<Texture2D>("res://Assets/Placeholders/humanoid_modular_32x32_placeholder.png");
-        plants = GD.Load<Texture2D>("res://Assets/Art/environment_props.png");
-        // Owner art (Assets/Source/owner-art-2026-11-25, imported by tools/art/import_owner_art.py). The previous generated
-        // sheets (characters_24.png, dragon_48.png) stay in the repository as a fallback but are no longer drawn.
+        iso = GD.Load<Texture2D>("res://Assets/Art/iso/iso_atlas.png");
+        var sprites = GD.Load<Json>("res://Assets/Art/iso/iso_atlas.json").Data.AsGodotDictionary()["sprites"].AsGodotDictionary();
+        foreach (var (name, value) in sprites)
+        {
+            var s = value.AsGodotDictionary();
+            atlas[name.AsString()] = (new Rect2(s["x"].AsInt32(), s["y"].AsInt32(), s["w"].AsInt32(), s["h"].AsInt32()),
+                new Vector2(s["ax"].AsInt32(), s["ay"].AsInt32()));
+        }
+        // Until Antigravity's isometric trees (02b) and dragon (12) arrive, those two keep the previous art.
+        props = GD.Load<Texture2D>("res://Assets/Art/environment_props.png");
         characters = GD.Load<Texture2D>("res://Assets/Art/owner_sheet.png");
         TextureFilter = TextureFilterEnum.Nearest;
+        ground = MakeGround();
+        AddChild(ground);
         BuildTerrain();
         var map = bridge.Map;
         var camera = GetViewport().GetCamera2D()!;
-        camera.Position = new Vector2(map.Width, map.Height) * CellSize / 2;
+        camera.Position = Iso.ToWorld(map.Width / 2f, map.Height / 2f);
         camera.Zoom = Vector2.One * StartZoom; // close enough to see creatures; wheel zooms out to the whole map
     }
 
-    public static Color TerrainColor(Terrain t) => t switch
+    private static TileMapLayer MakeGround()
     {
-        Terrain.Water => new Color("3b7494"),
-        Terrain.Grass => new Color("96ad63"),
-        Terrain.Forest => new Color("446849"),
-        Terrain.Mountain => new Color("807b74"),
-        Terrain.Snow => new Color("dce5df"),
-        _ => throw new System.InvalidOperationException("Unknown terrain")
-    };
+        var strip = GD.Load<Texture2D>("res://Assets/Art/iso/iso_ground.png");
+        var source = new TileSetAtlasSource { Texture = strip, TextureRegionSize = new Vector2I((int)Iso.TileW, (int)Iso.TileH) };
+        for (int i = 0; i < strip.GetWidth() / (int)Iso.TileW; i++) source.CreateTile(new Vector2I(i, 0));
+        var tiles = new TileSet
+        {
+            TileShape = TileSet.TileShapeEnum.Isometric,
+            TileLayout = TileSet.TileLayoutEnum.DiamondDown,
+            TileSize = new Vector2I((int)Iso.TileW, (int)Iso.TileH),
+        };
+        tiles.AddSource(source, 0);
+        var layer = new TileMapLayer { TileSet = tiles, ShowBehindParent = true, Name = "Ground" };
+        layer.Position = Iso.Feet(0, 0) - layer.MapToLocal(Vector2I.Zero); // Godot's layout origin onto Iso's
+        return layer;
+    }
 
-    // Bakes the tile grid into one texture (start, God terrain edits, load). Water touching land is shallow.
+    /// <summary>World centre of a ground tile as the TileMapLayer places it (acceptance: must equal Iso.Feet).</summary>
+    public Vector2 GroundCentre(int x, int y) => ground.Position + ground.MapToLocal(new Vector2I(x, y));
+
+    // Rebuilds the ground tiles (start, God terrain edits, load). Water touching land is shallow, grass touching water sand.
     private void BuildTerrain()
     {
         var map = bridge.Map;
-        using var atlas = terrainAtlas.GetImage();
-        atlas.Convert(Image.Format.Rgba8);
-        const int t = 16;
-        using var image = Image.CreateEmpty(map.Width * t, map.Height * t, false, Image.Format.Rgba8);
+        ground.Clear();
         for (int y = 0; y < map.Height; y++)
             for (int x = 0; x < map.Width; x++)
             {
                 var kind = map.At(x, y);
-                int shore = kind == Terrain.Water ? Shore(map, x, y) : 0;
+                bool shore = kind == Terrain.Water ? Touches(map, x, y, t => t != Terrain.Water) : Touches(map, x, y, t => t == Terrain.Water);
                 int tile = kind switch
                 {
-                    Terrain.Grass => (int)(CellHash(x,y) % 3),
-                    Terrain.Forest => TileForest,
-                    Terrain.Mountain => TileMountain,
-                    Terrain.Snow => TileSnow,
-                    _ => shore != 0 ? TileShallow : TileDeep,
+                    Terrain.Grass => shore ? Sand : GrassA + (int)(CellHash(x, y) % 2),
+                    Terrain.Forest => Forest,
+                    Terrain.Mountain => Rock,
+                    Terrain.Snow => Snow,
+                    _ => shore ? Shallow : Deep,
                 };
-                var dest = new Vector2I(x * t, y * t);
-                image.BlitRect(atlas, new Rect2I(tile * t, 0, t, t), dest);
-                for (int side = 0; side < 4; side++)
-                    if ((shore & (1 << side)) != 0)
-                        image.BlendRect(atlas, new Rect2I((ShoreFirst + side) * t, 0, t, t), dest);
+                ground.SetCell(new Vector2I(x, y), 0, new Vector2I(tile, 0));
             }
-        terrain = ImageTexture.CreateFromImage(image);
         builtRevision = bridge.MapRevision;
     }
+
+    private static bool Touches(MapView map, int x, int y, System.Func<Terrain, bool> match) =>
+        (y > 0 && match(map.At(x, y - 1))) || (x > 0 && match(map.At(x - 1, y))) ||
+        (y + 1 < map.Height && match(map.At(x, y + 1))) || (x + 1 < map.Width && match(map.At(x + 1, y)));
 
     private static uint CellHash(int x, int y)
     {
@@ -100,125 +115,152 @@ public partial class MapRenderer : Node2D
         return unchecked(h * 0x7feb352du) ^ (h >> 11);
     }
 
-    // N, W, S, E match the counterclockwise rotations in the atlas generator.
-    private static int Shore(MapView map, int x, int y) =>
-        (y > 0 && map.At(x, y - 1) != Terrain.Water ? 1 : 0) |
-        (x > 0 && map.At(x - 1, y) != Terrain.Water ? 2 : 0) |
-        (y + 1 < map.Height && map.At(x, y + 1) != Terrain.Water ? 4 : 0) |
-        (x + 1 < map.Width && map.At(x + 1, y) != Terrain.Water ? 8 : 0);
-
-    private void DrawWaterShimmer()
-    {
-        var map = bridge.Map;
-        var local = GetGlobalTransformWithCanvas().AffineInverse() * GetViewportRect();
-        int left = Mathf.Max(0, Mathf.FloorToInt(local.Position.X / CellSize));
-        int top = Mathf.Max(0, Mathf.FloorToInt(local.Position.Y / CellSize));
-        int right = Mathf.Min(map.Width, Mathf.CeilToInt(local.End.X / CellSize));
-        int bottom = Mathf.Min(map.Height, Mathf.CeilToInt(local.End.Y / CellSize));
-        for (int y = top; y < bottom; y++)
-            for (int x = left; x < right; x++)
-            {
-                if (map.At(x, y) != Terrain.Water) continue;
-                uint hash = CellHash(x, y);
-                if (hash % 7 != 0) continue;
-                int frame = ((int)(clock * 2) + (int)(hash % 3)) % 3;
-                DrawTextureRectRegion(terrainAtlas, new Rect2(new Vector2(x, y) * CellSize, Vector2.One * CellSize),
-                    new Rect2((ShimmerFirst + frame) * 16, 0, 16, 16));
-            }
-    }
-
     public override void _Process(double delta)
     {
         if (builtRevision != bridge.MapRevision) BuildTerrain();
         UpdateMotion((float)delta);
         if (!cameraPlaced && bridge.Settlements() is { Count: > 0 } towns) // towns appear on the first tick
         {
-            GetViewport().GetCamera2D()!.Position = new Vector2(towns[0].X + 0.5f, towns[0].Y + 0.5f) * CellSize;
+            GetViewport().GetCamera2D()!.Position = Iso.Feet(towns[0].X, towns[0].Y);
             cameraPlaced = true;
         }
         QueueRedraw(); // creatures move and the selection ring follows input
     }
 
-    // Sprite of `size` tiles wide, bottom-centred on the tile.
-    private void DrawSprite(Texture2D atlas, Rect2 region, int x, int y, float size, Color? tint = null)
-    {
-        float w = size * CellSize;
-        var dest = new Rect2(new Vector2((x + 0.5f) * CellSize - w / 2, (y + 1) * CellSize - w), new Vector2(w, w));
-        DrawTextureRectRegion(atlas, dest, region, tint ?? Colors.White);
-    }
+    // ---- Depth-sorted drawing ----
+    // Everything standing on the ground is drawn back to front by the world y of its anchor: a creature's feet, a
+    // building's front footprint corner. Crops and the town barn sort at their cell centre, so someone on that cell
+    // shows in front.
+    private enum ItemKind : byte { Resource, Plot, House, Store, Creature }
+    private readonly record struct Item(float Y, ItemKind Kind, int Index);
+
+    private readonly List<Item> items = [];
+    private readonly List<EntityRow> rows = [];
+    private readonly List<(int X, int Y, int Crop)> plots = [];
+    private readonly List<HouseView> houses = [];
+    private readonly List<SettlementView> towns = [];
+    private Rect2 view;
+
+    private bool InView(Vector2 at) => view.HasPoint(at);
 
     public override void _Draw()
     {
         WorldSnapshot snapshot = bridge.Snapshot;
         if (snapshot is null)
             return;
-        DrawTextureRect(terrain, new Rect2(Vector2.Zero, new Vector2(bridge.Map.Width, bridge.Map.Height) * CellSize), false);
-        DrawWaterShimmer();
+        view = (GetGlobalTransformWithCanvas().AffineInverse() * GetViewportRect()).Grow(160); // tall sprites reach in
+        items.Clear(); rows.Clear(); plots.Clear(); houses.Clear(); towns.Clear();
 
         if (nodesTick != snapshot.Tick) { nodes = bridge.ResourceNodes(); nodesTick = snapshot.Tick; }
-        foreach (var n in nodes)
+        for (int i = 0; i < nodes.Count; i++)
+            if (nodes[i].Kind is ResourceKind.Food or ResourceKind.Wood && InView(Iso.Feet(nodes[i].X, nodes[i].Y)))
+                items.Add(new Item(Iso.Feet(nodes[i].X, nodes[i].Y).Y, ItemKind.Resource, i));
+
+        foreach (var town in bridge.Settlements())
         {
-            if (n.Kind == ResourceKind.Food) DrawSprite(plants, Prop(n.Amount > 0 ? 3 : 4), n.X, n.Y, 2f);
-            else if (n.Kind == ResourceKind.Wood) DrawSprite(plants, Prop(n.Amount == 0 ? 2 : CellHash(n.X, n.Y) % 3 == 0 ? 1 : 0), n.X, n.Y, 2f);
+            towns.Add(town);
+            // the town centre is where people meet, deposit and (if homeless) sleep: they stand in front of the barn door
+            if (InView(Iso.Feet(town.X, town.Y))) items.Add(new Item(Iso.Feet(town.X, town.Y).Y - 0.01f, ItemKind.Store, towns.Count - 1));
+            foreach (var p in bridge.FarmPlots(town.Id))
+            {
+                if (!InView(Iso.Feet(p.X, p.Y))) continue;
+                plots.Add(p);
+                items.Add(new Item(Iso.Feet(p.X, p.Y).Y - 0.01f, ItemKind.Plot, plots.Count - 1));
+            }
+            foreach (var house in bridge.Houses(town.Id))
+            {
+                if (!InView(Iso.Feet(house.X, house.Y))) continue;
+                houses.Add(house);
+                items.Add(new Item(Iso.ToWorld(house.X + 1, house.Y + 1).Y, ItemKind.House, houses.Count - 1));
+            }
         }
 
-        DrawSettlements();
-
-        // Creatures sorted by drawn y so lower ones overlap higher ones.
-        drawOrder.Clear();
         foreach (var chunk in snapshot.Chunks)
             foreach (EntityRow row in chunk)
-                drawOrder.Add(row);
-        drawOrder.Sort((a, b) => DrawnAt(a).Y.CompareTo(DrawnAt(b).Y));
-        foreach (var row in drawOrder) DrawCreature(row);
+            {
+                var at = DrawnAt(row);
+                var feet = Iso.Feet(at.X, at.Y);
+                if (!InView(feet)) continue;
+                rows.Add(row);
+                items.Add(new Item(feet.Y, ItemKind.Creature, rows.Count - 1));
+            }
+
+        items.Sort((a, b) => a.Y != b.Y ? a.Y.CompareTo(b.Y) : a.Kind.CompareTo(b.Kind));
+        foreach (var item in items)
+            switch (item.Kind)
+            {
+                case ItemKind.Resource: DrawResource(nodes[item.Index]); break;
+                case ItemKind.Plot: DrawPlot(plots[item.Index]); break;
+                case ItemKind.House: DrawHouse(houses[item.Index]); break;
+                case ItemKind.Store: DrawAtlas("storehouse", Iso.ToWorld(towns[item.Index].X + 1, towns[item.Index].Y + 1)); break;
+                case ItemKind.Creature: DrawCreature(rows[item.Index]); break;
+            }
+        DrawTownNames(); // on top of everything, readable at any zoom
     }
 
-    // Farm plots (farmland + growing/ripe crops), the storage shed at the centre, and a zoom-aware name.
-    private void DrawSettlements()
+    private void DrawAtlas(string name, Vector2 at, bool mirrored = false, Color? tint = null)
+    {
+        var (region, anchor) = atlas[name];
+        DrawSetTransform(at, 0, new Vector2(mirrored ? -1 : 1, 1));
+        DrawTextureRectRegion(iso, new Rect2(-anchor, region.Size), region, tint ?? Colors.White);
+        DrawSetTransform(Vector2.Zero, 0, Vector2.One);
+    }
+
+    // Trees and berry bushes keep the previous 32 px props until the isometric ones arrive, bottom-centred on the
+    // cell centre at about real size (a tree about 10 m, a bush about 1 m).
+    private static Rect2 Prop(int slot) => new(slot * 32, 0, 32, 32);
+
+    private void DrawResource(ResourceView n)
+    {
+        var feet = Iso.Feet(n.X, n.Y) + new Vector2(0, 4);
+        bool tree = n.Kind == ResourceKind.Wood;
+        var region = tree ? Prop(n.Amount == 0 ? 2 : CellHash(n.X, n.Y) % 3 == 0 ? 1 : 0) : Prop(n.Amount > 0 ? 3 : 4);
+        float size = tree && n.Amount > 0 ? 96 : 32;
+        DrawTextureRectRegion(props, new Rect2(feet - new Vector2(size / 2, size), Vector2.One * size), region);
+    }
+
+    // Farm plots: bare farmland, then young, tall and ripe crop as it grows (harvestable from 3, of 10).
+    private void DrawPlot((int X, int Y, int Crop) p)
+    {
+        var corner = Iso.ToWorld(p.X + 1, p.Y + 1);
+        if (p.Crop <= 0) DrawAtlas("farmland", Iso.Feet(p.X, p.Y));
+        else DrawAtlas(p.Crop < 3 ? "crop_young" : p.Crop < 7 ? "crop_tall" : "crop_ripe", corner);
+    }
+
+    // A finished house is one of three styles (fixed per cell); a building site shows its stage of construction.
+    private void DrawHouse(HouseView house)
+    {
+        var corner = Iso.ToWorld(house.X + 1, house.Y + 1);
+        if (house.Built)
+        {
+            DrawAtlas((CellHash(house.X, house.Y) % 3) switch { 0 => "house_thatch", 1 => "house_slate", _ => "house_tile" }, corner);
+            return;
+        }
+        float done = (float)house.Labour / Mathf.Max(1, house.LabourNeeded);
+        DrawAtlas(done < 1 / 3f ? "site_1" : done < 2 / 3f ? "site_2" : "site_3", corner);
+    }
+
+    private void DrawTownNames()
     {
         var font = ThemeDB.FallbackFont;
         float scale = 1f / Mathf.Max(0.05f, GetViewport().GetCamera2D()?.Zoom.X ?? 1f);
-        foreach (var town in bridge.Settlements())
+        foreach (var town in towns)
         {
             var faction = town.Faction == Faction.Human ? new Color("7fb0ff") : new Color("ff7a7a");
-            foreach (var (x, y, crop) in bridge.FarmPlots(town.Id))
-            {
-                DrawTextureRectRegion(terrainAtlas, new Rect2(new Vector2(x, y) * CellSize, Vector2.One * CellSize), new Rect2(TileFarmland * 16, 0, 16, 16));
-                if (crop > 0) DrawSprite(plants, Prop(crop >= 3 ? 6 : 5), x, y, 2f);
-            }
-            foreach (var house in bridge.Houses(town.Id)) DrawHouse(house, faction);
-            DrawSprite(plants, Prop(town.Faction == Faction.Human ? 7 : 8), town.X, town.Y, 2f);
             string label = town.Abandoned ? $"{town.Name} (ruins)" : $"{town.Name} ({town.Population})";
             int fontSize = (int)Mathf.Clamp(14 * scale, 8, 96);
-            var at = new Vector2(town.X * CellSize - CellSize, (town.Y - 1.6f) * CellSize);
+            var at = Iso.Feet(town.X, town.Y) + new Vector2(-Iso.TileW / 2, -72);
             DrawStringOutline(font, at, label, HorizontalAlignment.Left, -1, fontSize, Mathf.Max(1, fontSize / 7), new Color(0.05f, 0.05f, 0.08f));
             DrawString(font, at, label, HorizontalAlignment.Left, -1, fontSize, faction);
         }
     }
 
-    // R3: a plain readable house (walls, a roof in the town's colour, a door). A building site shows its outline and progress.
-    private void DrawHouse(HouseView house, Color faction)
-    {
-        var at = new Vector2(house.X, house.Y) * CellSize;
-        float c = CellSize;
-        if (!house.Built)
-        {
-            float done = (float)house.Labour / Mathf.Max(1, house.LabourNeeded);
-            DrawRect(new Rect2(at + new Vector2(0, c * (1 - done)), new Vector2(c, c * done)), new Color("8a6a45", 0.6f));
-            DrawRect(new Rect2(at, Vector2.One * c), new Color("d8b98a"), false, Mathf.Max(1, c / 16));
-            return;
-        }
-        DrawRect(new Rect2(at + new Vector2(c * 0.1f, c * 0.4f), new Vector2(c * 0.8f, c * 0.6f)), new Color("b58a5a"));
-        DrawColoredPolygon([at + new Vector2(0, c * 0.45f), at + new Vector2(c * 0.5f, -c * 0.05f), at + new Vector2(c, c * 0.45f)], faction.Darkened(0.35f));
-        DrawRect(new Rect2(at + new Vector2(c * 0.4f, c * 0.65f), new Vector2(c * 0.2f, c * 0.35f)), new Color("4a3524"));
-    }
-
     // ---- Character animation (presentation only: reads rows, never changes the simulation) ----
-    // Sheet Assets/Art/characters_24.png (tools/art/make_characters.py): 24 px frames, columns below, rows per species/variant.
-    // Sheet frames are 104×104 world pixels, bottom-centred, already at real proportions (tools/art/import_owner_art.py):
-    // a person about one cell, the town store about two people, a dragon about four people tall. Drawn 1:1, nearest.
-    private const int Frame = 104, ColIdle = 0, ColWalk = 2, ColWork = 6, ColAttack = 8, ColRead = 10, ColDead = 12;
-    private const int HumanRows = 4, GuardRow = 4, DemonRow0 = 5, DemonRows = 4, SheepRow = 9, DeerRow = 10, RabbitRow = 11, WolfRow = 12, DragonRow = 13;
+    // Isometric sheets have two facings (front looks down-right, back looks up-right) and are mirrored for the other
+    // two directions. Columns per species: idle, walk_0..3, then work/attack for people, graze/rest (sheep),
+    // graze/alert (deer, rabbit), eat/attack (wolf). The dragon keeps the previous owner sheet for now.
+    private const int Frame = 104, DragonRow = 13;
+    private const float DragonScale = 69f / 64f; // its 64 px body to 6.5 m, beside an 18 px (1.7 m) person
 
     // Guards wear the guard sprite. Job is not on the snapshot row, so it is read from details at most every 20 ticks per person.
     private readonly Dictionary<long, (long Tick, bool Guard)> guardCache = [];
@@ -236,16 +278,15 @@ public partial class MapRenderer : Node2D
     private sealed class Motion
     {
         public Vector2 Pos, Target;
-        public bool Left;
+        public bool Back, Mirrored;
         public long SeenTick;
     }
 
     private readonly Dictionary<long, Motion> motion = [];
-    private readonly List<EntityRow> drawOrder = [];
     private long motionTick = -1;
     private float clock;
 
-    // Each new tick sets targets (and facing from the step direction); positions glide toward them between ticks.
+    // Each new tick sets targets (and facing from the step as seen on screen); positions glide toward them between ticks.
     private void UpdateMotion(float delta)
     {
         clock += delta;
@@ -260,8 +301,10 @@ public partial class MapRenderer : Node2D
                     live++;
                     var target = new Vector2(row.X, row.Y);
                     if (!motion.TryGetValue(row.Id.Value, out var m))
-                        motion[row.Id.Value] = m = new Motion { Pos = target, Target = target, Left = (row.Id.Value & 1) == 1 };
-                    if (target.X != m.Target.X) m.Left = target.X < m.Target.X;
+                        motion[row.Id.Value] = m = new Motion { Pos = target, Target = target, Mirrored = (row.Id.Value & 1) == 1 };
+                    var step = Iso.ScreenStep(target.X - m.Target.X, target.Y - m.Target.Y);
+                    if (step.Y != 0) m.Back = step.Y < 0;
+                    if (step.X != 0) m.Mirrored = step.X < 0;
                     m.Target = target;
                     if (m.Pos.DistanceTo(target) > 3) m.Pos = target; // teleport, load or long catch-up: no sliding across the map
                     m.SeenTick = snapshot.Tick;
@@ -281,74 +324,84 @@ public partial class MapRenderer : Node2D
 
     private static int Hash(long id) => (int)(((ulong)id * 2654435761UL >> 7) & 0x7fffffff);
 
-    private int SheetRow(EntityRow row) => row.VisualKey switch
+    private string? SpeciesSprite(EntityRow row) => row.VisualKey switch
     {
-        SpeciesCatalog.Human => row.LifeState == LifeStates.Alive && IsGuard(row) ? GuardRow : Hash(row.Id.Value) % HumanRows,
-        SpeciesCatalog.Demon => DemonRow0 + Hash(row.Id.Value) % DemonRows,
-        SpeciesCatalog.Sheep => SheepRow,
-        SpeciesCatalog.Deer => DeerRow,
-        SpeciesCatalog.Rabbit => RabbitRow,
-        SpeciesCatalog.Wolf => WolfRow,
-        SpeciesCatalog.Dragon => DragonRow,
-        _ => -1,
+        SpeciesCatalog.Human => row.LifeState == LifeStates.Alive && IsGuard(row) ? "guard" : "human",
+        SpeciesCatalog.Demon => "demon",
+        SpeciesCatalog.Sheep => "sheep",
+        SpeciesCatalog.Deer => "deer",
+        SpeciesCatalog.Rabbit => "rabbit",
+        SpeciesCatalog.Wolf => "wolf",
+        _ => null,
     };
 
-    private int SheetColumn(EntityRow row, bool moving, bool animal)
+    private string Column(EntityRow row, string species, bool moving)
     {
-        if (row.LifeState == LifeStates.Dead) return ColDead;
         float t = clock + (Hash(row.Id.Value) % 97) * 0.13f;
         var action = (ActionKind)row.Action;
-        if (moving) return ColWalk + (int)(t * (action == ActionKind.Flee ? 12f : 8f)) % 4;
+        if (moving) return $"walk_{(int)(t * (action == ActionKind.Flee ? 12f : 8f)) % 4}";
+        bool person = species is "human" or "guard" or "demon";
         return action switch
         {
-            ActionKind.Work => ColWork + (int)(t * 3f) % 2,
-            ActionKind.Read => ColRead + (int)(t * 0.8f) % 2,
-            ActionKind.Hunt or ActionKind.Defend => ColAttack + (int)(t * 4f) % 2,
-            ActionKind.Eat or ActionKind.Drink when animal => ColWork + (int)(t * 1.5f) % 2,
-            ActionKind.Rest => ColIdle,
-            ActionKind.Sleep => animal ? ColRead : ColDead, // people lie down; animals use their resting frame (their dead frame is legs-up)
-            _ => ColIdle + (int)(t * 1.5f) % 2,
+            ActionKind.Work when person => (int)(t * 3f) % 2 == 0 ? "work" : "idle",
+            ActionKind.Hunt or ActionKind.Defend when person || species == "wolf" => (int)(t * 4f) % 2 == 0 ? "attack" : "idle",
+            ActionKind.Eat or ActionKind.Drink when !person => species == "wolf" ? "eat" : "graze",
+            ActionKind.Rest or ActionKind.Sleep when species == "sheep" => "rest",
+            ActionKind.Flee when species is "deer" or "rabbit" => "alert",
+            _ => "idle",
         };
     }
+
+    // People asleep or dead lie down: their idle frame turned on its side (there is no lying frame yet).
+    private static bool Lying(EntityRow row, bool animal) =>
+        row.LifeState == LifeStates.Dead || (!animal && (ActionKind)row.Action == ActionKind.Sleep);
 
     private void DrawCreature(EntityRow row)
     {
         bool dead = row.LifeState == LifeStates.Dead;
         var at = DrawnAt(row);
-        motion.TryGetValue(row.Id.Value, out var m);
-        bool moving = !dead && m is not null && m.Pos.DistanceSquaredTo(m.Target) > 0.0004f;
+        var feet = Iso.Feet(at.X, at.Y);
         if (observer is not null && row.Id.Value == observer.SelectedId)
         {
-            float w = 1.6f * CellSize;
-            DrawTextureRectRegion(humanoid, new Rect2(new Vector2((at.X + 0.5f) * CellSize - w / 2, (at.Y + 1) * CellSize - w), new Vector2(w, w)), Ring);
+            DrawSetTransform(feet, 0, new Vector2(1, 0.5f)); // a ring flat on the ground
+            DrawArc(Vector2.Zero, 12, 0, Mathf.Tau, 32, new Color("ffe066"), 2);
+            DrawSetTransform(Vector2.Zero, 0, Vector2.One);
         }
         if (SpriteOf(row) is not { } sprite)
         {
-            DrawRect(new Rect2(at * CellSize, Vector2.One * CellSize * 0.8f), dead ? new Color(0.45f, 0.45f, 0.45f, 0.8f) : PlaceholderColor);
+            DrawRect(new Rect2(feet - new Vector2(6, 12), new Vector2(12, 12)), dead ? new Color(0.45f, 0.45f, 0.45f, 0.8f) : PlaceholderColor);
             return;
         }
-        // Bottom-centred on the cell with feet on its lower edge; mirrored when facing left.
-        float size = sprite.Region.Size.X * sprite.Scale;
-        var origin = new Vector2((at.X + 0.5f) * CellSize, (at.Y + 1) * CellSize + 2);
-        DrawSetTransform(origin, 0, new Vector2(sprite.Mirrored ? -1 : 1, 1));
-        DrawTextureRectRegion(sprite.Sheet, new Rect2(-size / 2, -size, size, size), sprite.Region,
+        bool animal = row.VisualKey != SpeciesCatalog.Human && row.VisualKey != SpeciesCatalog.Demon;
+        float turn = Lying(row, animal) ? Mathf.Pi / 2 * (sprite.Mirrored ? -1 : 1) : 0;
+        // Lying sprites pivot on the feet and settle so the body rests on the ground.
+        var origin = turn == 0 ? feet : feet + new Vector2(0, -2);
+        DrawSetTransform(origin, turn, new Vector2(sprite.Mirrored ? -sprite.Scale : sprite.Scale, sprite.Scale));
+        DrawTextureRectRegion(sprite.Sheet, new Rect2(-sprite.Anchor, sprite.Region.Size), sprite.Region,
             dead ? new Color(0.78f, 0.76f, 0.8f, 0.9f) : Colors.White);
         DrawSetTransform(Vector2.Zero, 0, Vector2.One);
     }
 
     /// <summary>
-    /// The sheet, source frame and facing a creature is drawn with this frame (null: no sprite, placeholder square).
-    /// Every creature uses the owner sheet (Assets/Art/owner_sheet.png); Scale converts art pixels to world pixels.
-    /// Also used by the acceptance test to prove what is actually drawn.
+    /// The sheet, source frame, anchor and facing a creature is drawn with this frame (null: no sprite, placeholder
+    /// square). Also used by the acceptance tests to prove what is actually drawn.
     /// </summary>
-    public (Texture2D Sheet, Rect2 Region, bool Mirrored, float Scale)? SpriteOf(EntityRow row)
+    public DrawnSprite? SpriteOf(EntityRow row)
     {
-        int sheetRow = SheetRow(row);
-        if (sheetRow < 0) return null;
         bool dead = row.LifeState == LifeStates.Dead;
         motion.TryGetValue(row.Id.Value, out var m);
         bool moving = !dead && m is not null && m.Pos.DistanceSquaredTo(m.Target) > 0.0004f;
-        int col = SheetColumn(row, moving, sheetRow >= SheepRow);
-        return (characters, new Rect2(col * Frame, sheetRow * Frame, Frame, Frame), m is { Left: true }, 1f);
+        bool mirrored = m is { Mirrored: true };
+        if (row.VisualKey == SpeciesCatalog.Dragon)
+        {
+            int col = dead ? 12 : moving ? 2 + (int)(clock * 8f) % 4 : 0; // owner sheet: idle 0, walk 2-5, dead 12
+            return new DrawnSprite(characters, new Rect2(col * Frame, DragonRow * Frame, Frame, Frame), new Vector2(Frame / 2f, Frame - 2),
+                mirrored, DragonScale, "");
+        }
+        if (SpeciesSprite(row) is not { } species) return null;
+        string name = $"{species}_{(m is { Back: true } ? "back" : "front")}_{(dead ? "idle" : Column(row, species, moving))}";
+        if (!atlas.TryGetValue(name, out var s)) name = $"{species}_front_idle"; // every species has this one
+        s = atlas[name];
+        return new DrawnSprite(iso, s.Region, s.Anchor, mirrored, 1f, name);
     }
 }

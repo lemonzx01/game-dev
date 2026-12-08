@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using FantasyWorld.Simulation;
 using Game.Integration;
@@ -80,6 +81,22 @@ public partial class EffectsAcceptance : Node
 
             // Phase B (day): a dragon spawned away from both towns is awake and wanders; check what is drawn for it.
             while (bridge.Snapshot.Time.TickOfDay < bridge.TicksPerDay * 3 / 10) Frame(); // 07:12, dragons are awake
+            // ISO: every living person and animal is drawn from its own species' isometric sprite (guards from the guard's).
+            var prefixes = new Dictionary<int, string[]>
+            {
+                [SpeciesCatalog.Human] = ["human_", "guard_"], [SpeciesCatalog.Demon] = ["demon_"], [SpeciesCatalog.Sheep] = ["sheep_"],
+                [SpeciesCatalog.Deer] = ["deer_"], [SpeciesCatalog.Rabbit] = ["rabbit_"], [SpeciesCatalog.Wolf] = ["wolf_"],
+            };
+            int people = 0, nearTown = 0;
+            foreach (var r in bridge.Snapshot.Chunks.SelectMany(c => c).Where(r => r.LifeState == LifeStates.Alive && prefixes.ContainsKey(r.VisualKey)))
+            {
+                var drawn = renderer.SpriteOf(r);
+                Check(drawn is { } d && prefixes[r.VisualKey].Any(p => d.Name.StartsWith(p)), $"species {r.VisualKey} drawn as {drawn?.Name}");
+                if (r.VisualKey is SpeciesCatalog.Human or SpeciesCatalog.Demon) people++;
+                if (r.VisualKey == SpeciesCatalog.Human && System.Math.Max(System.Math.Abs(r.X - town.X), System.Math.Abs(r.Y - town.Y)) <= 6) nearTown++;
+            }
+            Check(people >= 10, $"the settlers are drawn ({people})");
+            GD.Print($"ISO people {people}, humans within 6 cells of {town.Name}: {nearTown}");
             var towns = bridge.Settlements();
             int site = Enumerable.Range(0, map.Cells.Length).First(c =>
             {
@@ -89,24 +106,27 @@ public partial class EffectsAcceptance : Node
             });
             bridge.SpawnAt(site % map.Width, site / map.Width, SpeciesCatalog.Dragon);
             long dragon = 0;
-            int lastX = int.MinValue, turnsSeen = 0, bodiesChecked = 0;
+            int lastX = int.MinValue, lastY = int.MinValue, turnsSeen = 0, bodiesChecked = 0;
             for (int i = 0; i < 800 && (dragon == 0 || turnsSeen == 0 || bodiesChecked == 0); i++)
             {
                 Frame();
                 foreach (var e in bridge.EventsThisFrame)
                     if (e.Kind == EventKinds.CommandApplied && dragon == 0 && bridge.Details(e.Target)?.SpeciesKey == SpeciesCatalog.Dragon) dragon = e.Target;
-                // FIX-R2 #15: the dragon is drawn 1:1 from its row of the owner sheet, a non-empty frame, mirrored when it last stepped left.
+                // FIX-R2 #15, ISO: until its isometric sheet arrives the dragon is drawn from its row of the owner sheet, scaled to
+                // 6.5 m beside a 1.7 m person, a non-empty frame, mirrored when its last step went left on screen.
                 if (dragon != 0 && bridge.Snapshot.Chunks.SelectMany(c => c).FirstOrDefault(r => r.Id.Value == dragon) is { VisualKey: SpeciesCatalog.Dragon } row
                     && row.LifeState == LifeStates.Alive)
                 {
                     var sprite = renderer.SpriteOf(row);
-                    Check(sprite is { } sp && sp.Sheet.ResourcePath.EndsWith("owner_sheet.png") && sp.Region.Position.Y == 13 * 104 && sp.Scale == 1f, "the dragon is drawn 1:1 from its row of the owner sheet");
-                    if (lastX != int.MinValue && row.X != lastX)
+                    Check(sprite is { } sp && sp.Sheet.ResourcePath.EndsWith("owner_sheet.png") && sp.Region.Position.Y == 13 * 104 && Mathf.IsEqualApprox(sp.Scale, 69f / 64f), "the dragon is drawn from its row of the owner sheet at real size");
+                    float screenStep = lastX == int.MinValue ? 0 : Iso.ScreenStep(row.X - lastX, row.Y - lastY).X;
+                    if (screenStep != 0)
                     {
-                        Check(sprite!.Value.Mirrored == row.X < lastX, $"the dragon faces the way it stepped ({lastX} -> {row.X})");
+                        Check(sprite!.Value.Mirrored == screenStep < 0, $"the dragon faces the way it stepped ({lastX},{lastY} -> {row.X},{row.Y})");
                         turnsSeen++;
                     }
                     lastX = row.X;
+                    lastY = row.Y;
                     if (bodiesChecked < 3)
                     {
                         using var sheet = Image.LoadFromFile(sprite!.Value.Sheet.ResourcePath);

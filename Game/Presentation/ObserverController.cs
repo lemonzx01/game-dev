@@ -11,8 +11,7 @@ public partial class ObserverController : Node2D
 {
     [Export] public NodePath BridgePath = "../SimulationBridge";
     [Export] public NodePath CameraPath = "../Camera2D";
-    [Export] public float CellSize = 16f;
-    [Export] public float SelectRadiusCells = 1.5f;
+    [Export] public float SelectRadius = 20f; // world px around a creature's middle (a person is 18 px tall)
 
     private SimulationBridge bridge = null!;
     private Camera2D camera = null!;
@@ -47,16 +46,19 @@ public partial class ObserverController : Node2D
     public long PickAt(Vector2 worldPosition)
     {
         long best = 0;
-        float bestDistance = SelectRadiusCells * CellSize;
+        float bestDistance = SelectRadius;
         foreach (var chunk in bridge.Snapshot.Chunks)
             foreach (EntityRow row in chunk)
             {
-                var center = new Vector2(row.X + 0.5f, row.Y + 0.5f) * CellSize;
+                var center = PickPoint(row.X, row.Y);
                 float d = center.DistanceTo(worldPosition);
                 if (d < bestDistance || (d == bestDistance && row.Id.Value < best)) { best = row.Id.Value; bestDistance = d; }
             }
         return best;
     }
+
+    /// <summary>The world point a click on the creature standing on cell (x, y) aims at: a little above its feet.</summary>
+    public static Vector2 PickPoint(int x, int y) => Iso.Feet(x, y) + new Vector2(0, -6);
 
     /// <summary>Selected entity's row in the current snapshot, if it is still shown (dead rows show on their death tick only).</summary>
     public EntityRow? SelectedRow()
@@ -74,7 +76,7 @@ public partial class ObserverController : Node2D
     {
         if (seenGeneration != bridge.WorldGeneration) { seenGeneration = bridge.WorldGeneration; Select(0); } // world replaced by a load
         if (Following && SelectedRow() is { } row)
-            camera.Position = new Vector2(row.X + 0.5f, row.Y + 0.5f) * CellSize;
+            camera.Position = Iso.Feet(row.X, row.Y);
         else if (Following)
             Following = false; // the followed animal died or left the view model: stop, keep the selection for history
     }

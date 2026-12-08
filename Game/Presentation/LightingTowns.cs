@@ -12,7 +12,6 @@ public partial class LightingTowns : Node2D
     private readonly Dictionary<int, PointLight2D> lamps = new();
     private readonly HashSet<int> removed = new();
     private SimulationBridge bridge = null!;
-    private MapRenderer map = null!;
     private GradientTexture2D falloff = null!;
     private CanvasItemMaterial emissive = null!;
     private long tick = -1;
@@ -21,7 +20,6 @@ public partial class LightingTowns : Node2D
     public override void _Ready()
     {
         bridge = GetNode<SimulationBridge>("../SimulationBridge");
-        map = GetNode<MapRenderer>("../MapRenderer");
         falloff = new GradientTexture2D
         {
             Width = 128, Height = 128, Fill = GradientTexture2D.FillEnum.Radial,
@@ -52,7 +50,7 @@ public partial class LightingTowns : Node2D
             {
                 lamp = new PointLight2D
                 {
-                    Texture = falloff, TextureScale = 0.84f, Color = new("ffce91"),
+                    Texture = falloff, TextureScale = 2.4f, Color = new("ffce91"),
                     BlendMode = Light2D.BlendModeEnum.Add, ShadowEnabled = false
                 };
                 AddChild(lamp);
@@ -64,7 +62,7 @@ public partial class LightingTowns : Node2D
                 });
                 lamps.Add(town.Id, lamp);
             }
-            lamp.Position = new Vector2(town.X + 0.5f, town.Y + 1) * map.CellSize + new Vector2(-8, -12);
+            lamp.Position = Iso.Feet(town.X, town.Y) + new Vector2(6, -10); // by the storehouse door
             lamp.Visible = lamp.Enabled = strength > 0;
             lamp.Energy = 0.95f * strength;
             lamp.Modulate = new Color(1, 1, 1, strength);

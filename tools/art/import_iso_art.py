@@ -54,7 +54,8 @@ CREATURES = {  # name: (file, rows x cols, height px, column names, picks)
         'back': [(1, c, True) for c in range(5)] + [(1, 5, False), (1, 6, False)]}),
 }
 TOWN = [  # name, centre on the 240 x 134 sheet, width px, height px (one of them; the other follows), kind
-    ('storehouse', (60, 36), 2 * TILE_W, None, 'building'),  # 2 x 2 cells
+    # really 2 x 2 cells, but the simulation puts farm plots on the cells next to the town centre: one cell wide
+    ('storehouse', (60, 36), TILE_W, None, 'building'),
     ('well', (207, 28), None, round(3.0 * M), 'prop'),  # 3 m to the roof ridge
     ('stall', (148, 70), None, round(2.8 * M), 'prop'),
     ('dock', (209, 76), TILE_W, None, 'building'),
@@ -228,11 +229,11 @@ def diamond_mask(w, h):
     return (np.abs(xx + 0.5 - w / 2) / (w / 2) + np.abs(yy + 0.5 - h / 2) / (h / 2)) <= 1.0
 
 
-def fill(a, keep_magenta=False):
+def fill(a):
     """Gives every transparent pixel the colour of its nearest opaque neighbour (grown ring by ring), fully opaque."""
     a = a.copy()
     r, g, b = a[..., 0].astype(int), a[..., 1].astype(int), a[..., 2].astype(int)
-    if not keep_magenta: a[(r - g > 25) & (b - g > 25), 3] = 0  # magenta blended into the edge
+    a[(r - g > 25) & (b - g > 25), 3] = 0  # magenta blended into the edge
     solid = a[..., 3] > 0
     while not solid.all():
         grown = solid.copy()
@@ -340,13 +341,16 @@ def preview(sprites, path, zoom=4):
             ('deer_front_idle', 7.4, 4.8), ('wolf_front_walk_1', 3.0, 6.0), ('rabbit_front_idle', 1.2, 6.4)]
     for name, cx, cy in sorted(objs, key=lambda o: o[1] + o[2]):
         put(name, cx, cy)
-    # every creature frame in a row along the top, at real size
+    # every creature at real size along the top, in the four directions the renderer draws: down-right (front),
+    # down-left (front mirrored), up-right (back), up-left (back mirrored)
     x = 6
-    for name in sorted(n for n in sprites if sprites[n][2] == 'creature' and ('_idle' in n or '_walk_1' in n)):
-        s, (ax, ay), _ = sprites[name]
-        if x + s.shape[1] > W: break
-        canvas.alpha_composite(Image.fromarray(s, 'RGBA'), (x, 60 - s.shape[0]))
-        x += s.shape[1] + 3
+    for sp in CREATURES:
+        for name, flip in ((f'{sp}_front_walk_1', False), (f'{sp}_front_walk_1', True), (f'{sp}_back_walk_1', False),
+                           (f'{sp}_back_walk_1', True)):
+            s = sprites[name][0][:, ::-1] if flip else sprites[name][0]
+            canvas.alpha_composite(Image.fromarray(np.ascontiguousarray(s), 'RGBA'), (x, 60 - s.shape[0]))
+            x += s.shape[1] + 3
+        x += 8
     canvas = canvas.resize((W * zoom, H * zoom), Image.Resampling.NEAREST)
     canvas.save(path)
 
@@ -357,5 +361,9 @@ if __name__ == '__main__':
     atlas, meta = pack(sprites)
     Image.fromarray(atlas, 'RGBA').save(OUT / 'iso_atlas.png')
     (OUT / 'iso_atlas.json').write_text(json.dumps({'tile': [TILE_W, TILE_H], 'sprites': meta}, indent=1), encoding='utf-8')
+    # the ground tiles again as one grid-aligned strip, for the isometric TileSet (atlas column i = GROUND[i])
+    strip = np.zeros((TILE_H, TILE_W * len(GROUND), 4), np.uint8)
+    for i, name in enumerate(GROUND): strip[:, i * TILE_W:(i + 1) * TILE_W] = sprites[name][0]
+    Image.fromarray(strip, 'RGBA').save(OUT / 'iso_ground.png')
     print(f'{len(meta)} sprites, atlas {atlas.shape[1]}x{atlas.shape[0]}')
     if len(sys.argv) > 1: preview(sprites, sys.argv[1])

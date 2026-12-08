@@ -46,7 +46,7 @@ public partial class ObserverAcceptance : Node
 
             // Inspect and follow a living entity.
             var target = a.Snapshot.Chunks.SelectMany(c => c).First(r => r.LifeState == LifeStates.Alive);
-            long picked = observer.PickAt(new Vector2(target.X + 0.5f, target.Y + 0.5f) * observer.CellSize);
+            long picked = observer.PickAt(ObserverController.PickPoint(target.X, target.Y));
             Check(picked == target.Id.Value || a.Snapshot.Chunks.SelectMany(c => c).Any(r => r.Id.Value == picked && r.X == target.X && r.Y == target.Y), "click picks the animal on that tile");
             observer.Select(target.Id.Value);
             observer.SetFollow(true);
@@ -55,7 +55,7 @@ public partial class ObserverAcceptance : Node
             {
                 Frame(0.5);
                 if (observer.SelectedRow() is { } row)
-                    Check(camera.Position == new Vector2(row.X + 0.5f, row.Y + 0.5f) * observer.CellSize, "camera follows the selection");
+                    Check(camera.Position == Iso.Feet(row.X, row.Y), "camera follows the selection");
             }
             string text = inspector.Describe(target.Id.Value);
             Check(text.Contains(a.SpeciesName(target.VisualKey)) && text.Contains("hunger") && text.Contains("bravery"), "inspector shows identity, vitals and mind");

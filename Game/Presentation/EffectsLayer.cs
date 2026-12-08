@@ -12,7 +12,6 @@ namespace Game.Presentation;
 public partial class EffectsLayer : Node2D
 {
     [Export] public NodePath BridgePath = "../../SimulationBridge";
-    [Export] public float CellSize = 16f;
     [Export] public int MaxActive = 96; // fast-forwarded fights skip extra effects instead of piling up
 
     // Frame metadata from each sheet's JSON (meta.pixelfx: fps, frames, frameSize, pivot, columns), pixelfx 5294518.
@@ -53,7 +52,7 @@ public partial class EffectsLayer : Node2D
     private static Sheet Load(string name, int frames, int columns, int w, int h, int px, int py, bool loop) =>
         new(name, GD.Load<Texture2D>($"res://Assets/Effects/{name}.png"), frames, columns, new Vector2(w, h), new Vector2(px, py), 30f, loop);
 
-    private Vector2 Feet(int x, int y) => new((x + 0.5f) * CellSize, (y + 1) * CellSize);
+    private static Vector2 Feet(int x, int y) => Iso.Feet(x, y);
 
     private bool HasRoom => active.Count < MaxActive;
 
