@@ -52,6 +52,10 @@ reproduces main exactly, seed for seed) ruled out total wood cut, people's wild-
 cutting for sale added no trade or wood in the opening while causing about half of the drop. It now serves only towns with no
 trees in reach; the rest of the drop went with it (no mechanism was found for it, like K30).
 
+**Long runs.** Seeds 1–4 × 240 days on main and on this branch: both lose every wolf (main days 63–80, MKT 63–80) and every
+rabbit (main 111–177, MKT 139–202), and deer on 3 (main) and 2 (MKT) of 4 worlds, while towns grow to 77–175 people until
+their grounds are full. MKT does not cause or worsen this; it is a separate, older problem (the long-run tail of K10).
+
 ## Verification
 
 - 244/244 test groups; `Tests/Simulation.Tests/MKTTests.cs` has 6 scenarios: a treeless town buys a house's wood and builds
