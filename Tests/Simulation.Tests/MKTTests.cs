@@ -1,0 +1,241 @@
+using FantasyWorld.Simulation;
+using System.Collections.Immutable;
+using static FantasyWorld.Simulation.SpeciesCatalog;
+
+/// <summary>
+/// MKT need-driven trade: a town buys food when it is short for its members and wood only when it has no trees in reach and wants a
+/// house; a seller keeps what it needs; a town with trees cuts a little extra to sell while such a buyer exists.
+/// </summary>
+internal static class MKTTests
+{
+    private const long God = 7;
+    private const int Day = 200;
+    private static readonly WorldId W = new(1);
+    private static readonly TradeConfig Need = TradeConfig.Default with { NeedTrade = true, FoodBuyPerMember = 4, FoodKeepPerMember = 7, CutForSaleEvery = 3 };
+
+    public static (string, Action)[] Cases =>
+    [
+        ("MKT a town with no trees in reach buys wood and builds a house, also across save and load", TreelessTownBuildsWithBoughtWood),
+        ("MKT a treeless town that cannot pay builds nothing; a town with trees cuts its own", WhoBuysWood),
+        ("MKT a lean town buys food up to its need; the seller keeps its own", LeanTownBuysFood),
+        ("MKT towns with full stores do not trade food", RichTownsDoNotTrade),
+        ("MKT a town with trees cuts extra wood only while a buyer wants it", CutForSale),
+        ("MKT the realism preset turns need-driven trade on; bad settings are refused", PresetAndValidation),
+    ];
+
+    private static void Check(bool ok, string message)
+    {
+        if (!ok) throw new Exception(message);
+    }
+
+    // 56x28 open grass (like R5Tests.Open); towns at (12,12) and (36,12). No needs rise and nothing grows. `trees` puts wood nodes
+    // on forest tiles beside a town centre (index 0 or 1).
+    private static SimulationWorld Open(TradeConfig trade, int houseCost = 20, int[]? trees = null)
+    {
+        const int width = 56, height = 28;
+        (int X, int Y)[] towns = [(12, 12), (36, 12)];
+        var rows = Enumerable.Range(0, height).Select(y => y == 0 || y == height - 1 ? new string('^', width) : "^" + new string('.', width - 2) + "^").ToArray();
+        var resources = new List<ResourcePlacement>();
+        foreach (int t in trees ?? [])
+            for (int k = 0; k < 4; k++)
+            {
+                int x = towns[t].X - 3 + k * 2, y = towns[t].Y - 4;
+                rows[y] = rows[y][..x] + "T" + rows[y][(x + 1)..];
+                resources.Add(new ResourcePlacement(x, y, ResourceKind.Wood, 50));
+            }
+        var world = new SimulationWorld(new SimulationOptions
+        {
+            WorldId = W, Seed = 5, MapWidth = width, MapHeight = height, Map = MapOverride.FromRows(rows, [.. resources]),
+            Species = Default, Calendar = new CalendarConfig(Day, 7),
+            Vitals = new VitalsConfig(0, 0, 0, 0, 0, 250_000, 100_000, 4),
+            Mind = MindConfig.Default with { FatiguePerTick = 0 },
+            Settlements = SettlementConfig.Default with { FarmPlots = 0, FoodTarget = 60, WoodTarget = 30, HouseCost = houseCost },
+            Economy = EconomyConfig.Realistic with { FoodSpoilPerMille = 0, MigrateAfterLeanDays = 0 },
+            Trade = trade,
+            Magic = MagicConfig.Default with { MinScholarshipLevel = 10 },
+            Grants = ImmutableSortedDictionary<long, AuthorityGrant>.Empty.Add(God, AuthorityGrant.God),
+        });
+        for (int i = 0; i < towns.Length; i++)
+            world.SubmitCommand(new FoundSettlementCommand(W, God, CommandModes.God, towns[i].X, towns[i].Y, i == 0 ? Faction.Human : Faction.Demon, $"Town{i + 1}"));
+        world.Step();
+        Check(world.ReadSettlements().Count == towns.Length, "towns founded");
+        return world;
+    }
+
+    private static void Spawn(SimulationWorld w, int x, int y, int count, int species)
+    {
+        for (int i = 0; i < count; i++)
+            w.SubmitCommand(new SpawnEntityCommand(W, God, CommandModes.God, x + i % 4, y + i / 4, species, i % 2 == 0 ? Sex.Female : Sex.Male));
+        w.Step();
+    }
+
+    private static void Run(SimulationWorld w, int ticks, List<WorldEvent> seen, Func<bool>? until = null)
+    {
+        for (int t = 0; t < ticks && (until is null || !until()); t++)
+        {
+            w.Step();
+            while (true)
+            {
+                var page = w.ReadEvents(seen.Count > 0 ? seen[^1].EventSequence : 0, 256);
+                Check(page.Status == PageStatus.Ok, "event page");
+                if (page.Records.Length == 0) break;
+                seen.AddRange(page.Records);
+            }
+        }
+    }
+
+    private static SimulationWorld Reload(SimulationWorld w)
+    {
+        using var stream = new MemoryStream();
+        w.Save(stream);
+        stream.Position = 0;
+        var copy = SimulationWorld.Load(stream);
+        Check(copy.StateHash() == w.StateHash(), "same state after loading");
+        return copy;
+    }
+
+    private static SettlementView Town(SimulationWorld w, int id) => w.ReadSettlements()[id - 1];
+
+    private static long Sold(List<WorldEvent> seen, int buyer, ResourceKind kind) =>
+        seen.Where(e => e.Kind == EventKinds.TradeSold && e.Target == buyer && e.Reason == (int)kind).Sum(e => (long)e.Amount);
+
+    private static void TreelessTownBuildsWithBoughtWood()
+    {
+        var world = Open(Need);
+        world.SetStorageForTest(1, 500, 100, 0);
+        world.SetStorageForTest(2, 200, 0, 250);
+        Spawn(world, 12, 13, 3, Human);
+        Spawn(world, 36, 13, 2, Demon);
+        var seen = new List<WorldEvent>();
+        bool started = false;
+        SimulationWorld? copy = null;
+        var copySeen = new List<WorldEvent>();
+        for (int t = 0; t < 40 * Day && !started; t++)
+        {
+            Run(world, 1, seen);
+            started = seen.Any(e => e.Kind == EventKinds.HouseStarted && e.Target == 2);
+            // Save once, while the first wood load is on the road; the copy must live the same life.
+            if (copy is null && seen.Any(e => e.Kind == EventKinds.TradeLoaded && e.Reason == (int)ResourceKind.Wood) && Sold(seen, 2, ResourceKind.Wood) == 0)
+                copy = Reload(world);
+        }
+        Check(copy is not null, "a wood load set out");
+        Check(started, $"town 2 started a house with bought wood (bought {Sold(seen, 2, ResourceKind.Wood)}, wood {Town(world, 2).Wood}, coins {Town(world, 2).Coins})");
+        Check(Sold(seen, 2, ResourceKind.Wood) >= 20, "it bought at least a house's worth");
+        Check(!seen.Any(e => e.Kind == EventKinds.TradeSold && e.Target == 2 && e.Reason == (int)ResourceKind.Wood && e.Amount > 8), "loads stay within LoadUnits");
+        Check(Town(world, 1).Coins + Town(world, 2).Coins == 250, "coins only move between the towns");
+        Check(Town(world, 1).Wood >= 30, "the seller kept its own wood");
+        long buildTicks = 0;
+        for (; buildTicks < 20 * Day && !seen.Any(e => e.Kind == EventKinds.HouseBuilt && e.Target == 2); buildTicks++) Run(world, 1, seen);
+        Check(seen.Any(e => e.Kind == EventKinds.HouseBuilt && e.Target == 2), "and finished it");
+        // Wood stops once the house is paid for: no more wood is sold to town 2 while it no longer wants a house.
+        long bought = Sold(seen, 2, ResourceKind.Wood);
+        Run(world, 5 * Day, seen);
+        Check(Sold(seen, 2, ResourceKind.Wood) <= bought + 8, "no wood for a town that is housed");
+
+        // The reloaded copy, run as long, ends in the same state.
+        long target = world.LastCompletedTick;
+        while (copy!.LastCompletedTick < target) copy.Step();
+        Check(copy.StateHash() == world.StateHash(), "save mid-trip continues identically");
+    }
+
+    private static void WhoBuysWood()
+    {
+        // Cannot pay: no load, no house.
+        var broke = Open(Need);
+        broke.SetStorageForTest(1, 500, 100, 0);
+        broke.SetStorageForTest(2, 200, 0, 0);
+        Spawn(broke, 12, 13, 3, Human);
+        Spawn(broke, 36, 13, 2, Demon);
+        var seen = new List<WorldEvent>();
+        Run(broke, 10 * Day, seen);
+        Check(!seen.Any(e => e.Kind == EventKinds.TradeLoaded && e.Reason == (int)ResourceKind.Wood), "no wood for a town that cannot pay");
+        Check(!seen.Any(e => e.Kind == EventKinds.HouseStarted && e.Target == 2), "and no house");
+
+        // Trees in reach: the town cuts its own wood and buys none.
+        var wooded = Open(Need, trees: [1]);
+        wooded.SetStorageForTest(1, 500, 100, 0);
+        wooded.SetStorageForTest(2, 200, 0, 250);
+        Spawn(wooded, 12, 13, 3, Human);
+        Spawn(wooded, 36, 13, 2, Demon);
+        seen.Clear();
+        Run(wooded, 20 * Day, seen, () => seen.Any(e => e.Kind == EventKinds.HouseStarted && e.Target == 2));
+        Check(!seen.Any(e => e.Kind == EventKinds.TradeLoaded && e.Reason == (int)ResourceKind.Wood), "no wood bought by a town with trees");
+        Check(seen.Any(e => e.Kind == EventKinds.HouseStarted && e.Target == 2), "it builds from its own wood");
+    }
+
+    private static void LeanTownBuysFood()
+    {
+        var world = Open(Need, houseCost: 0);
+        world.SetStorageForTest(1, 300, 100, 0);
+        world.SetStorageForTest(2, 20, 100, 250);
+        Spawn(world, 12, 13, 3, Human);
+        Spawn(world, 36, 13, 10, Demon); // needs 4 x 10 = 40, has 20
+        var seen = new List<WorldEvent>();
+        Run(world, 15 * Day, seen);
+        var sold = seen.Where(e => e.Kind == EventKinds.TradeSold && e.Target == 2 && e.Reason == (int)ResourceKind.Food).ToList();
+        Check(sold.Count > 0, "the lean town bought food");
+        Check(sold.All(e => e.Amount <= 8), "loads stay within LoadUnits");
+        Check(sold.Sum(e => (long)e.Amount) <= 20 + 8, $"no more than its shortfall plus one load in flight ({sold.Sum(e => (long)e.Amount)})");
+        Check(Town(world, 2).Food >= 40 - 8, $"filled up to about its need ({Town(world, 2).Food})");
+        Check(Town(world, 1).Food >= 60, "the seller keeps its own");
+
+        // 30 food for 5 members is enough (4 each): no trade.
+        var fed = Open(Need, houseCost: 0);
+        fed.SetStorageForTest(1, 300, 100, 0);
+        fed.SetStorageForTest(2, 30, 100, 250);
+        Spawn(fed, 12, 13, 3, Human);
+        Spawn(fed, 36, 13, 5, Demon);
+        seen.Clear();
+        Run(fed, 5 * Day, seen);
+        Check(!seen.Any(e => e.Kind == EventKinds.TradeLoaded), "a fed town buys nothing");
+    }
+
+    private static void RichTownsDoNotTrade()
+    {
+        var world = Open(Need, houseCost: 0);
+        world.SetStorageForTest(1, 300, 100, 250);
+        world.SetStorageForTest(2, 300, 100, 250);
+        Spawn(world, 12, 13, 10, Human);
+        Spawn(world, 36, 13, 10, Demon);
+        var seen = new List<WorldEvent>();
+        long scans = world.TradeDealScans;
+        Run(world, 10 * Day, seen);
+        Check(!seen.Any(e => e.Kind == EventKinds.TradeLoaded), "towns with full stores do not trade");
+        Check(world.TradeDealScans - scans <= 4, $"idle towns keep their deal cached ({world.TradeDealScans - scans} scans)");
+    }
+
+    private static void CutForSale()
+    {
+        // The seller starts at its wood target; only wood cut beyond that can be sold. Several members gathering at once can
+        // overshoot the target a little by themselves, so the same world with cutting for sale switched off is the control.
+        (long Sold, bool Housed) Trade(bool buyer, int cutEvery)
+        {
+            var world = Open(Need with { CutForSaleEvery = cutEvery }, trees: [0]);
+            world.SetStorageForTest(1, 500, 30, 0);
+            world.SetStorageForTest(2, 200, 0, buyer ? 250 : 0);
+            Spawn(world, 12, 13, 4, Human);
+            Spawn(world, 36, 13, 2, Demon);
+            var seen = new List<WorldEvent>();
+            Run(world, 25 * Day, seen);
+            Check(Town(world, 1).Wood >= 0 && Town(world, 1).Coins + Town(world, 2).Coins == (buyer ? 250 : 0), "coins only move");
+            return (Sold(seen, 2, ResourceKind.Wood), seen.Any(e => e.Kind == EventKinds.HouseStarted && e.Target == 2));
+        }
+        var cutting = Trade(true, 3);
+        var notCutting = Trade(true, 0);
+        var noBuyer = Trade(false, 3);
+        Check(cutting.Sold >= 20 && cutting.Housed, $"the town with trees cut and sold a house's worth ({cutting.Sold})");
+        Check(notCutting.Sold < cutting.Sold, $"cutting for sale is what supplied it ({notCutting.Sold} without, {cutting.Sold} with)");
+        Check(noBuyer.Sold == 0 && !noBuyer.Housed, "no buyer, no wood sold");
+    }
+
+    private static void PresetAndValidation()
+    {
+        var plain = new SimulationOptions { WorldId = W, Seed = 1 };
+        var real = Realism.Apply(plain);
+        Check(!plain.Trade.NeedTrade && real.Trade.NeedTrade && real.Trade.FoodKeepPerMember > real.Trade.FoodBuyPerMember, "preset");
+        bool refused = false;
+        try { _ = new SimulationWorld(plain with { Trade = Need with { FoodKeepPerMember = 4 } }); }
+        catch (ArgumentOutOfRangeException) { refused = true; }
+        Check(refused, "keeping no more than the buy level is refused");
+    }
+}

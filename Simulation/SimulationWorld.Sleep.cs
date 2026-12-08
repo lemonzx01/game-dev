@@ -92,6 +92,7 @@ public static class Realism
         Weather = WeatherConfig.Realistic, // R4 weather, cold and heat
         Settlements = o.Settlements with { HouseCost = 20, FoodStockPerMember = 10, ParentsFeedChildren = true }, // R3 houses; R7 full stores and parents
         Economy = EconomyConfig.Realistic, // R5 spoilage, prices, migration, abandoned towns
+        Trade = o.Trade with { NeedTrade = true, FoodBuyPerMember = 4, FoodKeepPerMember = 7, CutForSaleEvery = 3, StartingCoins = 250 }, // MKT need-driven trade
         Disease = DiseaseConfig.Realistic, // R6 fever from wounds, carcasses and outbreaks
         Ecology = o.Ecology with { CarcassDecayTicks = 4800 },
         Climate = o.Climate with { WinterGrowthPercent = 60, MinGrowthTemperature = -3 }, // hardy winter forage grows on milder hours
