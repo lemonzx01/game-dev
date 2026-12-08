@@ -27,9 +27,20 @@ TILE_W, TILE_H = 64, 32
 M = TILE_W / 6.0  # px per metre
 
 GROUND = ['grass_a', 'grass_b', 'grass_c', 'forest', 'rock', 'snow', 'shallow', 'deep', 'farmland', 'path', 'sand', 'mud']
+# 02b-trees-rocks.png (2 x 5): name, target height px. Trees stay at 1x (None): their native 59-78 px are 5.5-7.3 m, a real
+# size, and enlarging by a non-whole factor makes chunky, uneven pixels. Small props shrink to real height.
+PROPS = [
+    ('tree_a', None), ('tree_b', None), ('tree_c', None), ('pine_a', None), ('pine_b', None),
+    ('stump', round(0.65 * M)), ('berry_full', round(1.3 * M)), ('berry_bare', round(1.2 * M)),
+    ('boulders', round(2.0 * M)), ('reeds', round(1.8 * M)),
+]
+# Pixel grid per source image: the 1376 x 768 sheets are 240 x 134 art px; the 1024 x 571 redo images are 4 image px per
+# art px (256 x 143).
+GRIDS = {'02b-trees-rocks': (256, 143), '12-dragon': (256, 143)}
 HOUSES = ['house_thatch', 'house_slate', 'house_tile', 'site_1', 'site_2', 'site_3']
 PEOPLE = ['idle', 'walk_0', 'walk_1', 'walk_2', 'walk_3', 'work', 'attack']
 PERSON_H = round(1.7 * M)
+DRAGON_H = None  # 1x: its native 59-61 px standing is about 5.5 m; a non-whole enlargement would make chunky pixels
 
 
 def straight(back_row=1, back_mirror=False):
@@ -52,6 +63,10 @@ CREATURES = {  # name: (file, rows x cols, height px, column names, picks)
     'wolf': ('11-wolf', (3, 7), round(0.95 * M), PEOPLE[:5] + ['eat', 'attack'], {
         'front': [(0, c, False) for c in range(7)],
         'back': [(1, c, True) for c in range(5)] + [(1, 5, False), (1, 6, False)]}),
+    # 12-dragon.png is 2 x 3 (idle, walk, attack). Bottom middle turned front-right in the source, so back_walk reuses (1, 0).
+    'dragon': ('12-dragon', (2, 3), DRAGON_H, ['idle', 'walk', 'attack'], {
+        'front': [(0, 0, False), (0, 1, False), (0, 2, False)],
+        'back': [(1, 0, False), (1, 0, False), (1, 2, False)]}),
 }
 TOWN = [  # name, centre on the 240 x 134 sheet, width px, height px (one of them; the other follows), kind
     # really 2 x 2 cells, but the simulation puts farm plots on the cells next to the town centre: one cell wide
@@ -70,11 +85,12 @@ OUTLINED = {'sheep', 'deer', 'rabbit', 'wolf'}  # small animals get a 1 px rim b
 def native(path):
     im = np.asarray(Image.open(path).convert('RGB')).astype(int)
     h, w = im.shape[:2]
-    px, py = w / NATIVE[0], h / NATIVE[1]
-    out = np.zeros((NATIVE[1], NATIVE[0], 3), np.uint8)
-    for j in range(NATIVE[1]):
+    gw, gh = GRIDS.get(Path(path).stem, NATIVE)
+    px, py = w / gw, h / gh
+    out = np.zeros((gh, gw, 3), np.uint8)
+    for j in range(gh):
         y0, y1 = int((j + .25) * py), max(int((j + .75) * py), int((j + .25) * py) + 1)
-        for i in range(NATIVE[0]):
+        for i in range(gw):
             x0, x1 = int((i + .25) * px), max(int((i + .75) * px), int((i + .25) * px) + 1)
             out[j, i] = np.median(im[y0:y1, x0:x1].reshape(-1, 3), axis=0)
     return out
@@ -250,6 +266,31 @@ def fill(a):
     return a
 
 
+def fill_holes(a):
+    """Closes transparent pixels enclosed by the sprite (keyed-out magenta inside a crown) with the colour of their
+    darkest opaque neighbour; transparency reachable from the border stays."""
+    a = a.copy()
+    clear = a[..., 3] == 0
+    outside = np.zeros_like(clear)
+    outside[0, :], outside[-1, :], outside[:, 0], outside[:, -1] = clear[0, :], clear[-1, :], clear[:, 0], clear[:, -1]
+    while True:
+        grown = outside.copy()
+        grown[1:] |= outside[:-1]; grown[:-1] |= outside[1:]; grown[:, 1:] |= outside[:, :-1]; grown[:, :-1] |= outside[:, 1:]
+        grown &= clear
+        if (grown == outside).all(): break
+        outside = grown
+    holes = clear & ~outside
+    while holes.any():
+        for y, x in zip(*np.nonzero(holes)):
+            near = [a[y + dy, x + dx] for dy, dx in ((-1, 0), (1, 0), (0, -1), (0, 1))
+                    if 0 <= y + dy < a.shape[0] and 0 <= x + dx < a.shape[1] and a[y + dy, x + dx, 3] > 0]
+            if near:
+                a[y, x] = min(near, key=lambda c: int(c[0]) + int(c[1]) + int(c[2]))
+                a[y, x, 3] = 255
+        holes = (a[..., 3] == 0) & ~outside
+    return a
+
+
 def ground_tile(a, inset=6):
     """Top face of an isometric block, past its rim, stretched onto an exact TILE_W x TILE_H diamond."""
     w = a.shape[1]
@@ -267,6 +308,12 @@ def build():
     for name, cell in zip(GROUND, cells(rgba(native(SRC / '01-terrain.png')), 3, 4)):
         sprites[name] = (ground_tile(cell), (TILE_W // 2, TILE_H // 2), 'ground')
 
+    for (name, height), cell in zip(PROPS, cells(rgba(native(SRC / '02b-trees-rocks.png')), 2, 5)):
+        s = fill_holes(cell if height is None else scale(cell, h=height))
+        base_xs = np.nonzero(s[-min(3, s.shape[0]):, :, 3])[1]
+        ax = int(round(base_xs.mean())) if len(base_xs) else s.shape[1] // 2
+        sprites[name] = (s, (ax, s.shape[0] - 1), 'prop')
+
     for name, cell in zip(HOUSES, cells(rgba(native(SRC / '03-houses.png')), 2, 3)):
         s = scale(cell, w=TILE_W)
         sprites[name] = (s, (TILE_W // 2, s.shape[0] - 1), 'building')
@@ -274,11 +321,12 @@ def build():
     for sp, (file, (rows, cols), height, names, picks) in CREATURES.items():
         fr = frames(rgba(native(SRC / f'{file}.png')), rows, cols)
         rim = 2 if sp in OUTLINED else 0
-        tallest = max(fr[r][c].shape[0] for r, c, _ in picks['front'][:5])  # idle/walk set the scale (others lean)
+        walk_count = sum(1 for col in names if col == 'idle' or col.startswith('walk'))
+        tallest = max(fr[r][c].shape[0] for r, c, _ in picks['front'][:walk_count])  # idle/walk set the scale (others lean)
         for facing, pick in picks.items():
             for col, (r, c, mirror) in zip(names, pick):
                 f = fr[r][c][:, ::-1] if mirror else fr[r][c]
-                s = scale(f, h=max(1, round(f.shape[0] * (height - rim) / tallest)), cut=128 if not rim else 80)
+                s = f.copy() if height is None else scale(f, h=max(1, round(f.shape[0] * (height - rim) / tallest)), cut=128 if not rim else 80)
                 if rim: s = outline(s)
                 sprites[f'{sp}_{facing}_{col}'] = (s, (s.shape[1] // 2, s.shape[0] - 1), 'creature')
 
@@ -335,17 +383,20 @@ def preview(sprites, path, zoom=4):
                 ['grass_a', 'grass_b'][(cx * 5 + cy * 3) % 2]  # grass_c's dark blotches read as shadows: kept for later
             put(g, cx + .5, cy + .5)
     # buildings at the bottom vertex of their footprint, props and creatures at their feet
-    objs = [('house_thatch', 2, 2), ('house_slate', 4, 1), ('house_tile', 7, 1), ('storehouse', 8, 7),
+    objs = [('tree_a', 0.5, 1.5), ('pine_a', 1.5, 0.5), ('house_thatch', 2, 2), ('house_slate', 4, 1), ('house_tile', 7, 1), ('storehouse', 8, 7),
             ('crop_young', 1, 8), ('crop_tall', 2, 8), ('crop_ripe', 3, 8), ('well', 2.6, 4.6), ('stall', 6.6, 3.6),
-            ('fence', 3.2, 7.0), ('human_front_idle', 3.4, 3.4), ('guard_front_walk_1', 4.5, 4.2),
+            ('stump', 5.4, 2.2), ('berry_full', 6.2, 2.4), ('boulders', 7.4, 3.0), ('fence', 3.2, 7.0),
+            ('human_front_idle', 3.4, 3.4), ('guard_front_walk_1', 4.5, 4.2),
             ('demon_back_walk_1', 1.4, 5.0), ('sheep_front_idle', 5.5, 6.0), ('sheep_back_graze', 6.0, 7.4),
-            ('deer_front_idle', 7.4, 4.8), ('wolf_front_walk_1', 3.0, 6.0), ('rabbit_front_idle', 1.2, 6.4)]
+            ('deer_front_idle', 7.4, 4.8), ('wolf_front_walk_1', 3.0, 6.0), ('rabbit_front_idle', 1.2, 6.4),
+            ('dragon_front_idle', 5.2, 5.2)]
     for name, cx, cy in sorted(objs, key=lambda o: o[1] + o[2]):
         put(name, cx, cy)
     # every creature at real size along the top, in the four directions the renderer draws: down-right (front),
     # down-left (front mirrored), up-right (back), up-left (back mirrored)
     x = 6
     for sp in CREATURES:
+        if sp == 'dragon': continue
         for name, flip in ((f'{sp}_front_walk_1', False), (f'{sp}_front_walk_1', True), (f'{sp}_back_walk_1', False),
                            (f'{sp}_back_walk_1', True)):
             s = sprites[name][0][:, ::-1] if flip else sprites[name][0]

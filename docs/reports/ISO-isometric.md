@@ -36,10 +36,16 @@ the tests. The simulation is unchanged (`git diff main -- Simulation` is empty, 
 ![town at noon](ISO-town-noon.png)
 ![zoomed out](ISO-overview.png)
 
-## Not done yet (waiting on Antigravity, quota until about 18:02)
-- Trees, stumps and berry bushes still use the previous 32 px props, enlarged for trees. Image 2 drew every prop on a
-  ground block, so `02b-trees-rocks.png` (no ground) is the redo.
-- The dragon still uses its owner-sheet row, scaled to 6.5 m (69 px). Image 12 is a properly proportioned isometric dragon.
+## Not done yet / known limitations
+- Trees, stumps, berry bushes, boulders and reeds come from `02b-trees-rocks.png` and the dragon from `12-dragon.png`;
+  no fallback sheet is drawn any more.
+  - Both images are 4 image px per art px (256 x 143), not the 240 x 134 grid of the first eleven.
+  - Trees and the dragon are imported at 1x, their native size: trees 59-78 px (5.5-7.3 m), the dragon 59-63 px
+    (about 5.5 m). Enlarging to 10 m trees or a 6.5 m dragon would mean a non-whole factor, which made uneven,
+    chunky pixels.
+  - Small props shrink to real height: stump 0.65 m, berry bush 1.2-1.3 m, boulders 2 m, reeds 1.8 m.
+  - Trees are never mirrored: all the art is lit from the upper left.
+  - The bottom-middle dragon frame faced front-right in the source, so `dragon_back_walk` reuses the back idle frame.
 - There are no lying, reading or dead frames: idle frames are turned on their side and greyed.
 - Shores are whole-tile steps (no blended transition tiles).
 - `grass_c` is imported but not used: its dark blotches read as shadows when tiled.
@@ -48,5 +54,4 @@ the tests. The simulation is unchanged (`git diff main -- Simulation` is empty, 
 - Simulation 238/238 and the golden hash are unchanged (no simulation change).
 - All 7 Godot acceptances pass. New checks:
   - Presentation: ground tiles sit exactly at `Iso.Feet` at the four map corners, and the projection round-trips.
-  - Effects: every living person and animal is drawn from its own species' isometric sprite.
-  - Effects: the fallback dragon is drawn at real size and faces its on-screen step.
+  - Effects: every living person, animal, and dragon is drawn from its own species' isometric sprite at real size and faces its on-screen step (`FallbackFrames == 0`).

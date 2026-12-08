@@ -26,7 +26,7 @@ public partial class MapRenderer : Node2D
 
     private SimulationBridge bridge = null!;
     private ObserverController? observer;
-    private Texture2D iso = null!, props = null!, characters = null!;
+    private Texture2D iso = null!;
     private readonly Dictionary<string, (Rect2 Region, Vector2 Anchor)> atlas = [];
     private TileMapLayer ground = null!;
     private int builtRevision = -1;
@@ -48,9 +48,6 @@ public partial class MapRenderer : Node2D
             atlas[name.AsString()] = (new Rect2(s["x"].AsInt32(), s["y"].AsInt32(), s["w"].AsInt32(), s["h"].AsInt32()),
                 new Vector2(s["ax"].AsInt32(), s["ay"].AsInt32()));
         }
-        // Until Antigravity's isometric trees (02b) and dragon (12) arrive, those two keep the previous art.
-        props = GD.Load<Texture2D>("res://Assets/Art/environment_props.png");
-        characters = GD.Load<Texture2D>("res://Assets/Art/owner_sheet.png");
         TextureFilter = TextureFilterEnum.Nearest;
         ground = MakeGround();
         AddChild(ground);
@@ -207,17 +204,16 @@ public partial class MapRenderer : Node2D
         DrawSetTransform(Vector2.Zero, 0, Vector2.One);
     }
 
-    // Trees and berry bushes keep the previous 32 px props until the isometric ones arrive, bottom-centred on the
-    // cell centre at about real size (a tree about 10 m, a bush about 1 m).
-    private static Rect2 Prop(int slot) => new(slot * 32, 0, 32, 32);
+    private static readonly string[] Trees = ["tree_a", "tree_b", "tree_c", "pine_a", "pine_b"];
 
     private void DrawResource(ResourceView n)
     {
-        var feet = Iso.Feet(n.X, n.Y) + new Vector2(0, 4);
-        bool tree = n.Kind == ResourceKind.Wood;
-        var region = tree ? Prop(n.Amount == 0 ? 2 : CellHash(n.X, n.Y) % 3 == 0 ? 1 : 0) : Prop(n.Amount > 0 ? 3 : 4);
-        float size = tree && n.Amount > 0 ? 96 : 32;
-        DrawTextureRectRegion(props, new Rect2(feet - new Vector2(size / 2, size), Vector2.One * size), region);
+        // Trees, stumps and berry bushes from Antigravity's 02b art at real size, the base on the cell centre. Never
+        // mirrored: the art is lit from the upper left like everything else.
+        string name = n.Kind == ResourceKind.Wood
+            ? (n.Amount == 0 ? "stump" : Trees[CellHash(n.X, n.Y) % (uint)Trees.Length])
+            : (n.Amount > 0 ? "berry_full" : "berry_bare");
+        DrawAtlas(name, Iso.Feet(n.X, n.Y));
     }
 
     // Farm plots: bare farmland, then young, tall and ripe crop as it grows (harvestable from 3, of 10).
@@ -259,9 +255,7 @@ public partial class MapRenderer : Node2D
     // ---- Character animation (presentation only: reads rows, never changes the simulation) ----
     // Isometric sheets have two facings (front looks down-right, back looks up-right) and are mirrored for the other
     // two directions. Columns per species: idle, walk_0..3, then work/attack for people, graze/rest (sheep),
-    // graze/alert (deer, rabbit), eat/attack (wolf). The dragon keeps the previous owner sheet for now.
-    private const int Frame = 104, DragonRow = 13;
-    private const float DragonScale = 69f / 64f; // its 64 px body to 6.5 m, beside an 18 px (1.7 m) person
+    // graze/alert (deer, rabbit), eat/attack (wolf); the dragon has idle, walk, attack.
 
     // Guards wear the guard sprite. Job is not on the snapshot row, so it is read from details at most every 20 ticks per person.
     private readonly Dictionary<long, (long Tick, bool Guard)> guardCache = [];
@@ -333,6 +327,7 @@ public partial class MapRenderer : Node2D
         SpeciesCatalog.Deer => "deer",
         SpeciesCatalog.Rabbit => "rabbit",
         SpeciesCatalog.Wolf => "wolf",
+        SpeciesCatalog.Dragon => "dragon",
         _ => null,
     };
 
@@ -340,6 +335,11 @@ public partial class MapRenderer : Node2D
     {
         float t = clock + (Hash(row.Id.Value) % 97) * 0.13f;
         var action = (ActionKind)row.Action;
+        if (species == "dragon")
+        {
+            if (moving) return (int)(t * 6f) % 2 == 0 ? "walk" : "idle";
+            return action is ActionKind.Hunt or ActionKind.Defend && (int)(t * 4f) % 2 == 0 ? "attack" : "idle";
+        }
         if (moving) return $"walk_{(int)(t * (action == ActionKind.Flee ? 12f : 8f)) % 4}";
         bool person = species is "human" or "guard" or "demon";
         return action switch
@@ -393,12 +393,6 @@ public partial class MapRenderer : Node2D
         motion.TryGetValue(row.Id.Value, out var m);
         bool moving = !dead && m is not null && m.Pos.DistanceSquaredTo(m.Target) > 0.0004f;
         bool mirrored = m is { Mirrored: true };
-        if (row.VisualKey == SpeciesCatalog.Dragon)
-        {
-            int col = dead ? 12 : moving ? 2 + (int)(clock * 8f) % 4 : 0; // owner sheet: idle 0, walk 2-5, dead 12
-            return new DrawnSprite(characters, new Rect2(col * Frame, DragonRow * Frame, Frame, Frame), new Vector2(Frame / 2f, Frame - 2),
-                mirrored, DragonScale, "");
-        }
         if (SpeciesSprite(row) is not { } species) return null;
         string name = $"{species}_{(m is { Back: true } ? "back" : "front")}_{(dead ? "idle" : Column(row, species, moving))}";
         if (!atlas.ContainsKey(name))

@@ -110,13 +110,15 @@ public partial class EffectsAcceptance : Node
                 Frame();
                 foreach (var e in bridge.EventsThisFrame)
                     if (e.Kind == EventKinds.CommandApplied && dragon == 0 && bridge.Details(e.Target)?.SpeciesKey == SpeciesCatalog.Dragon) dragon = e.Target;
-                // FIX-R2 #15, ISO: until its isometric sheet arrives the dragon is drawn from its row of the owner sheet, scaled to
-                // 6.5 m beside a 1.7 m person, a non-empty frame, mirrored when its last step went left on screen.
+                // FIX-R2 #15, ISO: the dragon is drawn from its isometric atlas frames at real size (5.5-6 m, 59-63 px, beside a 1.7 m, 18 px person),
+                // a non-empty frame, mirrored when its last step went left on screen.
                 if (dragon != 0 && bridge.Snapshot.Chunks.SelectMany(c => c).FirstOrDefault(r => r.Id.Value == dragon) is { VisualKey: SpeciesCatalog.Dragon } row
                     && row.LifeState == LifeStates.Alive)
                 {
                     var sprite = renderer.SpriteOf(row);
-                    Check(sprite is { } sp && sp.Sheet.ResourcePath.EndsWith("owner_sheet.png") && sp.Region.Position.Y == 13 * 104 && Mathf.IsEqualApprox(sp.Scale, 69f / 64f), "the dragon is drawn from its row of the owner sheet at real size");
+                    Check(sprite is { } sp && sp.Sheet.ResourcePath.EndsWith("iso_atlas.png") && sp.Name.StartsWith("dragon_")
+                          && Mathf.IsEqualApprox(sp.Scale, 1f) && sp.Region.Size.Y >= 50 && sp.Region.Size.Y <= 85,
+                        $"the dragon is drawn from the isometric atlas at real size ({sprite?.Name}, {sprite?.Region.Size})");
                     float screenStep = lastX == int.MinValue ? 0 : Iso.ScreenStep(row.X - lastX, row.Y - lastY).X;
                     if (screenStep != 0)
                     {

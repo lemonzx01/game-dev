@@ -31,10 +31,10 @@ consistent pixel density inside one image. Scale: one map cell is about 6 m, a 6
 | deer | 1.8 m head up | 19 |
 | wolf | 0.95 m with the head up | 10 |
 | rabbit | 0.3 m | 6 (drawn a little large to stay readable) |
-| dragon | 6.5 m tall standing, 16 m nose to tail, 20 m wingspan | 69 tall, 170 long |
+| dragon | 6.5 m tall standing, 16 m nose to tail, 20 m wingspan | 69 tall, 170 long (imported at 1x: 59-63 tall, about 5.5 m) |
 | cottage | 6 m wide | 64 wide |
 | storehouse | 12 m wide (2 x 2 cells) | drawn one cell (64) wide: the farm plots take the cells beside the town centre |
-| deciduous tree, pine | 10 m, 12 m | 107, 128 |
+| deciduous tree, pine | 10 m, 12 m | 107, 128 (imported at 1x: 59-78, 5.5-7.3 m; a non-whole enlargement makes chunky pixels) |
 | well, market stall | 3 m, 2.8 m | 32, 30 |
 
 ## Rules for every image
