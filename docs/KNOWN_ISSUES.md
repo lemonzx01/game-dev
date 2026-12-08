@@ -46,7 +46,7 @@ Done: FIX-R1 (12/12), FIX-R2 (14 of 15; #13 open), FIX-R2-visuals, R1, R2, FIX-R
 | K31 | L | With stores capped, winters can drain a town below its birth reserve (94 of 400 town histories), pausing births and building for a while. Tune FoodStockPerMember if unwanted. | R7. |
 | K32 | L | Child-errand reachability checks run outside the per-tick path budget; timed only on opening-sized towns. | R7, like K15. |
 | K33 | L | A defender remembers one unreachable foe (two can alternate), ignores it for 300 ticks even if a way opens, and allies that cannot reach a foe are still counted. | FIX-K18. |
-| K34 | M | With K2, sheep end 18% fewer over 100 worlds (mostly fewer births). Likely they still fear their town's tame wolf; not tested. | K2 report. |
+| K34 | — | FIXED by K34: livestock and tamed animals no longer flee a tamed hunter that spares them (sheep 4186 back to 5044 over 100 worlds). | K34. |
 | K35 | L | Timid feeders do not look past a feared nearest tame candidate; a crowded or late-tick look for other beasts counts as danger; courting has no path search. | K2. |
 
 ## Presentation
