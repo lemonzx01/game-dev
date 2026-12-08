@@ -108,7 +108,8 @@ public partial class SettlementAcceptance : Node
             Frame(0.1);
             Check(bridge.Settlements().Count == 3 && feed.Lines.Any(l => l.Contains("God founded Human town")), "God tool founded a town");
 
-            GD.Print($"SETTLEMENT_ACCEPTANCE_PASS tick={bridge.Snapshot.Tick} " + string.Join(" ", towns.Select(t => $"{t.Name}:pop{t.Population}/food{t.Food}/wood{t.Wood}")));
+            GD.Print($"SETTLEMENT_ACCEPTANCE_PASS tick={bridge.Snapshot.Tick} houses={houseCells.Count} routes={marks.Routes.Count} fences={marks.Fences.Count} " +
+                string.Join(" ", towns.Select(t => $"{t.Name}:pop{t.Population}/food{t.Food}/wood{t.Wood}")));
             GetTree().Quit();
         }
         catch (Exception error)
