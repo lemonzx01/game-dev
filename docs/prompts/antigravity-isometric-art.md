@@ -122,7 +122,7 @@ Crisp pixel art scaled up nearest-neighbor, flat magenta #FF00FF background, no 
 ```
 Attach: `0-overview-pair.png`, `05-villager.png`, `11-wolf.png`.
 
-### 12b. `12b-wyvern.png` (redo, 2026-12-08)
+### 12b. `12b-dragon.png` (redo, 2026-12-08)
 The first dragon (`12-dragon.png`) is drawn side-on, so its "back" frames still face right with the head turned. Its walk
 frame is nearly the same as its idle frame, and its outline and shading differ from the villagers and the wolf. The owner
 found it odd, showed red dragon pictures they like, then chose a wyvern ("เปลี่ยนมังกรให้เป็น Wyvern ดีกว่าเท่กว่า"):
@@ -141,13 +141,15 @@ a name, a marking, a saddle or a harness):
 - deep red scales with golden horns and spine tips (the owner's red references and this sheet agree).
 
 The owner then said a dragon or a wyvern is fine ("มังกรหรือไวเวิร์นก็ได้"): the style matters more than the leg count.
-The prompt keeps the wyvern, which is what the study sheets show.
+Last, the owner settled it: a dragon built like the ones in their favourite fantasy series, two hind legs and wings as
+its forelimbs (no separate front legs, as no real vertebrate has six limbs), and it does breathe fire. So the prompt
+asks for a fire-breathing dragon with wyvern anatomy, and the game keeps calling it a dragon.
 
-At game size the wyvern is about 60 px tall, so the pixel art can only keep the silhouette and the main colours: the
+At game size the dragon is about 60 px tall, so the pixel art can only keep the silhouette and the main colours: the
 wing-walking pose, the spiked head, the spade tail, the red and gold. Paste this message into Antigravity:
 
 > Generate ONE image only. Do not edit any code, docs, settings or git; do not commit; do not run builds.
-> Save it as PNG named exactly `12b-wyvern.png` into `Assets/Source/iso-art-2026-12-08/`. Do not touch any other file.
+> Save it as PNG named exactly `12b-dragon.png` into `Assets/Source/iso-art-2026-12-08/`. Do not touch any other file.
 > Attach 3 references: the owner's red dragon study sheet (wings spread, red with gold horns), the owner's bronze dragon
 > study sheet (the one walking on its wings at the bottom), and our own `Assets/Source/iso-art-2026-12-08/11-wolf.png`.
 > The two study sheets are style and anatomy references only: make an original creature, do not copy them, no saddle,
@@ -157,13 +159,14 @@ wing-walking pose, the spiked head, the spade tail, the red and gold. Paste this
 ```
 Isometric 2:1 pixel art creature sheet for a medieval fantasy village simulation, in the same pixel density, outline
 weight and three-quarter isometric view as the attached wolf, light from the upper left.
-An original RED WYVERN drawn like a real wild animal from a natural-history study, an apex predator, not a cartoon:
+An original fire-breathing RED DRAGON with two legs, drawn like a real wild animal from a natural-history study, an apex predator, not a cartoon:
 lean, muscular and heavily armoured with overlapping deep red scales, darker crimson in the shadows, golden highlights on
 the horns and spine tips, paler cream-red plated belly scales.
 A long angular head like a crocodile crossed with a bird of prey: a crown of swept-back golden horns, brow spikes, a
 row of jaw spikes and many sharp teeth; amber eyes. A long powerful neck. A ridge of golden-tipped spines from the
 head down the back to the tail. A long muscular tail ending in a bladed spade.
-Wyvern anatomy, NOT a four-legged dragon: only two legs, thick hind legs with big talons, and the wings ARE its arms:
+Believable anatomy with four limbs only, NOT a four-legged dragon: two thick hind legs with big talons, and the wings
+ARE its forelimbs:
 huge leathery wings with dark red membranes, visible veins, long bony fingers, a ragged trailing edge and a hooked claw
 at each wrist. On the ground it walks on its hind legs and the knuckles of its folded wings, like a bat, head low and
 forward like a stalking predator.

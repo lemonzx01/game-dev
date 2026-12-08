@@ -14,7 +14,7 @@ Task ID: ISO | agent: Claude Code (Antigravity drew the art and made a first imp
   - The camera can zoom out to the whole map.
   - See "Smooth ground and scenery" in the report.
 - **Art requests for Antigravity**, waiting for the owner to paste them:
-  - 12b: a red wyvern (two legs, the wings are its arms) in true isometric views;
+  - 12b: a red fire-breathing dragon with two legs and wings as forelimbs, in true isometric views;
   - 13: lying frames for sleeping and dead people.
 - **Trees, rocks and the dragon.** `02b-trees-rocks.png` and `12-dragon.png` (Antigravity) are imported.
   - Antigravity's first import resampled them on the wrong pixel grid and enlarged trees and the dragon by a non-whole factor.
@@ -28,7 +28,7 @@ Task ID: ISO | agent: Claude Code (Antigravity drew the art and made a first imp
 - All 7 Godot acceptances pass.
 
 ## Next step
-- When `12b-wyvern.png` arrives (the owner chose a red wyvern; it replaces the `dragon` sprites):
+- When `12b-dragon.png` arrives (a red two-legged dragon, wings as forelimbs; it replaces the `dragon` sprites):
   - measure its grid;
   - make the dragon's CREATURES entry 6 columns (idle, walk_0..3, attack);
   - update `MapRenderer.Column` for the dragon and the dragon size check.
