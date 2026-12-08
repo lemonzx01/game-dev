@@ -160,7 +160,8 @@ def subjects(a, min_px=6, big=0.3):
             continue
         cy, cx = sum(ys) / len(ys), sum(xs) / len(xs)
         home = [bx for bx in boxes if bx[0] - 3 <= cx <= bx[2] + 3 and bx[1] - 3 <= cy <= bx[3] + 3]
-        if home: home[0][4].extend(b)
+        if home:  # rows can overlap (wolf sheet): give the bit to the subject whose middle is nearest
+            min(home, key=lambda bx: abs((bx[0] + bx[2]) / 2 - cx) + abs((bx[1] + bx[3]) / 2 - cy))[4].extend(b)
     return boxes
 
 

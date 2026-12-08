@@ -11,10 +11,12 @@ public partial class ObserverController : Node2D
 {
     [Export] public NodePath BridgePath = "../SimulationBridge";
     [Export] public NodePath CameraPath = "../Camera2D";
+    [Export] public NodePath RendererPath = "../MapRenderer";
     [Export] public float SelectRadius = 20f; // world px around a creature's middle (a person is 18 px tall)
 
     private SimulationBridge bridge = null!;
     private Camera2D camera = null!;
+    private MapRenderer? renderer;
 
     public long SelectedId { get; private set; }
     public bool Following { get; private set; }
@@ -23,6 +25,7 @@ public partial class ObserverController : Node2D
     {
         bridge = GetNode<SimulationBridge>(BridgePath);
         camera = GetNode<Camera2D>(CameraPath);
+        renderer = GetNodeOrNull<MapRenderer>(RendererPath);
     }
 
     public void TogglePause() => bridge.Clock.Paused = !bridge.Clock.Paused;
@@ -42,22 +45,29 @@ public partial class ObserverController : Node2D
 
     public void SetFollow(bool follow) => Following = follow && SelectedId != 0;
 
-    /// <summary>Nearest snapshot row to a world position within the select radius (presentation-side pick).</summary>
+    /// <summary>The creature under a world position: the front-most one whose drawn sprite contains it, else the nearest
+    /// within the select radius (presentation-side pick).</summary>
     public long PickAt(Vector2 worldPosition)
     {
-        long best = 0;
-        float bestDistance = SelectRadius;
+        long hit = 0, near = 0;
+        float hitFeet = float.NegativeInfinity, bestDistance = SelectRadius;
         foreach (var chunk in bridge.Snapshot.Chunks)
             foreach (EntityRow row in chunk)
             {
-                var center = PickPoint(row.X, row.Y);
+                var bounds = renderer?.DrawnBounds(row);
+                if (bounds is { } b && b.HasPoint(worldPosition) && (b.End.Y > hitFeet || (b.End.Y == hitFeet && row.Id.Value < hit)))
+                {
+                    hit = row.Id.Value; // lower feet are drawn in front
+                    hitFeet = b.End.Y;
+                }
+                var center = bounds?.GetCenter() ?? PickPoint(row.X, row.Y);
                 float d = center.DistanceTo(worldPosition);
-                if (d < bestDistance || (d == bestDistance && row.Id.Value < best)) { best = row.Id.Value; bestDistance = d; }
+                if (d < bestDistance || (d == bestDistance && row.Id.Value < near)) { near = row.Id.Value; bestDistance = d; }
             }
-        return best;
+        return hit != 0 ? hit : near;
     }
 
-    /// <summary>The world point a click on the creature standing on cell (x, y) aims at: a little above its feet.</summary>
+    /// <summary>Where a creature standing on cell (x, y) is aimed at when the renderer has no sprite for it.</summary>
     public static Vector2 PickPoint(int x, int y) => Iso.Feet(x, y) + new Vector2(0, -6);
 
     /// <summary>Selected entity's row in the current snapshot, if it is still shown (dead rows show on their death tick only).</summary>

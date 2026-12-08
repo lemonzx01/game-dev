@@ -128,11 +128,13 @@ public partial class MapRenderer : Node2D
     }
 
     // ---- Depth-sorted drawing ----
-    // Everything standing on the ground is drawn back to front by the world y of its anchor: a creature's feet, a
-    // building's front footprint corner. Crops and the town barn sort at their cell centre, so someone on that cell
-    // shows in front.
+    // Everything standing on the ground is drawn back to front by the world y of its feet. Buildings sort at their cell
+    // centre, just ahead of anyone on that cell: builders work on the site's own cell, the homeless sleep at the town
+    // centre, so those people are drawn in front of the walls. Plots are low and sort at their back corner, so anyone
+    // on or next to a plot stands on top of it. Ties break by kind, then by a fixed key (creature id), so overlapping
+    // sprites never swap order from frame to frame.
     private enum ItemKind : byte { Resource, Plot, House, Store, Creature }
-    private readonly record struct Item(float Y, ItemKind Kind, int Index);
+    private readonly record struct Item(float Y, ItemKind Kind, int Index, long Key);
 
     private readonly List<Item> items = [];
     private readonly List<EntityRow> rows = [];
@@ -154,24 +156,23 @@ public partial class MapRenderer : Node2D
         if (nodesTick != snapshot.Tick) { nodes = bridge.ResourceNodes(); nodesTick = snapshot.Tick; }
         for (int i = 0; i < nodes.Count; i++)
             if (nodes[i].Kind is ResourceKind.Food or ResourceKind.Wood && InView(Iso.Feet(nodes[i].X, nodes[i].Y)))
-                items.Add(new Item(Iso.Feet(nodes[i].X, nodes[i].Y).Y, ItemKind.Resource, i));
+                items.Add(new Item(Iso.Feet(nodes[i].X, nodes[i].Y).Y, ItemKind.Resource, i, nodes[i].Y * 65536L + nodes[i].X));
 
         foreach (var town in bridge.Settlements())
         {
             towns.Add(town);
-            // the town centre is where people meet, deposit and (if homeless) sleep: they stand in front of the barn door
-            if (InView(Iso.Feet(town.X, town.Y))) items.Add(new Item(Iso.Feet(town.X, town.Y).Y - 0.01f, ItemKind.Store, towns.Count - 1));
+            if (InView(Iso.Feet(town.X, town.Y))) items.Add(new Item(Iso.Feet(town.X, town.Y).Y - 0.01f, ItemKind.Store, towns.Count - 1, town.Id));
             foreach (var p in bridge.FarmPlots(town.Id))
             {
                 if (!InView(Iso.Feet(p.X, p.Y))) continue;
                 plots.Add(p);
-                items.Add(new Item(Iso.Feet(p.X, p.Y).Y - 0.01f, ItemKind.Plot, plots.Count - 1));
+                items.Add(new Item(Iso.ToWorld(p.X, p.Y).Y, ItemKind.Plot, plots.Count - 1, p.Y * 65536L + p.X));
             }
             foreach (var house in bridge.Houses(town.Id))
             {
                 if (!InView(Iso.Feet(house.X, house.Y))) continue;
                 houses.Add(house);
-                items.Add(new Item(Iso.ToWorld(house.X + 1, house.Y + 1).Y, ItemKind.House, houses.Count - 1));
+                items.Add(new Item(Iso.Feet(house.X, house.Y).Y - 0.01f, ItemKind.House, houses.Count - 1, house.Y * 65536L + house.X));
             }
         }
 
@@ -182,10 +183,10 @@ public partial class MapRenderer : Node2D
                 var feet = Iso.Feet(at.X, at.Y);
                 if (!InView(feet)) continue;
                 rows.Add(row);
-                items.Add(new Item(feet.Y, ItemKind.Creature, rows.Count - 1));
+                items.Add(new Item(feet.Y, ItemKind.Creature, rows.Count - 1, row.Id.Value));
             }
 
-        items.Sort((a, b) => a.Y != b.Y ? a.Y.CompareTo(b.Y) : a.Kind.CompareTo(b.Kind));
+        items.Sort((a, b) => a.Y != b.Y ? a.Y.CompareTo(b.Y) : a.Kind != b.Kind ? a.Kind.CompareTo(b.Kind) : a.Key.CompareTo(b.Key));
         foreach (var item in items)
             switch (item.Kind)
             {
@@ -400,8 +401,26 @@ public partial class MapRenderer : Node2D
         }
         if (SpeciesSprite(row) is not { } species) return null;
         string name = $"{species}_{(m is { Back: true } ? "back" : "front")}_{(dead ? "idle" : Column(row, species, moving))}";
-        if (!atlas.TryGetValue(name, out var s)) name = $"{species}_front_idle"; // every species has this one
-        s = atlas[name];
-        return new DrawnSprite(iso, s.Region, s.Anchor, mirrored, 1f, name);
+        if (!atlas.ContainsKey(name))
+        {
+            FallbackFrames++; // a frame the atlas lacks: counted so the acceptance can prove none is missing
+            name = $"{species}_front_idle"; // every species has this one
+        }
+        var s = atlas[name];
+        // Anchored on the frame's true middle, so a mirrored sprite stays on the same feet (odd widths too).
+        return new DrawnSprite(iso, s.Region, new Vector2(s.Region.Size.X / 2f, s.Anchor.Y), mirrored, 1f, name);
+    }
+
+    /// <summary>How many times a creature asked for a frame the atlas lacks and got its idle frame instead.</summary>
+    public int FallbackFrames { get; private set; }
+
+    /// <summary>World rectangle of a creature's upright sprite where it is drawn now (null: not drawn as a sprite).
+    /// Clicks are tested against this, so they hit what the player sees.</summary>
+    public Rect2? DrawnBounds(EntityRow row)
+    {
+        if (SpriteOf(row) is not { } sprite) return null;
+        var at = DrawnAt(row);
+        var feet = Iso.Feet(at.X, at.Y);
+        return new Rect2(feet - sprite.Anchor * sprite.Scale, sprite.Region.Size * sprite.Scale);
     }
 }

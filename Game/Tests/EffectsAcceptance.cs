@@ -87,16 +87,14 @@ public partial class EffectsAcceptance : Node
                 [SpeciesCatalog.Human] = ["human_", "guard_"], [SpeciesCatalog.Demon] = ["demon_"], [SpeciesCatalog.Sheep] = ["sheep_"],
                 [SpeciesCatalog.Deer] = ["deer_"], [SpeciesCatalog.Rabbit] = ["rabbit_"], [SpeciesCatalog.Wolf] = ["wolf_"],
             };
-            int people = 0, nearTown = 0;
+            int people = 0;
             foreach (var r in bridge.Snapshot.Chunks.SelectMany(c => c).Where(r => r.LifeState == LifeStates.Alive && prefixes.ContainsKey(r.VisualKey)))
             {
                 var drawn = renderer.SpriteOf(r);
                 Check(drawn is { } d && prefixes[r.VisualKey].Any(p => d.Name.StartsWith(p)), $"species {r.VisualKey} drawn as {drawn?.Name}");
                 if (r.VisualKey is SpeciesCatalog.Human or SpeciesCatalog.Demon) people++;
-                if (r.VisualKey == SpeciesCatalog.Human && System.Math.Max(System.Math.Abs(r.X - town.X), System.Math.Abs(r.Y - town.Y)) <= 6) nearTown++;
             }
             Check(people >= 10, $"the settlers are drawn ({people})");
-            GD.Print($"ISO people {people}, humans within 6 cells of {town.Name}: {nearTown}");
             var towns = bridge.Settlements();
             int site = Enumerable.Range(0, map.Cells.Length).First(c =>
             {
@@ -196,6 +194,7 @@ public partial class EffectsAcceptance : Node
             for (int i = 0; i < 7 && god.CurrentSpecies != SpeciesCatalog.Dragon; i++) god.CycleOption();
             Check(god.CurrentSpecies == SpeciesCatalog.Dragon, "God spawn cycle reaches the dragon");
 
+            Check(renderer.FallbackFrames == 0, $"every creature frame asked for exists in the atlas ({renderer.FallbackFrames} fell back)");
             GD.Print($"EFFECTS_ACCEPTANCE_PASS tick={bridge.Snapshot.Tick}");
             GetTree().Quit(0);
         }
