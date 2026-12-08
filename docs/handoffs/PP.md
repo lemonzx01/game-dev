@@ -1,6 +1,23 @@
 # Handoff PP — predator–prey balance (Claude Code, 2026-12-09)
 
-State: IN_PROGRESS. Agent: Claude Code. Branch `feat/PP-predator-prey`, worktree `worktrees/PP-claude`.
+State: BLOCKED on an owner decision (2026-12-09). Agent: Claude Code. Branch `feat/PP-predator-prey`, worktree
+`worktrees/PP-claude`.
+
+**Result: acceptance NOT MET; no simulation change kept.** Report: `docs/reports/PP-predator-prey.md`. The LR baseline and
+seven variants (wolves kept out of town grounds, roaming and pup changes, a head cap of 10, a yearly litter limit, litters
+of 3, no taming of adults, spread founder ages) ran 20 worlds × 240 days: no variant keeps a wild breeding pair to the end
+on any world, and every variant leaves fewer deer, sheep and rabbits than LR. Main findings: on LR the towns' guards are
+what holds the wolves down (wolves walk into grounds to drink and eat and are killed there); a head cap locks the age
+structure (the founders and first litters fill it, then all turn elder together); the wolf's life history (70-day life,
+about two breeding seasons, one litter of 2 per season) leaves almost no margin for a population this small.
+
+On this branch: `Tests/WorldReport/Program.cs` reports wild wolves (`wildWolves`, `wildWolfPeak`, `wildAdultFemales`,
+`wildAdultMales`, `wolvesTamed` in SUMMARY); the report and this handoff. Simulation is LR's (schema 30, golden
+`BE7EB41E…`, Simulation.Tests 248/248). The removed options are described in the report for a rebuild.
+
+**Owner decision needed (one of, each untested):** A. wolves arrive from the map edge when no wild pair is left (needs the
+owner's OK, one task); B. change the wolf's life history (longer life or smaller appetite; screen first with WorldReport
+`--species`, no code); C. accept that wolves die out on long runs (PP closes as not met, K36 to KNOWN_ISSUES).
 **Stacked on LR** (`feat/LR-longrun` 498eb2a, unmerged): LR changed `RoamsForNeeds` and lets hungry sheep graze outside their
 pen, both of which this task touches, and the A/B baseline is LR, not main. Merge LR first.
 
@@ -23,5 +40,5 @@ Acceptance (fixed 2026-12-09, before design; realism preset, WorldReport opening
 - Default options unchanged (golden hash moves only with the schema); save/load continues identically; step time not
   measurably worse (timed one run at a time).
 
-Schema chain: MKT 30 and LR 30 (whichever merges second goes to 31); PP adds options on top of LR, so PP takes the next
-number after both (31 if MKT is not merged first, else 32), regenerating the golden hash.
+Schema chain: MKT 30 and LR 30 (whichever merges second goes to 31). As it stands PP changes no simulation code and needs
+no schema number; any option added after the owner's decision takes the next number after both.

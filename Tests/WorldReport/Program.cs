@@ -10,6 +10,7 @@ try
     var report = new Report(settings);
     long cursor = 0;
     var trace = settings.TraceWolves ? new WolfTrace() : null; // RP: daily wolf hunting diagnostics
+    var wild = new WildWolves(); // PP: wolves not tamed to a town
     for (int day = 1; day <= settings.Days; day++)
     {
         var row = new Day(day);
@@ -30,12 +31,14 @@ try
                 {
                     row.Record(e, id => world.ReadEntityDetails(new WorldId(1), new EntityId(id))?.SpeciesKey ?? 0);
                     trace?.Record(e, id => world.ReadEntityDetails(new WorldId(1), new EntityId(id))?.SpeciesKey ?? 0);
+                    wild.Record(e, id => world.ReadEntityDetails(new WorldId(1), new EntityId(id))?.SpeciesKey ?? 0);
                 }
                 cursor = page.NextCursor;
             } while (cursor < page.LatestSequence);
             if (day == 1 && t == 0) report.Opening = Day.Population(world.ReadSnapshot());
         }
         row.Alive = Day.Population(world.ReadSnapshot());
+        wild.EndDay(world.ReadSnapshot());
         trace?.EndDay(day, world);
         row.Towns = world.ReadSettlements().ToArray();
         Array.Sort(elapsed);
@@ -51,6 +54,7 @@ try
     var speciesBirths = report.Days.SelectMany(d => d.SpeciesBirths).GroupBy(kv => kv.Key).ToDictionary(g => g.Key, g => g.Sum(kv => kv.Value));
     long deaths = speciesDeaths.Values.Sum(), starved = speciesDeaths.Where(kv => kv.Key.Cause == DeathCause.Starvation).Sum(kv => kv.Value);
     int alive = last.Alive.Values.Sum();
+    var (wildFemales, wildMales) = wild.Adults(world);
     Console.WriteLine("SUMMARY " + System.Text.Json.JsonSerializer.Serialize(new
     {
         seed = settings.Seed, days = settings.Days, body = settings.Body, alive,
@@ -67,6 +71,7 @@ try
         harvests = report.Days.Sum(d => d.Events.GetValueOrDefault(EventKinds.Harvested)),
         food = last.Towns.ToDictionary(t => t.Name, t => t.Food),
         towns = last.Towns.ToDictionary(t => t.Name, t => new { pop = t.Population, houses = t.Houses, homeless = t.Homeless, wood = t.Wood }),
+        wildWolves = wild.Count, wildWolfPeak = wild.Peak, wildAdultFemales = wildFemales, wildAdultMales = wildMales, wolvesTamed = wild.TamedFromWild,
     }));
 }
 catch (Exception ex) when (ex is ArgumentException or IOException or InvalidOperationException or UnauthorizedAccessException)
@@ -151,6 +156,46 @@ internal sealed class Day(int number)
 
     private static void Add<T>(Dictionary<T, long> counts, T key) where T : notnull =>
         counts[key] = counts.GetValueOrDefault(key) + 1;
+}
+
+/// <summary>
+/// PP: wolves not tamed to a town, counted at the end of each day. A wolf is tamed once a townsperson tames it (AnimalTamed,
+/// Amount = species) or when it is born to a tamed mother (raised tame); tame status never ends, so the events are exact.
+/// </summary>
+internal sealed class WildWolves
+{
+    private readonly HashSet<long> tamed = [];
+    private List<EntityId> alive = [];
+    public int Count => alive.Count;
+    public int Peak { get; private set; }
+    public int TamedFromWild { get; private set; }
+
+    public void Record(WorldEvent e, Func<long, int> speciesOf)
+    {
+        if (e.Kind == EventKinds.AnimalTamed && e.Amount == SpeciesCatalog.Wolf && tamed.Add(e.Target)) TamedFromWild++;
+        else if (e.Kind == EventKinds.EntityBorn && tamed.Contains(e.Actor) && speciesOf(e.Target) == SpeciesCatalog.Wolf) tamed.Add(e.Target);
+    }
+
+    public void EndDay(WorldSnapshot snapshot)
+    {
+        alive = snapshot.Chunks.SelectMany(c => c)
+            .Where(r => r.VisualKey == SpeciesCatalog.Wolf && r.LifeState == LifeStates.Alive && !tamed.Contains(r.Id.Value))
+            .Select(r => r.Id).ToList();
+        Peak = Math.Max(Peak, alive.Count);
+    }
+
+    /// <summary>Wild wolves of breeding age (stage Adult; juveniles and elders do not breed) by sex.</summary>
+    public (int Females, int Males) Adults(SimulationWorld world)
+    {
+        int females = 0, males = 0;
+        foreach (var id in alive)
+            if (world.ReadEntityDetails(new WorldId(1), id) is { Stage: LifeStage.Adult } d)
+            {
+                if (d.Sex == Sex.Female) females++;
+                else if (d.Sex == Sex.Male) males++;
+            }
+        return (females, males);
+    }
 }
 
 /// <summary>RP: per-day wolf hunting diagnostics (printed as WOLF lines).</summary>
