@@ -1,11 +1,25 @@
 # Handoff LR — long-run collapse (Claude Code, 2026-12-08)
 
-State: CLAIMED / DIAGNOSING. Branch `feat/LR-longrun`, worktree `worktrees/LR-claude`, from main (independent of MKT; main shows the same collapse).
+State: **READY FOR OWNER REVIEW.** Branch `feat/LR-longrun`, worktree `worktrees/LR-claude`, from main 27a4664 (independent
+of MKT). Not merged, not pushed.
 
-Problem (new, to be K36 at integration): over 240 days (seeds 1–4, realism preset) every world loses all its wolves
-(days 63–80) and rabbits (days 111–202), and 2–3 of 4 lose deer, on main and on MKT alike. Towns grow to 77–175 people and
-stop only when their grounds are full (no house site); stores then swing to 0 in winter. Seed 1 had 71–96 human exposure
-deaths. One hour of play at x1 is 15 sim days (x8: 120), so this is reachable in a long session.
+Problem (new, K36 at integration): over 240 days every world loses all its wolves and most lose rabbits and deer, on main
+and on MKT alike. Diagnosis and numbers: `docs/reports/LR-longrun.md`.
 
-Plan: measure first (per-species births and deaths by cause and killer over time, what people take from the wild, wild-food
-stock), 20 seeds × 150 days; then design a fix with acceptance on long runs. COL (daughter towns) waits for this.
+Two causes found: (1) wolves eat every herbivore and then starve (predator–prey has no stable balance; not fixed here,
+proposed next); (2) tamed animals and sheep are leashed to grounds the herd has grazed bare and starve in winter (fixed).
+
+Fix: `BodyConfig.HungryLeashExtra` (0 by default, 8 in the realism preset): a hungry tamed or farm animal may graze up to
+8 tiles beyond its leash, keeps that leash while still outside, and a fed one outside heads home; tamed animals roam for
+food when the extra is on. Starvation deaths −63% at 60 days (100 worlds) and −67% at 240 days (20 worlds); worlds without
+rabbits at day 240: 17 → 6 of 20; without deer: 8 → 4. Wolves still die out everywhere. Step time unchanged.
+
+Checks: Simulation.Tests 248/248 (new `LRTests.cs`, 10 cases, mutation-checked); Game build 0 warnings; 7 Godot
+acceptances pass.
+
+**Merge notes**
+- State schema 29 → 30 here. MKT also takes 30: whichever merges second bumps to 31 and regenerates the golden hash
+  (`dotnet <Tests bin>/Headless.dll 42 100 | head -1`).
+- Not edited in this branch (integration): TASKS, PROGRESS, KNOWN_ISSUES. Add K36 (wolves die out on long runs, predator–
+  prey balance), the taming volume question (about 100 tamed per world in 60 days), seed 1 human exposure deaths, and the
+  sheep trade-off (more sheep eaten while grazing outside; flocks lost in 3 of 20 worlds vs 1).
