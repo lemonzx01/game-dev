@@ -16,7 +16,7 @@ rarely (56 tames in 100 worlds x 60 days), because a person sneaked in, fed once
 ## Evidence
 - 232/232 test groups (11 new K2 cases). Save/load sweep: seeds 2, 9, 14, 17, 55 days, a round trip every 29 ticks, no divergence.
 - 7 Godot acceptances pass. Benchmark 1000 entities: p99 1.75 ms.
-- Two review rounds; findings fixed except the limits below.
+- Two review rounds; findings fixed except those listed under Limits.
 
 ## 100 worlds x 60 days, off vs on (950/970)
 | | off | on |
@@ -36,4 +36,12 @@ at 850, 364 and 18.
 - No dragon appears in the report worlds, so dragon taming is covered by tests only.
 - Not watched on screen.
 - While courting there is no path search: one blocked greedy step gives the animal up for a while.
-- The cause of the sheep and starvation changes was not traced (more wolves in the world is the likely one).
+- Timid feeders drop a feared nearest tame candidate instead of looking past it (deer tames -5%, rabbit -4%).
+- An incomplete look for other beasts (very crowded spot, or late in a tick's query budget) counts as danger.
+
+## What the numbers say
+- Fights started fell by almost half; wolf combat deaths fell 914 to 394. Not attributed (likely tamed wolves are no longer
+  treated as town threats). Wild wolves held level partly because fewer were killed, and more of them later starve:
+  wolf starvation rose 857 to 1188, more than the whole rise of 200, so other species starved slightly less.
+- Sheep (100 worlds): born 8451 to 7699, predation 2785 to 2976, starvation 649 to 668, thirst 1412 to 1556.
+  Tamed wolves cannot hunt livestock. A likely cause of fewer births is that sheep still fear a town's tame wolf; not tested.
