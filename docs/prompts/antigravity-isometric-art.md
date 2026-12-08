@@ -127,34 +127,56 @@ The first dragon (`12-dragon.png`) is drawn side-on, so its "back" frames still 
 frame is nearly the same as its idle frame, and its outline and shading differ from the villagers and the wolf. The owner
 found it odd, showed red dragon pictures they like, then chose a wyvern ("เปลี่ยนมังกรให้เป็น Wyvern ดีกว่าเท่กว่า"):
 two legs, and the wings are its arms. The simulation species stays the dragon; only its art changes (the importer reads
-this file as the `dragon` sprites). Paste this message into Antigravity:
+this file as the `dragon` sprites).
+
+Then the owner showed the look they want (2026-12-08, "อยากได้สไตแบบนี้"): three dragon study sheets in a realistic,
+natural-history style. What to take from them, as style only (they are someone else's characters: never copy a design,
+a name, a marking, a saddle or a harness):
+- a believable animal, an apex predator: lean and muscular, heavy armour scales, not a fairy-tale or cartoon dragon;
+- a wyvern: two hind legs, the wings are the arms; on the ground it walks on its hind legs and folded wing wrists;
+- a long angular head like a crocodile crossed with a bird of prey, with a crown of horns, brow spikes and many teeth;
+- a ridge of spines from the head down the back to the tail, paler plated belly scales;
+- huge leathery wings with visible veins, bony fingers and a ragged trailing edge;
+- a long muscular tail ending in a bladed spade;
+- deep red scales with golden horns and spine tips (the owner's red references and this sheet agree).
+
+The owner then said a dragon or a wyvern is fine ("มังกรหรือไวเวิร์นก็ได้"): the style matters more than the leg count.
+The prompt keeps the wyvern, which is what the study sheets show.
+
+At game size the wyvern is about 60 px tall, so the pixel art can only keep the silhouette and the main colours: the
+wing-walking pose, the spiked head, the spade tail, the red and gold. Paste this message into Antigravity:
 
 > Generate ONE image only. Do not edit any code, docs, settings or git; do not commit; do not run builds.
 > Save it as PNG named exactly `12b-wyvern.png` into `Assets/Source/iso-art-2026-12-08/`. Do not touch any other file.
-> Attach 3 references: the owner's red dragon picture (the one breathing fire, wings raised) for colours and detail, and
-> our own `Assets/Source/iso-art-2026-12-08/11-wolf.png` and `Assets/Source/iso-art-2026-12-08/05-villager.png`.
-> The dragon picture is a look reference only: do not copy it, and do not give the wyvern front legs.
+> Attach 3 references: the owner's red dragon study sheet (wings spread, red with gold horns), the owner's bronze dragon
+> study sheet (the one walking on its wings at the bottom), and our own `Assets/Source/iso-art-2026-12-08/11-wolf.png`.
+> The two study sheets are style and anatomy references only: make an original creature, do not copy them, no saddle,
+> no harness, no rider, no text.
 > When done, reply with the file name and the image tool/model used.
 
 ```
-Isometric 2:1 pixel art creature sheet for a medieval fantasy village simulation, in the same pixel density and outline
-weight as the attached wolf and villager, light from the upper left.
-A fierce RED WYVERN: deep red scales shading to dark crimson, cream-coloured belly plates down the chest and throat, two
-curved dark grey horns swept back, a spiky frill behind the jaw, amber eyes, a long whip tail ending in a barbed spade.
-Wyvern anatomy, NOT a four-legged dragon: only two legs, thick muscular hind legs with big talons, and the wings ARE its
-arms. Each wing is a long bat-like arm with dark red membranes, clear finger bones and a hooked claw at the wrist.
-On the ground it stands on its two hind legs and leans forward on the folded wing wrists, like a bat or a pterosaur,
-with a long S-curved neck held high and the head forward. Natural proportions, not cute, not chibi, no big head.
+Isometric 2:1 pixel art creature sheet for a medieval fantasy village simulation, in the same pixel density, outline
+weight and three-quarter isometric view as the attached wolf, light from the upper left.
+An original RED WYVERN drawn like a real wild animal from a natural-history study, an apex predator, not a cartoon:
+lean, muscular and heavily armoured with overlapping deep red scales, darker crimson in the shadows, golden highlights on
+the horns and spine tips, paler cream-red plated belly scales.
+A long angular head like a crocodile crossed with a bird of prey: a crown of swept-back golden horns, brow spikes, a
+row of jaw spikes and many sharp teeth; amber eyes. A long powerful neck. A ridge of golden-tipped spines from the
+head down the back to the tail. A long muscular tail ending in a bladed spade.
+Wyvern anatomy, NOT a four-legged dragon: only two legs, thick hind legs with big talons, and the wings ARE its arms:
+huge leathery wings with dark red membranes, visible veins, long bony fingers, a ragged trailing edge and a hooked claw
+at each wrist. On the ground it walks on its hind legs and the knuckles of its folded wings, like a bat, head low and
+forward like a stalking predator.
 TRUE isometric three-quarter views like the attached wolf, not a side view:
 top row facing DOWN-RIGHT toward the viewer (we see the chest, the face and the right flank, the tail goes up-left
-behind it); bottom row facing UP-RIGHT away from the viewer (we see the back, the folded wings from behind and the back of
-the head, the tail comes toward the lower left).
+behind it); bottom row facing UP-RIGHT away from the viewer (we see the back, the spine ridge, the folded wings from
+behind and the back of the head, the tail comes toward the lower left).
 Each row, left to right, 6 frames: standing, walk 1, walk 2, walk 3, walk 4, breathing fire forward.
-The 4 walk frames must clearly differ: a heavy two-legged stalk where the hind legs alternate and the wing wrists push off
-the ground in turn, the body stays level.
-Wings are folded as front limbs in standing and walking; when breathing fire it rears up on its hind legs with the wings
-spread wide and high, and the fire is a bright yellow-orange jet from the jaws.
-The wyvern is about 64 pixels tall standing in native pixels, feet on the same baseline in every frame.
+The 4 walk frames must clearly differ: a heavy four-point stalk where hind legs and wing wrists move in turn, the body
+stays level.
+When breathing fire it rears up on its hind legs with the wings spread wide and high, and the fire is a bright
+yellow-orange jet from the jaws.
+About 64 pixels tall standing in native pixels, feet on the same baseline in every frame.
 Leave at least 12 pixels of magenta between frames so wings and tails never touch.
 Crisp pixel art scaled up 4x nearest-neighbor, flat solid magenta #FF00FF background, no text, no ground, no shadow.
 ```
