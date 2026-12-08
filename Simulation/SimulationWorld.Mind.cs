@@ -396,6 +396,7 @@ public sealed partial class SimulationWorld
 
         EntityState? threat;
         int distance;
+        bool? courts = null; // K2: asked once per think, as looking for other beasts spends query budget
         if (!resuming || resumePhase == ScanPhase.NearestThreat)
         {
             if (!TryScanNearestThreat(e, now, out threat, out distance)) return;
@@ -408,7 +409,7 @@ public sealed partial class SimulationWorld
             }
             e.Mind.PendingThreatId = threat?.Id.Value ?? 0;
             e.Mind.PendingThreatDist = distance;
-            if (threat is not null) OnThreatSeen(e, threat, distance, now); // danger raises fear and is remembered
+            if (threat is not null && !(courts = IsCourting(e, threat, now)).Value) OnThreatSeen(e, threat, distance, now); // danger raises fear and is remembered
             if (!resuming)
                 ScheduleThink(e, now + (threat is null ? cfg.ThinkIntervalTicks : cfg.DangerThinkIntervalTicks));
         }
@@ -421,6 +422,15 @@ public sealed partial class SimulationWorld
             distance = threat is null ? 0 : Math.Abs(threat.X - e.X) + Math.Abs(threat.Y - e.Y);
         }
 
+        // K2: the animal a brave person is courting is no danger to them. After the scan, whose result neighbours share.
+        EntityState? courted = null;
+        if (threat is not null && (courts ?? IsCourting(e, threat, now)))
+        {
+            courted = threat;
+            threat = null;
+            distance = 0;
+        }
+
         if (!IsAsleep(e) && (!resuming || resumePhase <= ScanPhase.Heal)) // FIX-R3 #6: no casting in one's sleep
         {
             if (!TryScanHealTarget(e, now, out var healTarget)) return;
@@ -431,6 +441,7 @@ public sealed partial class SimulationWorld
         var town = SettlementOf(e);
         bool inTownAlarm = IsTownAlarmActiveForMember(e, town, now);
         if (threat is null && !inTownAlarm && current is not (ActionKind.Idle or ActionKind.Wander) && now < e.Mind.CommitUntil
+            && (courted is null || current == ActionKind.Tame || OnCooldown(e.Mind, ActionKind.Tame, now)) // K2: a chance not to wait on
             && !(IsAsleep(e) && NeedsUrgent(e, now))) // FIX-R3 #9: hunger or thirst wakes a sleeper
         {
             ClearScanState(ref e.Mind);
@@ -460,8 +471,10 @@ public sealed partial class SimulationWorld
                 : null;
         }
 
+        if (townThreat is not null && townThreat == courted) townThreat = null;
+
         EntityState? mateTarget = null;
-        if (threat is null && current != ActionKind.Mate && CanAttemptMate(e, now))
+        if (threat is null && courted is null && current != ActionKind.Mate && CanAttemptMate(e, now))
         {
             if (!resuming || resumePhase <= ScanPhase.Mate)
             {
@@ -477,7 +490,11 @@ public sealed partial class SimulationWorld
 
         var v = e.Vitals.At(now, options.Vitals);
         EntityState? tameTarget = null;
-        if (threat is null && current != ActionKind.Tame && !OnCooldown(e.Mind, ActionKind.Tame, now)
+        if (courted is not null)
+        {
+            if (current != ActionKind.Tame && !OnCooldown(e.Mind, ActionKind.Tame, now)) tameTarget = courted;
+        }
+        else if (threat is null && current != ActionKind.Tame && !OnCooldown(e.Mind, ActionKind.Tame, now)
             && IsEligibleFeeder(e, now, out _) && v.Hunger < cfg.EatStartNeed && v.Thirst < cfg.DrinkStartNeed)
         {
             if (!resuming || resumePhase <= ScanPhase.Tame)
@@ -490,6 +507,8 @@ public sealed partial class SimulationWorld
             {
                 tameTarget = entities[tai];
             }
+            // K2: nobody sets out to feed a beast they would run from on arrival.
+            if (BraveTamingOn && tameTarget is not null && ThreatTo(e, tameTarget) && !DaresToFeed(e, tameTarget, now)) tameTarget = null;
         }
 
         if (resuming)
@@ -544,7 +563,9 @@ public sealed partial class SimulationWorld
             candidates[n++] = (TownCfg.WorkScore, ActionKind.Work);
         // Taming a nearby wild animal when safe, fed and the town can spare food (T019).
         if (threat is null && !inTownAlarm && (current == ActionKind.Tame || tameTarget is not null))
-            candidates[n++] = (TameCfg.TameScore, ActionKind.Tame);
+            // K2: face to face with a beast they dare to feed, a brave person puts ordinary work aside for it.
+            candidates[n++] = (courted is null && !(current == ActionKind.Tame && BraveTamingOn && IsFearedTarget(e)) ? TameCfg.TameScore
+                : Math.Max(TameCfg.TameScore, TownCfg.WorkScore + cfg.InertiaBonus + 1), ActionKind.Tame);
         // Reading when fed, safe and the town has no work for this member (T017).
         if (threat is null && !inTownAlarm && (current == ActionKind.Read || WantsToRead(e, v)))
             candidates[n++] = (SkillCfg.ReadScore, ActionKind.Read);

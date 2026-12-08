@@ -2,21 +2,21 @@ namespace FantasyWorld.Simulation;
 
 /// <summary>Taming tuning (T019). Feeding costs town food; the animal may refuse; trust builds per accepted feed.</summary>
 public sealed record TamingConfig(int TameScore = 120, long FoodReserve = 40, int TrustPerFeed = 20, int TrustLostOnRefusal = 10,
-    int BaseAcceptPercent = 65, int CooldownTicks = 60, int GiveUpTicks = 120)
+    int BaseAcceptPercent = 65, int CooldownTicks = 60, int GiveUpTicks = 120, int BraveTamer = 950, int BraveTamerStrong = 970)
 {
     public static TamingConfig Default { get; } = new();
 
     internal void Validate()
     {
         foreach (long v in new[] { TameScore, TrustPerFeed, CooldownTicks, GiveUpTicks }) ArgumentOutOfRangeException.ThrowIfLessThan(v, 1);
-        foreach (long v in new[] { FoodReserve, TrustLostOnRefusal }) ArgumentOutOfRangeException.ThrowIfNegative(v);
+        foreach (long v in new[] { FoodReserve, TrustLostOnRefusal, BraveTamer, BraveTamerStrong }) ArgumentOutOfRangeException.ThrowIfNegative(v);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(BaseAcceptPercent, 100);
         ArgumentOutOfRangeException.ThrowIfNegative(BaseAcceptPercent);
     }
 
     internal void WriteCanonical(BinaryWriter w)
     {
-        foreach (long v in new[] { TameScore, FoodReserve, TrustPerFeed, TrustLostOnRefusal, BaseAcceptPercent, CooldownTicks, GiveUpTicks }) w.Write(v);
+        foreach (long v in new[] { TameScore, FoodReserve, TrustPerFeed, TrustLostOnRefusal, BaseAcceptPercent, CooldownTicks, GiveUpTicks, BraveTamer, BraveTamerStrong }) w.Write(v);
     }
 }
 
@@ -52,6 +52,105 @@ public sealed partial class SimulationWorld
         IsEligibleFeeder(feeder, now, out _) && animal.LifeState == LifeStates.Alive && animal.TamedTo == 0
         && animal.SettlementId == 0 && SpeciesOf(animal) is { TameTrust: > 0 } && !HasActiveAttemptClaim(animal, feeder, now);
 
+    // ---- K2: courage ---------------------------------------------------------------------------
+
+    private bool BraveTamingOn => TameCfg.BraveTamer <= 1000; // above the bravery scale: switched off
+
+    private struct OtherBeastVisitor : IGridVisitor
+    {
+        public SimulationWorld World;
+        public EntityState Actor, Courted;
+        public long Now;
+        public bool Found;
+
+        public bool Visit(long id)
+        {
+            World.candidateVisitsThisTick++;
+            if (id == Actor.Id.Value || id == Courted.Id.Value) return true;
+            var o = World.entities[World.FindLive(id)];
+            if (o.LifeState != LifeStates.Alive || !World.ThreatTo(Actor, o)) return true;
+            int d = Math.Abs(o.X - Actor.X) + Math.Abs(o.Y - Actor.Y);
+            if (d > World.MindCfg.PerceptionRadius) return true;
+            Found = d <= World.DangerCfg.VillagerFleeDistance || World.IsStrongThreat(o, Now)
+                || o.Mind.Kind is ActionKind.Hunt or ActionKind.Defend && o.Mind.TargetEntity == Actor.Id.Value;
+            return !Found;
+        }
+    }
+
+    /// <summary>The scan reports only the nearest beast, so before overlooking that one, look for another that matters.</summary>
+    private bool AnotherBeastMatters(EntityState e, EntityState courted, long now)
+    {
+        int visits = QuerySliceBudgetNow();
+        if (visits <= 0) return true; // unable to look: stay wary
+        int bucket = 0;
+        long last = 0;
+        var visitor = new OtherBeastVisitor { World = this, Actor = e, Courted = courted, Now = now };
+        bool complete = grid.QueryRange(e.X, e.Y, MindCfg.PerceptionRadius, 0, 0, visits, ref bucket, ref last, ref visitor, out _);
+        return visitor.Found || !complete && !visitor.Found;
+    }
+
+    /// <summary>Brave enough, free and unhurt by it: this person could walk up to this feared animal and feed it.</summary>
+    private bool DaresToFeed(EntityState e, EntityState animal, long now)
+    {
+        if (!CanFeedAnimal(e, animal, now)) return false;
+        bool engaged = e.Mind.Kind == ActionKind.Tame && e.Mind.TargetEntity == animal.Id.Value
+            || animal.TamerId == e.Id.Value && now < animal.TameAttemptUntil;
+        if (!engaged && InTownGrounds(animal.X, animal.Y)) return false; // a beast among the houses is a matter for defence
+        if (e.UnreachableFoe == animal.Id.Value && e.UnreachableUntil > now && Math.Abs(animal.X - e.X) + Math.Abs(animal.Y - e.Y) > 1) return false;
+        if (e.Psyche.Bravery < (IsStrongThreat(animal, now) ? TameCfg.BraveTamerStrong : TameCfg.BraveTamer)) return false;
+        if (animal.Mind.Kind is ActionKind.Hunt or ActionKind.Defend && animal.Mind.TargetEntity == e.Id.Value) return false;
+        foreach (var m in e.Psyche.Memories)
+            if (m.Kind == MemoryKind.WasAttacked && m.Subject == animal.Id.Value && now - m.LastRelevantTick <= PsyCfg.DangerMemoryTicks) return false;
+        var v = e.Vitals.At(now, options.Vitals);
+        // Only the fit: nobody hurt, ill, worn out or due in bed.
+        return v.Hunger < MindCfg.EatStartNeed && v.Thirst < MindCfg.DrinkStartNeed && v.Health >= BodyCfg.InjuredRestHealth
+            && !IsSick(e, now) && FatigueAt(e.Mind, now) < MindCfg.RestStartFatigue && !WantsToSleep(e, v, now)
+            && !IsTownAlarmActiveForMember(e, SettlementOf(e), now) && !AnotherBeastMatters(e, animal, now);
+    }
+
+    /// <summary>
+    /// The feared animal this person is dealing with right now and so does not treat as a danger: one they are walking up to,
+    /// one they fed a moment ago, or one they are free to start on.
+    /// </summary>
+    private bool IsCourting(EntityState e, EntityState animal, long now)
+    {
+        if (!BraveTamingOn || !DaresToFeed(e, animal, now)) return false;
+        if (e.Mind.Kind == ActionKind.Tame) return e.Mind.TargetEntity == animal.Id.Value;
+        if (e.Mind.Kind is ActionKind.Flee or ActionKind.Sleep or ActionKind.Rest or ActionKind.Defend or ActionKind.Gather or ActionKind.Mate) return false;
+        if (animal.TamerId == e.Id.Value && now < animal.TameAttemptUntil) return true;
+        // Free to start: ordinary work can wait for such a chance; sleep, a fight, an alarm or a child's meal cannot.
+        if (e.Mind.Kind == ActionKind.Work && e.WorkGoal is WorkGoal.FetchForChild or WorkGoal.FeedChild) return false;
+        return !OnCooldown(e.Mind, ActionKind.Tame, now);
+    }
+
+    private bool IsFearedTarget(EntityState e) => FindLive(e.Mind.TargetEntity) is int i and >= 0 && ThreatTo(e, entities[i]);
+
+    /// <summary>A wild beast born to a tamed mother of a kind people fear is raised in the town, not loose inside it.</summary>
+    private void RaiseTame(EntityState mother, EntityState child)
+    {
+        if (!BraveTamingOn || mother.TamedTo == 0 || !options.Species.Values.Any(s => IsSapient(s) && s.Fears.Contains(child.Species))) return;
+        child.TamedTo = mother.TamedTo;
+        child.TamerId = mother.TamerId;
+        child.Trust = mother.Trust;
+        child.HomeX = mother.HomeX;
+        child.HomeY = mother.HomeY;
+        perceptionVersion++;
+    }
+
+    internal void RememberAttackForTest(long id, long foe)
+    {
+        var other = entities[FindLive(foe)];
+        Remember(entities[FindLive(id)], MemoryKind.WasAttacked, foe, other.X, other.Y, tick);
+    }
+
+    internal void SetClaimForTest(long id, long tamer, int ticks)
+    {
+        var e = entities[FindLive(id)];
+        e.TamerId = tamer;
+        e.TameAttemptUntil = tick + ticks;
+        perceptionVersion++;
+    }
+
     /// <summary>Metered scan for nearest untamed animal of a tameable species within perception without an active claim.</summary>
     private bool TryScanTameCandidate(EntityState e, long now, out EntityState? candidate)
     {
@@ -78,6 +177,14 @@ public sealed partial class SimulationWorld
         {
             int step = ChaseStep(e, animal);
             if (step >= 0) MoveTo(e, step);
+            else if (BraveTamingOn && ThreatTo(e, animal))
+            {
+                e.UnreachableFoe = animal.Id.Value; // K2: no way round to it; leave it be rather than stand staring
+                e.UnreachableUntil = now + 3 * MindCfg.UnreachableCooldownTicks;
+                e.Mind.NoWorkUntil = now + TameCfg.CooldownTicks;
+                FinishAction(e, now);
+                return;
+            }
             ScheduleStep(e, now + MoveTicks(e));
             return;
         }

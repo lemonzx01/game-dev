@@ -192,6 +192,7 @@ public sealed partial class SimulationWorld
         {
             long child = SpawnEntity(mother.X, mother.Y, mother.Species, now, Sex.Unspecified, mother.Id.Value, mother.PregnancyFather, born: true);
             if (HouseOf(mother) is { } bed) MoveInto(entities[FindLive(child)], bed);
+            RaiseTame(mother, entities[FindLive(child)]);
             long sequence = Emit(new WorldEvent(0, now, EventKinds.EntityBorn, 0, mother.Id.Value, child, mother.X, mother.Y, 0, mother.PregnancyFather), critical: true);
             milestones.Add(new WorldEvent(sequence, now, EventKinds.EntityBorn, 0, mother.Id.Value, child, mother.X, mother.Y, 0, mother.PregnancyFather));
             Remember(mother, MemoryKind.BecameParent, child, mother.X, mother.Y, now);
