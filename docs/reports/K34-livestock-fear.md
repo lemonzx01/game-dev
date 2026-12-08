@@ -13,7 +13,9 @@ No saved fields and no config change; the golden hash is unchanged (no tamed wol
 
 ## Evidence
 - 238/238 test groups (6 new K34 cases, the two review cases shown failing first).
-- 100 worlds x 60 days, main vs K34 (first fix version; final version re-measured below):
+- Save/load sweep (seeds 2, 9, 14, 17, 55 days): no divergence. 7 Godot acceptances pass.
+- Speed: main and K34 benchmarked alternately (1000 entities): K34 no slower (p50 2.1-2.6 ms vs 1.9-2.4 ms; the machine was busy, so absolute numbers are above the usual 1 ms).
+- 100 worlds x 60 days, main vs K34 (final code gives identical totals to the first version):
 
 | | main | K34 | paired diff per world (SE) |
 |---|---|---|---|
