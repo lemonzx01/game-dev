@@ -70,8 +70,8 @@ bare. Details:
 
 **Sheep: a trade-off to watch.** Sheep totals do not move (t −0.3), but flocks die out in 3 worlds on LR (seeds 1, 5, 13)
 and 1 on main (seed 17, which survives on LR). Rerun of those seeds with causes and the wolf count over time:
-- Seeds 5 and 13: on LR the wolves live longer (to about day 140 and 120, against 90 and 120 on main) and keep eating the
-  flock while it shrinks (sheep eaten 104 vs 68 and 79 vs 58; sheep starving 1 and 0 vs 20 and 10). Sheep births fall
+- Seeds 5 and 13: on LR more wolves survive the summer (days 71–91: 11 and 10–18 wolves, against 0–2 and 5–11 on
+  main; seed 5's last wolf dies about day 140 against day 90) and they keep eating the flock while it shrinks (sheep eaten 104 vs 68 and 79 vs 58; sheep starving 1 and 0 vs 20 and 10). Sheep births fall
   with the flock (160 vs 396, 80 vs 373). A hungry sheep that grazes outside its pen is easier for a wolf to reach, and
   the better-fed wolves last longer.
 - Seed 1 is near extinction on both builds: main falls to 3–6 sheep from day 61 on and recovers only late; LR falls to

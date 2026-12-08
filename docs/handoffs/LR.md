@@ -22,4 +22,4 @@ acceptances pass.
   (`dotnet <Tests bin>/Headless.dll 42 100 | head -1`).
 - Not edited in this branch (integration): TASKS, PROGRESS, KNOWN_ISSUES. Add K36 (wolves die out on long runs, predator–
   prey balance), the taming volume question (about 100 tamed per world in 60 days), seed 1 human exposure deaths, and the
-  sheep trade-off (more sheep eaten while grazing outside; flocks lost in 3 of 20 worlds vs 1; wolves live longer and eat more of a hungry flock grazing outside; seed 1 is borderline on both builds).
+  sheep trade-off (more sheep eaten while grazing outside; flocks lost in 3 of 20 worlds vs 1; more wolves survive and eat a hungry flock grazing outside; seed 1 is borderline on both builds).
