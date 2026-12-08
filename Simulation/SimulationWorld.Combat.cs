@@ -72,9 +72,15 @@ public sealed partial class SimulationWorld
         return townA == 0 || townA != townB;
     }
 
-    /// <summary>A living creature is a threat to e when e's species fears it, unless it is a beast tamed by e's town.</summary>
+    /// <summary>
+    /// A living creature is a threat to e when e's species fears it, unless it is a beast tamed by e's town, or (K34) a tamed
+    /// beast and e is livestock or tamed itself, which a tamed hunter spares (see CanHunt). Not while that beast is held by a
+    /// player or is fighting: those paths do not go through CanHunt. Depends only on e's species and town key and on the
+    /// other's state, so the shared threat scan stays valid.
+    /// </summary>
     private bool ThreatTo(EntityState e, EntityState other) =>
-        Fears(e, other.Species) && !(other.TamedTo != 0 && other.TamedTo == (e.SettlementId != 0 ? e.SettlementId : e.TamedTo));
+        Fears(e, other.Species) && !(other.TamedTo != 0 && other.TamedTo == (e.SettlementId != 0 ? e.SettlementId : e.TamedTo))
+        && !(other.TamedTo != 0 && other.PossessedBy == 0 && other.Mind.Kind != ActionKind.Defend && (e.TamedTo != 0 || SpeciesOf(e)?.Domestic == true));
 
     // ---- Damage --------------------------------------------------------------------------------
 
@@ -379,6 +385,12 @@ public sealed partial class SimulationWorld
         var e = entities[FindLive(id)];
         e.Mana = mana;
         e.ManaTick = tick;
+    }
+
+    internal void StartFightForTest(long id, long foe)
+    {
+        StartFight(entities[FindLive(id)], entities[FindLive(foe)], tick);
+        perceptionVersion++;
     }
 
     internal void SetTamedForTest(long id, int settlementId)
