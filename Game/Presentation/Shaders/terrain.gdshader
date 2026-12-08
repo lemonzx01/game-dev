@@ -2,9 +2,10 @@
 // forest, rock, snow and water are organic and shores get sand banks. MapRenderer bakes one signed distance field per
 // terrain class (in cells, + inside, - outside) into `fields`: r water, g forest, b mountain, a snow. Bilinear sampling of
 // a distance field gives smooth contours; a low-frequency noise warp makes them wander. The class at every cell centre
-// always matches the simulation map (the warp stays under half a cell; MapRenderer.GroundClassAt mirrors the decode).
+// matches the simulation map: the warp moves a sample at most 0.25 cell per axis, which keeps even a lone one-cell pond
+// or grove visible over its own centre (MapRenderer.GroundClassAt mirrors the decode without the warp). Lit like any
+// sprite: the day/night CanvasModulate and the town lamps' 2D lights fall on the ground too.
 shader_type canvas_item;
-render_mode unshaded;
 
 uniform sampler2D fields : filter_linear, repeat_disable;
 uniform vec2 map_size = vec2(128.0, 128.0);
@@ -45,7 +46,7 @@ void fragment() {
 	vec2 cell = vec2(px.x / 32.0 + px.y / 16.0, px.y / 16.0 - px.x / 32.0) * 0.5;
 	vec2 warp = vec2(fbm(cell * 1.3), fbm(cell * 1.3 + 31.7)) - 0.5;
 	warp += (vec2(vnoise(cell * 5.0 + 3.1), vnoise(cell * 5.0 + 9.4)) - 0.5) * 0.25;
-	vec4 sd = texture(fields, (cell + warp * 0.6) / map_size) * 8.0 - 4.0;
+	vec4 sd = texture(fields, (cell + warp * 0.4) / map_size) * 8.0 - 4.0;
 
 	float grain = hash(px);
 	float big = fbm(cell * 0.45);              // meadow-sized patches

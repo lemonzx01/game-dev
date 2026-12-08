@@ -42,8 +42,8 @@ the tests. The simulation is unchanged (`git diff main -- Simulation` is empty, 
 The owner asked for a prettier map like their reference: continuous grass, natural shores, woods that read as woods.
 - `Game/Presentation/Shaders/terrain.gdshader` paints the ground per world pixel instead of per diamond tile.
   - `MapRenderer.BakeFields` bakes one signed distance field per terrain class (water, forest, mountain, snow) into a
-    texture with one RGBA8 texel per cell. Bilinear sampling gives smooth borders; a slow noise warp (under half a cell)
-    makes them wander.
+    texture with one RGBA8 texel per cell. Bilinear sampling gives smooth borders; a slow noise warp
+    makes them wander (at most a quarter of a cell, so even a one-cell pond stays over its own cell).
   - Shores get a wet-sand line, a sand bank, a light waterline, a shallow band and deep water with slow ripples.
   - Grass is four greens in soft patches with sparse tufts and flowers; the forest floor is dark moss.
   - Every cell centre still shows the simulation's own terrain (Presentation acceptance checks all cells with
@@ -56,9 +56,14 @@ The owner asked for a prettier map like their reference: continuous grass, natur
   - Measured, whole map in view: drawing everything per frame took about 95 ms; with the baked layers the per-frame
     draw is under 1 ms. The terrain shader costs about 6% (147 against 156 fps at zoom 1).
 - The wheel now zooms out until the whole map fits, and the space outside the map is a dark slate colour.
+- The ground is lit like the sprites: night darkens it and the town lamps glow on it (an `unshaded` first version
+  stayed bright at night).
+- Zoomed out, the baked layer still draws scenery on a house or field cell outside the town clearing (only the
+  zoomed-in path skips occupied cells); creatures are a few pixels tall there.
 
 ![whole map](ISO-overview.png)
 ![town with the smooth ground](ISO-smooth-ground.png)
+![night: the ground darkens and the store lamp lights it](ISO-night-ground.png)
 
 ## Screenshots (Godot `--write-movie`, seed 1)
 ![town at noon](ISO-town-noon.png)
