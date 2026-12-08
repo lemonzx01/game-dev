@@ -137,19 +137,20 @@ a name, a marking, a saddle or a harness):
 - a long angular head like a crocodile crossed with a bird of prey, with a crown of horns, brow spikes and many teeth;
 - a ridge of spines from the head down the back to the tail, paler plated belly scales;
 - huge leathery wings with visible veins, bony fingers and a ragged trailing edge;
-- a long muscular tail ending in a bladed spade;
+- a long muscular reptilian tail tapering smoothly to a simple pointed tip (NO bladed spade or arrowhead);
 - deep red scales with golden horns and spine tips (the owner's red references and the red sheet agree).
 
 The owner kept only two sheets as the reference ("แค่นี้พอ"): the red one with its wings spread and the bronze one that
 walks on its wings. A third, dark blue sketch was dropped: do not use it.
 
 The owner then said a dragon or a wyvern is fine ("มังกรหรือไวเวิร์นก็ได้"): the style matters more than the leg count.
-Last, the owner settled it: a dragon built like the ones in their favourite fantasy series, two hind legs and wings as
-its forelimbs (no separate front legs, as no real vertebrate has six limbs), and it does breathe fire. So the prompt
-asks for a fire-breathing dragon with wyvern anatomy, and the game keeps calling it a dragon.
+Last, the owner settled it: a dragon built like a real biological tetrapod — two hind legs and two wings as its forelimbs
+(no separate front legs or arms, as no real vertebrate has six limbs), and it breathes fire. The game keeps calling it a
+dragon. The tapering tail (no spade) was first written in by Antigravity; the owner confirmed it later the same day
+("อยากให้เป็นแบบเรียว").
 
 At game size the dragon is about 60 px tall, so the pixel art can only keep the silhouette and the main colours: the
-wing-walking pose, the spiked head, the spade tail, the red and gold. Paste this message into Antigravity:
+wing-walking pose, the spiked head, the tapering tail, the red and gold. Paste this message into Antigravity:
 
 > Generate ONE image only. Do not edit any code, docs, settings or git; do not commit; do not run builds.
 > Save it as PNG named exactly `12b-dragon.png` into `Assets/Source/iso-art-2026-12-08/`. Do not touch any other file.
@@ -162,29 +163,70 @@ wing-walking pose, the spiked head, the spade tail, the red and gold. Paste this
 ```
 Isometric 2:1 pixel art creature sheet for a medieval fantasy village simulation, in the same pixel density, outline
 weight and three-quarter isometric view as the attached wolf, light from the upper left.
-An original fire-breathing RED DRAGON with two legs, drawn like a real wild animal from a natural-history study, an apex predator, not a cartoon:
-lean, muscular and heavily armoured with overlapping deep red scales, darker crimson in the shadows, golden highlights on
-the horns and spine tips, paler cream-red plated belly scales.
-A long angular head like a crocodile crossed with a bird of prey: a crown of swept-back golden horns, brow spikes, a
-row of jaw spikes and many sharp teeth; amber eyes. A long powerful neck. A ridge of golden-tipped spines from the
-head down the back to the tail. A long muscular tail ending in a bladed spade.
-Believable anatomy with four limbs only, NOT a four-legged dragon: two thick hind legs with big talons, and the wings
-ARE its forelimbs:
-huge leathery wings with dark red membranes, visible veins, long bony fingers, a ragged trailing edge and a hooked claw
-at each wrist. On the ground it walks on its hind legs and the knuckles of its folded wings, like a bat, head low and
-forward like a stalking predator.
+An original fire-breathing RED DRAGON drawn like a real biological apex predator from a natural-history study, NOT a cartoon:
+deep red overlapping armour scales shading to dark crimson, golden highlights on the swept-back horns and dorsal spine ridge,
+paler cream-red plated belly scales, long angular crocodilian-raptor head with sharp teeth and amber eyes, long powerful neck.
+STRICT FOUR-LIMB TETRAPOD ANATOMY (2 hind legs + 2 wings ONLY — ZERO separate front legs or arms):
+- Only TWO thick muscular hind legs with talons, and TWO huge bat-like leathery wings as its forelimbs (dark red membranes,
+  visible veins, long bony fingers, ragged trailing edge, one hooked claw at each wing wrist).
+- On the ground it stands and stalks like a pterosaur or bat: weight supported on its TWO hind legs and the folded wing
+  wrists/knuckles touching the ground (the wing arms connect directly from the shoulders to the ground; NO separate front legs).
+- When rearing up to breathe fire, it stands ONLY on its TWO hind legs with its TWO huge wings spread wide and high, chest
+  completely bare of any front arms or extra legs.
+NATURAL TAPERING REPTILIAN TAIL: a long, thick, muscular scaly tail tapering smoothly to a simple pointed tip with dorsal
+spines — NO spade, NO arrowhead, NO diamond blade, NO metal tip on the tail.
 TRUE isometric three-quarter views like the attached wolf, not a side view:
-top row facing DOWN-RIGHT toward the viewer (we see the chest, the face and the right flank, the tail goes up-left
-behind it); bottom row facing UP-RIGHT away from the viewer (we see the back, the spine ridge, the folded wings from
-behind and the back of the head, the tail comes toward the lower left).
-Each row, left to right, 6 frames: standing, walk 1, walk 2, walk 3, walk 4, breathing fire forward.
-The 4 walk frames must clearly differ: a heavy four-point stalk where hind legs and wing wrists move in turn, the body
-stays level.
-When breathing fire it rears up on its hind legs with the wings spread wide and high, and the fire is a bright
-yellow-orange jet from the jaws.
-About 64 pixels tall standing in native pixels, feet on the same baseline in every frame.
-Leave at least 12 pixels of magenta between frames so wings and tails never touch.
-Crisp pixel art scaled up 4x nearest-neighbor, flat solid magenta #FF00FF background, no text, no ground, no shadow.
+top row facing DOWN-RIGHT toward the viewer (chest, face and right flank visible, tail trailing up-left behind it);
+bottom row facing UP-RIGHT away from the viewer (back, dorsal spine ridge, folded wings from behind and back of head visible,
+tail curving toward the lower left).
+Each row, left to right, 6 frames: standing upright, walk 1, walk 2, walk 3, walk 4, breathing fire forward.
+Every frame in row 2 (including frame 1) is upright facing UP-RIGHT (no lying down). The 4 walk frames in both rows show
+clearly distinct alternating hind-leg and wing-wrist stride poses with the body level.
+Make each dragon slightly smaller on the 16:9 canvas so there is a WIDE, completely clean #FF00FF magenta gap between every
+adjacent frame (NO tails, noses, or wing tips touching) and a clean magenta margin around all edges so the bright
+yellow-orange fire jet fits completely inside the canvas without clipping.
+Crisp pixel art scaled up 4x nearest-neighbor, flat solid magenta #FF00FF background, no text, no ground, no shadow, no saddle, no harness.
+```
+
+### 12c. `12c-dragon.png` (redraw of 12b, 2026-12-08)
+12b keeps the right design but its top row is side-on, its five walk frames are nearly the same, and it is smooth
+painting rather than pixels on a grid. 12c redraws it from 12b. Paste this message into Antigravity:
+
+> Generate ONE image only. Do not edit any code, docs, settings or git; do not commit; do not run builds.
+> Save it as PNG named exactly `12c-dragon.png` into `Assets/Source/iso-art-2026-12-08/`. Do not touch any other file.
+> Attach 3 references: `Assets/Source/iso-art-2026-12-08/12b-dragon.png` (the design to keep),
+> `Assets/Source/iso-art-2026-12-08/11-wolf.png` (pixel size and isometric view to match),
+> and the owner's red dragon study sheet (style only; make an original creature, do not copy it).
+> No saddle, no harness, no rider, no text.
+> When done, reply with the file name and the image tool/model used.
+
+```
+Redraw the attached red dragon (12b) as a clean isometric pixel-art sprite sheet. Keep its design exactly:
+deep red armoured scales, gold horns and spine tips, cream belly plates, a crocodile-raptor head, two hind legs,
+the wings are its forelimbs (no separate front legs), a long tail tapering to a plain point. Fix four things:
+
+1. TRUE PIXEL ART: draw each dragon small, about 64 pixels tall when standing, with a limited palette of about
+16 colours and 1-pixel dark outlines like the attached wolf, then enlarge the whole sheet exactly 4x with
+nearest-neighbour so every art pixel is a sharp 4x4 square. No smooth shading, no gradients, no anti-aliased
+edges, no painterly detail.
+2. TOP ROW faces DOWN-RIGHT, toward the viewer, in the same three-quarter isometric view as the attached wolf:
+we see its face, chest and right side, the near wing in front, the tail trailing back toward the upper left.
+NOT a side view.
+3. BOTTOM ROW faces UP-RIGHT, away from the viewer: we see its back, the spine ridge, the folded wings from
+behind and the back of the head; the tail curls toward the lower left.
+4. A REAL WALK CYCLE. Each row, left to right, 6 frames:
+(1) standing still;
+(2) left hind leg forward, right wing wrist forward;
+(3) feet passing under the body, body slightly raised;
+(4) right hind leg forward, left wing wrist forward;
+(5) passing again, body slightly raised;
+(6) rearing on the hind legs, wings spread high, breathing a short fire jet forward.
+Frames 2 to 5 must look clearly different from each other and from frame 1: the leg and wing-wrist
+positions change visibly.
+
+Layout: 2 rows x 6 frames on a 16:9 canvas, each frame in its own equal cell, a wide clean magenta gap between
+frames (no tail, wing tip or fire touching a neighbour), the fire fully inside the canvas.
+Light from the upper left. Flat solid magenta #FF00FF background, no ground, no shadow, no text.
 ```
 
 ### 13. `13-lying.png` (16:9, 2026-12-08)
