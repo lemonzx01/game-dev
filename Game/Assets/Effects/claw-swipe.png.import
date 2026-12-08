@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c4len23ii1xpk"
-path="res://.godot/imported/collect-burst.png-44b6a5d9ea50e70d4f6a7ff1dec72b5c.ctex"
+uid="uid://dfs3pbkd0f83m"
+path="res://.godot/imported/claw-swipe.png-c6baa2fcf228fd9904b98da3125ea01e.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Assets/Effects/collect-burst.png"
-dest_files=["res://.godot/imported/collect-burst.png-44b6a5d9ea50e70d4f6a7ff1dec72b5c.ctex"]
+source_file="res://Assets/Effects/claw-swipe.png"
+dest_files=["res://.godot/imported/claw-swipe.png-c6baa2fcf228fd9904b98da3125ea01e.ctex"]
 
 [params]
 

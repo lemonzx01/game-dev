@@ -141,7 +141,7 @@ public partial class EffectsAcceptance : Node
             Check(dragon != 0 && bridge.Details(dragon)?.SpeciesKey == SpeciesCatalog.Dragon, "the dragon was spawned");
             Check(turnsSeen > 0 && bodiesChecked > 0, "the dragon moved sideways at least once (facing checked) and its frames were checked");
 
-            // Firebolt: a fireball flies, then lands as an impact; Heal and taming play their own effects.
+            // Firebolt: a fireball flies, then lands as an impact; Heal plays its ring; taming plays nothing (the feed reports it).
             effects.Advance(5f);
             Check(effects.ActiveCount == 0, "one-shots end");
             // A person casts at the dragon. FIX-R2 #10: the SpellCast and its Attacked arrive in different drains.
@@ -155,10 +155,10 @@ public partial class EffectsAcceptance : Node
                 new WorldEvent(0, t, EventKinds.AnimalTamed, 0, mage, dragon, target.X, target.Y, 1, SpeciesCatalog.Deer),
             ]);
             var names = effects.Active.OrderBy(n => n).ToArray();
-            Check(names.SequenceEqual(new[] { "collect-burst", "fireball", "heal-aoe" }), $"fireball in flight, no early impact across drains ({string.Join(",", names)})");
+            Check(names.SequenceEqual(new[] { "fireball", "heal-aoe" }), $"fireball in flight, no early impact across drains ({string.Join(",", names)})");
             Check(effects.PendingBoltCount == 0, "the bolt suppression was used once");
             effects.Handle([new WorldEvent(0, t, EventKinds.Attacked, 0, dragon, mage, target.X, target.Y, 0, 700_000)]);
-            Check(effects.Active.Count(n => n == "blunt-hit") == 1, "an unrelated melee hit still plays at once");
+            Check(effects.Active.Count(n => n == "blunt-hit") == 1, "the dragon's own attack plays at once (a scorching hit)");
             effects.Advance(0.6f);
             Check(!effects.Active.Contains("fireball") && effects.Active.Count(n => n == "blunt-hit") == 2, "the fireball landed as exactly one impact");
 
@@ -172,6 +172,23 @@ public partial class EffectsAcceptance : Node
             effects.Advance(5f); // fireballs land and start their impacts
             effects.Advance(5f); // the impacts finish
             Check(effects.ActiveCount == 0, "the flood fully expires");
+
+            // A wolf's bite rakes claw marks; events that are not a physical act (birth, death, a finished house, a paid
+            // trader, a guard's alarm, a taming) play no effect: the feed reports them.
+            Check(effects.MissingSheets == 0, $"every effect sheet loaded ({effects.MissingSheets} missing)");
+            long wolf = bridge.Snapshot.Chunks.SelectMany(c => c).First(r => r.VisualKey == SpeciesCatalog.Wolf && r.LifeState == LifeStates.Alive).Id.Value;
+            effects.Handle([
+                new WorldEvent(0, t, EventKinds.Attacked, 0, wolf, mage, target.X, target.Y, 0, 10_000),
+                new WorldEvent(0, t, EventKinds.EntityDied, 0, 0, mage, target.X, target.Y, 1),
+                new WorldEvent(0, t, EventKinds.EntityBorn, 0, mage, mage + 1, target.X, target.Y),
+                new WorldEvent(0, t, EventKinds.HouseBuilt, 0, mage, 1, target.X, target.Y, 1),
+                new WorldEvent(0, t, EventKinds.TradePaid, 0, 1, 1, target.X, target.Y, 5, 5),
+                new WorldEvent(0, t, EventKinds.GuardAlert, 0, mage, dragon, target.X, target.Y, 1),
+                new WorldEvent(0, t, EventKinds.AnimalTamed, 0, mage, dragon, target.X, target.Y, 1, SpeciesCatalog.Deer),
+            ]);
+            Check(effects.Active.SequenceEqual(new[] { "claw-swipe" }), $"a wolf's bite is a claw rake, nothing else plays ({string.Join(",", effects.Active)})");
+            effects.Advance(1f);
+            Check(effects.ActiveCount == 0, "the claw marks end");
 
             // FIX-R2 #11: a fireball in flight when the world is replaced never lands on the loaded world.
             string save = ProjectSettings.GlobalizePath("user://effects_acceptance.fws");

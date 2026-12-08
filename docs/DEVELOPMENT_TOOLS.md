@@ -5,7 +5,7 @@ Sources were read read-only through the GitHub API and raw files (README, LICENS
 All three agents (Codex, Claude Code, Antigravity) may use any tool here; nobody owns a tool.
 
 > **สรุปภาษาไทย**
-> - **ใช้อยู่แล้ว:** pixelfx (ทดสอบแล้ว ใช้ทำเอฟเฟกต์ในเกม)
+> - **ลบแล้ว (2026-12-08, เจ้าของสั่ง):** pixelfx เอฟเฟกต์ส่วนใหญ่ไม่เข้ากับเกม เก็บไว้เฉพาะ sheet ที่ export แล้ว 4 ตัว
 > - **ติดตั้งแล้วเมื่อ 2026-11-25 (เจ้าของอนุมัติ):**
 >   - jsfxr: สร้างเสียงประกอบแบบ offline เพราะเกมยังไม่มีเสียงเลย
 >   - awesome-gamedev-agent-skills: เลือกเฉพาะบางสกิลของ Godot และ C#
@@ -18,7 +18,7 @@ All three agents (Codex, Claude Code, Antigravity) may use any tool here; nobody
 
 | Tool | Category | License (code / assets) | Offline, no paid API | Fits Godot .NET + Windows | Installed? | Decision |
 |---|---|---|---|---|---|---|
-| [patch-gg/pixelfx](https://github.com/patch-gg/pixelfx) | Agent Skill + External Asset Tool | MIT (© Patch, © Hugo Duprez; some effects adapt Sprite Fusion, MIT) / outputs are ours | Yes (Node only, zero deps) | Yes (sprite sheets + JSON) | **Yes**: `F:\Code\pixelfx`, linked for all 3 agents | **Use now** (in use since T019) |
+| [patch-gg/pixelfx](https://github.com/patch-gg/pixelfx) | Agent Skill + External Asset Tool | MIT (© Patch, © Hugo Duprez; some effects adapt Sprite Fusion, MIT) / outputs are ours | Yes (Node only, zero deps) | Yes (sprite sheets + JSON) | **Removed 2026-12-08** (owner): checkout and skill links deleted | Exported sheets kept; not reinstalled |
 | [chr15m/jsfxr](https://github.com/chr15m/jsfxr) | External Asset Tool (SFX) | Unlicense (public domain) | Yes (`sfxr-to-wav` CLI, no runtime deps) | Yes (WAV → Godot AudioStreamWAV) | **Yes**: `F:\Code\jsfxr` @ `b7b6aa2` (installed 2026-11-25, owner approved) | **Use now** |
 | [gamedev-skills/awesome-gamedev-agent-skills](https://github.com/gamedev-skills/awesome-gamedev-agent-skills) | Agent Skills (79 + router) | Apache-2.0 (NOTICE: original work) | Yes (Markdown; Python only for its own validation) | Godot 4.7.2 + C# skills present | **Yes, 10 skills**: `F:\Code\gamedev-skills` @ `c6ca6c4`, linked for all agents (2026-11-25, owner approved) | **Use now** |
 | [skulitom/Pixelbolt](https://github.com/skulitom/Pixelbolt) | Agent Skill + MCP + External Asset Tool | MIT | Yes (Node ≥20, zero deps, "no API key, no network service") | Yes (PNG sheets; has a `godot/` addon folder) | No | Later trial (overlaps pixelfx + our Python generators) |
@@ -34,23 +34,10 @@ No tool needs a paid API. None is required by the game at runtime except a runti
 
 ## 2. Per-tool notes
 
-### pixelfx (installed, in use)
-- **Helps with:** VFX sprite sheets (fire, hits, heals, magic, weather…) without drawing by hand. Recolour, reseed and resize with `--opts`.
-- **Use:**
-  - Read `F:\Code\pixelfx\skills\pixelfx\SKILL.md`. Run the tools from `F:\Code\pixelfx`:
-    - `node tools/list.mjs <words>` to find effects
-    - `node tools/render.mjs <id> [--opts JSON]` and look at `records/<id>/contact.png`
-    - `--sheet` to export a sheet
-    - `node tools/check.mjs <id>` to check an effect
-  - Copy only the `.png` + `.json` into `Game/Assets/Effects/` and add a row to `Assets/CREDITS.md` with the effect id, options and pixelfx commit.
-- **Tested 2026-11-25:**
-  - `check.mjs` passes for all 4 shipped effects (`fire/fireball`, `impacts/blunt-hit`, `holy/heal-aoe`, `pickups/collect-burst`)
-  - re-rendering `fire/fireball` with the recorded options gives a sheet byte-identical to `Game/Assets/Effects/fireball.png` (SHA-256 prefix `d4370d98483162da`), so outputs are reproducible
-- **Limits:**
-  - default canvases are large (heal 256×136); scale with options (`reach`, `radius`, `height`) or in the renderer
-  - glow is baked into alpha
-  - presentation only; never drive outcomes
-  - do not use the skill's "Publish on Patch" step
+### pixelfx (removed 2026-12-08)
+- Used from T019 to ISO for VFX sheets. On the isometric map most of its effects did not fit: a wide baked glow showed as a grey box over grass, and pickups, labels and confetti are not things that happen in the world.
+- The owner had the checkout (`F:\Code\pixelfx`) and the skill links for all three agents removed (to the Recycle Bin).
+- Kept: `fireball`, `blunt-hit`, `heal-aoe` and `claw-swipe` in `Game/Assets/Effects/`, re-exported at commit 5294518 with `{"light":0.3}` and trimmed by `tools/art/trim_fx_glow.py`. Their sources and options are in `Assets/CREDITS.md`, and the MIT notice is `Game/Assets/Effects/LICENSE-pixelfx.txt`.
 
 ### jsfxr (installed)
 - **Helps with:** the game has **no sound at all**. jsfxr makes retro SFX (hit, explosion, power-up, pickup, blip) offline as WAV. It covers attacks, Firebolt, Heal, taming, deaths and UI clicks in minutes. The output is ours, and Unlicense means no attribution is needed.
@@ -86,7 +73,7 @@ No tool needs a paid API. None is required by the game at runtime except a runti
   - general: `procedural-gen`, `save-systems`, `game-feel`, `ai-behavior-trees-utility-ai`
 - **Install:**
   - shallow clone `F:\Code\gamedev-skills` (commit `c6ca6c4`, 8.2 MB)
-  - the 10 skills above are linked as Windows **junctions** (`New-Item -ItemType Junction`, no admin) into `%USERPROFILE%\.claude\skills`, `%USERPROFILE%\.agents\skills` (Codex) and `%USERPROFILE%\.geminintigravity\skills`, next to `pixelfx`
+  - the 10 skills above are linked as Windows **junctions** (`New-Item -ItemType Junction`, no admin) into `%USERPROFILE%\.claude\skills`, `%USERPROFILE%\.agents\skills` (Codex) and `%USERPROFILE%\.geminintigravity\skills`
   - no router, no other skills
 - **Checked before linking:**
   - each linked folder holds `SKILL.md` and `references/`; two also have small local GDScript helpers (`check_audio_buses.gd`, `test_character_controller.gd`)
@@ -102,7 +89,7 @@ No tool needs a paid API. None is required by the game at runtime except a runti
 ### Pixelbolt (later trial)
 - **Helps with:** editable JSON "recipes" for sprites, tiles, props and fluid-sim effects. It can re-read and fix single pixels. Candidates: houses, market stalls and banners for the warm-town look (P3/P4 in KNOWN_ISSUES).
 - **Why later:**
-  - it overlaps with pixelfx (effects) and our deterministic Python generators (`tools/art/*.py`)
+  - it overlaps with our deterministic Python generators (`tools/art/*.py`)
   - a 52 MB checkout
   - its default skill install (`npx -y pixelbolt@latest skill install`) fetches the latest version on every run; prefer a pinned local clone
 - Offline, MIT, zero runtime dependencies, no install hooks (checked `package.json`).
