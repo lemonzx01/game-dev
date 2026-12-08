@@ -3,12 +3,21 @@
 ## Message to paste into Antigravity
 > Generate images only. Do not edit any code, docs, settings or git; do not commit; do not run builds.
 > Use the prompts in `docs/prompts/antigravity-isometric-art.md`, in order, one image per prompt.
-> Attach the five style reference images in `Assets/Source/iso-reference-2026-12-08/` to every prompt.
+> Attach at most 3 style references per prompt from `Assets/Source/iso-reference-2026-12-08/`, as listed in the table below.
+> If the server reports no capacity (503), wait and retry the same prompt later; do not change the prompt.
 > Save each image as PNG, named exactly as given, into `Assets/Source/iso-art-2026-12-08/` (create the folder).
 > Do not touch any other folder. When done, list the files you saved and the image tool/model used.
 
 Claude Code does everything else (cleaning, cutting to exact pixels, sprite sheets, the isometric renderer, tests, commits).
 The reference images are style reference only (unknown licence): never copy them into the game.
+
+## References to attach (the tool takes at most 3)
+| Images | Attach |
+|---|---|
+| 1 terrain | `0-overview-pair.png`, `4-close-river-bank.jpg`, `3-close-field-farmhouse.jpg` |
+| 2 trees and rocks | `0-overview-pair.png`, `4-close-river-bank.jpg` |
+| 3 houses, 4 town | `0-overview-pair.png`, `5-close-market-dock.jpg`, `3-close-field-farmhouse.jpg` |
+| 5–12 characters and animals | `0-overview-pair.png`, `5-close-market-dock.jpg`, and `01-terrain.png` once it exists |
 
 ## Rules for every image
 - Isometric pixel art, 2:1 projection (a ground tile is a diamond twice as wide as tall), light from the top-left.
