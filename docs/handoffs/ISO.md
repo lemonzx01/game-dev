@@ -38,6 +38,11 @@ Task ID: ISO | agent: Claude Code (Antigravity drew the art and made a first imp
     or small (rabbit) by meat at the kill;
   - draw an abandoned town's houses, storehouse, well and stall with the ruin sprites (today only the label says "ruins");
   - in winter swap trees, bushes, boulders and roofs for the snowy sprites.
+- **Art batch 3 arrived (2026-12-09, Antigravity, sent by Claude Code at the owner's request):** `17-autumn.png` (prompt 17),
+  1344x756, in the same folder. Checked: 9 items as asked (trees A, B, C in autumn colour, tree A half bare, the berry bush;
+  dry grass A, grass B with fallen leaves, leaf-litter forest floor, harvested farmland), magenta background, tiles with the
+  same thin side edge as `01-terrain.png`. To do when ISO resumes: in autumn swap the deciduous trees and the berry bush,
+  and the grass, forest-floor and farmland tiles (late autumn: the half-bare tree A).
 - When `12b-dragon.png` arrives (a red two-legged dragon, wings as forelimbs; it replaces the `dragon` sprites):
   - measure its grid;
   - make the dragon's CREATURES entry 6 columns (idle, walk_0..3, attack);
