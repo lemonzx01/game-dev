@@ -1,8 +1,12 @@
-# Handoff MKT — demand-driven trade (Claude Code, 2026-12-08)
+# Handoff MKT — need-driven trade (Claude Code, 2026-12-08)
 
-State: IN_PROGRESS. Branch `feat/MKT-markets`, worktree `worktrees/MKT-claude`.
+State: READY FOR OWNER REVIEW (not merged, not pushed). Branch `feat/MKT-markets`, worktree `worktrees/MKT-claude`.
 
-Goal: fix K10's "trade is rare" part. Woodcutters stop at WoodTarget (30) while a seller needs 2x that, and food sits at
-3–6x a fixed FoodTarget in every town, so towns that make the same goods never need each other. Trade should follow each
-town's real need (food for its members, wood for the next house), so a town short of timber (K13) can buy it.
-Measured with WorldReport over 20 worlds x 60 days, ecology included (K25/K30).
+Report: `docs/reports/MKT-trade.md`. Rules in `Simulation/SimulationWorld.Trade.cs` (BuyLevel, KeepLevel, CanSell, CutForSale,
+UpdateNoTimber), PlanWork in `SimulationWorld.Settlements.cs`, preset in `SimulationWorld.Sleep.cs`; tests
+`Tests/Simulation.Tests/MKTTests.cs`. State schema 30.
+
+At integration on main: update KNOWN_ISSUES K10 (trade part) and K13 (a treeless town can now buy wood), add a new issue for
+the deer drop (−13% over 100 worlds, cause not found; see the report), and update TASKS and PROGRESS.
+
+Open: return cargo and barter; two sellers can overfill one buyer by a load; trade only with the nearest buyer.
