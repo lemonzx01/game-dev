@@ -93,7 +93,7 @@ internal static class K2Tests
 
     private static void BraveTamesWolf()
     {
-        var (world, cursor, person) = Town(750);
+        var (world, cursor, person) = Town(960);
         long wolf = Spawn(world, 47, 6, Wolf, ref cursor);
         var events = new List<WorldEvent>();
         for (int t = 0; t < 2400 && world.ReadAdventure(W, new EntityId(wolf))!.TamedTo == 0; t++) events.AddRange(Run(world, 1, ref cursor));
@@ -104,7 +104,7 @@ internal static class K2Tests
 
     private static void TimidFlees()
     {
-        var (world, cursor, person) = Town(650);
+        var (world, cursor, person) = Town(900);
         long wolf = Spawn(world, 47, 6, Wolf, ref cursor);
         var events = Run(world, 200, ref cursor);
         Check(Fled(events, person, wolf), "a timid person flees");
@@ -113,7 +113,7 @@ internal static class K2Tests
 
     private static void HurtFlees()
     {
-        var (world, cursor, person) = Town(750);
+        var (world, cursor, person) = Town(960);
         long wolf = Spawn(world, 47, 6, Wolf, ref cursor);
         world.RememberAttackForTest(person, wolf);
         var events = Run(world, 100, ref cursor);
@@ -123,12 +123,12 @@ internal static class K2Tests
 
     private static void Dragons()
     {
-        var (world, cursor, person) = Town(750);
+        var (world, cursor, person) = Town(960);
         long dragon = Spawn(world, 47, 6, SpeciesCatalog.Dragon, ref cursor);
         var events = Run(world, 200, ref cursor);
         Check(Fled(events, person, dragon) && !Fed(events, person, dragon), "ordinary courage is not enough for a dragon");
 
-        (world, cursor, person) = Town(950);
+        (world, cursor, person) = Town(980);
         dragon = Spawn(world, 47, 6, SpeciesCatalog.Dragon, ref cursor);
         world.SetTrustForTest(dragon, person, Default[SpeciesCatalog.Dragon].TameTrust - 40);
         events = [];
@@ -139,7 +139,7 @@ internal static class K2Tests
 
     private static void Claimed()
     {
-        var (world, cursor, person) = Town(750);
+        var (world, cursor, person) = Town(960);
         long wolf = Spawn(world, 47, 6, Wolf, ref cursor);
         long other = Spawn(world, 49, 6, Human, ref cursor);
         world.SetClaimForTest(wolf, other, 150);
@@ -174,7 +174,7 @@ internal static class K2Tests
 
     private static void SecondBeast()
     {
-        var (world, cursor, person) = Town(750);
+        var (world, cursor, person) = Town(960);
         long wolf = Spawn(world, 46, 6, Wolf, ref cursor);
         long dragon = Spawn(world, 40, 6, SpeciesCatalog.Dragon, ref cursor);
         var events = Run(world, 30, ref cursor);
@@ -184,7 +184,7 @@ internal static class K2Tests
 
     private static void HurtBody()
     {
-        var (world, cursor, person) = Town(750);
+        var (world, cursor, person) = Town(960);
         world.SetHealthForTest(person, 200_000);
         long wolf = Spawn(world, 46, 6, Wolf, ref cursor);
         var events = Run(world, 60, ref cursor);
@@ -194,7 +194,7 @@ internal static class K2Tests
 
     private static void Walled()
     {
-        var (world, cursor, person) = Town(750);
+        var (world, cursor, person) = Town(960);
         for (int y = 1; y <= 12; y++) world.SubmitCommand(new SetTerrainCommand(W, God, CommandModes.God, 46, y, Terrain.Mountain));
         Run(world, 1, ref cursor);
         Spawn(world, 48, 6, Wolf, ref cursor);
@@ -211,7 +211,7 @@ internal static class K2Tests
 
     private static void SaveMidCourting()
     {
-        var (world, cursor, person) = Town(750, TamingConfig.Default with { BraveTamer = 720 });
+        var (world, cursor, person) = Town(960, TamingConfig.Default with { BraveTamer = 955 });
         long wolf = Spawn(world, 47, 6, Wolf, ref cursor);
         for (int t = 0; t < 600 && world.ReadAdventure(W, new EntityId(wolf))!.Trust == 0; t++) Run(world, 1, ref cursor);
         Check(world.ReadAdventure(W, new EntityId(wolf))!.Trust > 0, "courting is under way");

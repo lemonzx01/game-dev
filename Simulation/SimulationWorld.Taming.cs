@@ -2,7 +2,7 @@ namespace FantasyWorld.Simulation;
 
 /// <summary>Taming tuning (T019). Feeding costs town food; the animal may refuse; trust builds per accepted feed.</summary>
 public sealed record TamingConfig(int TameScore = 120, long FoodReserve = 40, int TrustPerFeed = 20, int TrustLostOnRefusal = 10,
-    int BaseAcceptPercent = 65, int CooldownTicks = 60, int GiveUpTicks = 120, int BraveTamer = 700, int BraveTamerStrong = 900)
+    int BaseAcceptPercent = 65, int CooldownTicks = 60, int GiveUpTicks = 120, int BraveTamer = 950, int BraveTamerStrong = 970)
 {
     public static TamingConfig Default { get; } = new();
 

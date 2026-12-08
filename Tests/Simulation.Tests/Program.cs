@@ -123,7 +123,7 @@ static void Replay()
     var baseline = RunHost("42", false);
     Check(baseline.Length == 100 && baseline.SequenceEqual(RunHost("42", true)), "per-tick replay mismatch");
     Check(!baseline.SequenceEqual(RunHost("43", false)), "seed had no effect");
-    Check(baseline[0] == "1 FDE6D653E93DD574971C846442033853EF9ECDF27BB5B62DE0BEB1DC258E07E2", "schema 29 canonical byte order");
+    Check(baseline[0] == "1 71F9D1B4635FB3F14573412FFA4AFCBC31DE128A429F99468FB8842DDF5A17F5", "schema 29 canonical byte order");
 }
 
 static void Events()
