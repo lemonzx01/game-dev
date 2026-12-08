@@ -45,8 +45,34 @@ public partial class SettlementAcceptance : Node
             string text = inspector.Describe(settler.Id.Value);
             Check(text.Contains("lives in") && text.Contains("job"), "inspector shows town and job");
 
-            // Found a third town with the God tool on a grass tile far from both towns.
+            // ISO ground marks: dirt routes from each town centre over land only, never through a house (except the one
+            // they lead to); a road joins the two towns; furrowed soil under every plot and fences round the fields; and none
+            // of it touches the simulation.
             var map = bridge.Map;
+            var renderer = root.GetNode<MapRenderer>("MapRenderer");
+            var hashBefore = bridge.StateHash();
+            renderer._Process(0);
+            var marks = renderer.Marks;
+            Check(bridge.StateHash() == hashBefore, "ground marks leave the simulation alone");
+            var centres = towns.Select(t => new Vector2I(t.X, t.Y)).ToHashSet();
+            var houseCells = towns.SelectMany(t => bridge.Houses(t.Id)).Select(h => new Vector2I(h.X, h.Y)).ToHashSet();
+            var plotCells = towns.SelectMany(t => bridge.FarmPlots(t.Id)).Select(p => new Vector2I(p.X, p.Y)).ToList();
+            Check(marks.Routes.Any(r => centres.Contains(r[0]) && centres.Contains(r[^1])), "a road joins the towns");
+            foreach (var route in marks.Routes)
+            {
+                Check(centres.Contains(route[0]) && (houseCells.Contains(route[^1]) || centres.Contains(route[^1])), $"route {route[0]}->{route[^1]} links a centre to a house or town");
+                for (int k = 0; k < route.Count; k++)
+                {
+                    Check(map.At(route[k].X, route[k].Y) != Terrain.Water, $"route crosses water at {route[k]}");
+                    Check(k == route.Count - 1 || !houseCells.Contains(route[k]), $"route walks through a house at {route[k]}");
+                    if (k > 0) Check(Math.Max(Math.Abs(route[k].X - route[k - 1].X), Math.Abs(route[k].Y - route[k - 1].Y)) == 1, "route steps are adjacent");
+                }
+            }
+            foreach (var p in plotCells)
+                Check(marks.Mask.GetPixel(p.X * GroundMarks.Res + 1, p.Y * GroundMarks.Res + 1).G > 0.99f, $"soil under plot {p}");
+            Check(plotCells.Count == 0 || marks.Fences.Count > 0, "fields are fenced");
+
+            // Found a third town with the God tool on a grass tile far from both towns.
             int site = Enumerable.Range(0, map.Cells.Length).First(c =>
             {
                 int x = c % map.Width, y = c / map.Width;

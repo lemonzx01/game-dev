@@ -5,9 +5,12 @@
 // matches the simulation map: the warp moves a sample at most 0.25 cell per axis, which keeps even a lone one-cell pond
 // or grove visible over its own centre (MapRenderer.GroundClassAt mirrors the decode without the warp). Lit like any
 // sprite: the day/night CanvasModulate and the town lamps' 2D lights fall on the ground too.
+// `marks` (GroundMarks, 4 texels per cell) adds what towns do to the ground: r dirt paths and yards, g furrowed soil under
+// farm plots. Soil keeps the plots' straight edges; paths wobble a little.
 shader_type canvas_item;
 
 uniform sampler2D fields : filter_linear, repeat_disable;
+uniform sampler2D marks : filter_linear, repeat_disable;
 uniform vec2 map_size = vec2(128.0, 128.0);
 
 varying vec2 world;
@@ -89,6 +92,23 @@ void fragment() {
 			else if (grain < 0.0072 && big > 0.55) col = vec3(0.86, 0.78, 0.36);
 			// Grass darkens a little towards forests (undergrowth).
 			if (sd.g > -0.22 && grain > 0.5) col *= 0.88;
+		}
+	}
+	if (sd.r <= -0.08) { // land (not water or the wet line)
+		vec2 uv = cell / map_size;
+		vec2 wobble = (vec2(vnoise(cell * 3.0 + 11.0), vnoise(cell * 3.0 + 23.0)) - 0.5) * 0.12;
+		float soil = texture(marks, uv).g;
+		float path = texture(marks, uv + wobble / map_size).r;
+		if (soil > 0.5) {
+			// Furrows run along the x axis (down-right on screen): dark trench, ridge, lit ridge top.
+			float row = fract(cell.y * 3.0);
+			col = row < 0.42 ? vec3(0.29, 0.21, 0.15) : row < 0.62 ? vec3(0.38, 0.27, 0.19) : vec3(0.47, 0.35, 0.24);
+			if (grain > 0.97) col = vec3(0.55, 0.43, 0.30);
+		} else if (path > 0.40 + (grain - 0.5) * 0.08) {
+			col = tone4(t, vec3(0.49, 0.38, 0.25), vec3(0.58, 0.46, 0.30), vec3(0.62, 0.49, 0.32), vec3(0.67, 0.54, 0.35));
+			if (grain > 0.975) col = vec3(0.72, 0.68, 0.60); // a pebble
+		} else if (path > 0.24 && grain > 0.4) {
+			col = mix(col, vec3(0.55, 0.47, 0.30), 0.55); // trodden edge
 		}
 	}
 	COLOR = vec4(col, step(0.5, texture(TEXTURE, UV).a)); // the tile's diamond keeps the map edge clean

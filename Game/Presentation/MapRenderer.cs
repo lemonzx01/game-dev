@@ -113,7 +113,7 @@ public partial class MapRenderer : Node2D
                 ground.SetCell(new Vector2I(x, y), 0, new Vector2I(tile, 0));
             }
         BakeFields(map);
-        PlaceDecor(map);
+        UpdateMarks(force: true);
         builtRevision = bridge.MapRevision;
     }
 
@@ -124,7 +124,40 @@ public partial class MapRenderer : Node2D
     private readonly List<(Vector2 Feet, string Name, int Cell)> decor = [];
     private readonly HashSet<int> occupied = []; // house and plot cells in view this frame: no scenery on them
     private const int TownClearing = 3;          // cells around a town centre kept free of scenery (fields, houses)
-    private int decorTowns = -1;
+
+    // ---- Ground marks (GroundMarks: soil, fences, paths, yards), rebuilt when towns, houses or plots change ----
+    private readonly GroundMarks marks = new();
+    private ImageTexture? marksTexture;
+    private long marksSignature = long.MinValue;
+    private readonly List<TownMarks> townMarks = [];
+    public GroundMarks Marks => marks;
+
+    private void UpdateMarks(bool force)
+    {
+        long signature = 17;
+        townMarks.Clear();
+        foreach (var town in bridge.Settlements())
+        {
+            var houseCells = new List<Vector2I>();
+            foreach (var house in bridge.Houses(town.Id)) houseCells.Add(new Vector2I(house.X, house.Y));
+            var plotCells = new List<Vector2I>();
+            foreach (var plot in bridge.FarmPlots(town.Id)) plotCells.Add(new Vector2I(plot.X, plot.Y));
+            townMarks.Add(new TownMarks(new Vector2I(town.X, town.Y), houseCells, plotCells));
+            signature = signature * 31 + town.Id * 7919 + town.X * 131 + town.Y;
+            foreach (var c in houseCells) signature = signature * 31 + c.X * 257 + c.Y + 1;
+            foreach (var c in plotCells) signature = signature * 31 + c.X * 263 + c.Y + 2;
+        }
+        if (!force && signature == marksSignature) return;
+        marksSignature = signature;
+        var map = bridge.Map;
+        marks.Build(map, townMarks);
+        if (marksTexture == null || marksTexture.GetWidth() != marks.Mask.GetWidth() || marksTexture.GetHeight() != marks.Mask.GetHeight())
+            marksTexture = ImageTexture.CreateFromImage(marks.Mask);
+        else
+            marksTexture.Update(marks.Mask);
+        (ground.Material as ShaderMaterial)?.SetShaderParameter("marks", marksTexture);
+        PlaceDecor(map); // paths and fields push scenery aside
+    }
     public int DecorCount => decor.Count;
     // Zoomed in, scenery is depth-sorted with creatures each frame (someone can walk behind a tree). Zoomed out there are
     // thousands of trees and creatures are a few pixels tall, so scenery is drawn once into FarScenery instead.
@@ -166,8 +199,7 @@ public partial class MapRenderer : Node2D
     private void PlaceDecor(MapView map)
     {
         decor.Clear();
-        var settled = bridge.Settlements(); // towns appear on the first tick, so this runs again then
-        decorTowns = settled.Count;
+        var settled = bridge.Settlements(); // towns appear on the first tick; UpdateMarks runs this again then
         for (int y = 0; y < map.Height; y++)
             for (int x = 0; x < map.Width; x++)
             {
@@ -177,7 +209,7 @@ public partial class MapRenderer : Node2D
                 bool clearing = false;
                 foreach (var town in settled)
                     clearing |= Mathf.Max(Mathf.Abs(town.X - x), Mathf.Abs(town.Y - y)) <= TownClearing;
-                if (clearing) continue;
+                if (clearing || marks.PathCells.Contains(cell) || marks.FieldCells.Contains(cell)) continue;
                 if (kind == Terrain.Forest)
                 {
                     int count = 2 + (int)(h % 2);
@@ -295,7 +327,7 @@ public partial class MapRenderer : Node2D
     public override void _Process(double delta)
     {
         if (builtRevision != bridge.MapRevision) BuildTerrain();
-        else if (bridge.Settlements().Count != decorTowns) PlaceDecor(bridge.Map);
+        else UpdateMarks(force: false);
         farScenery.Visible = GetViewport().GetCamera2D() is { } eye && eye.Zoom.X < NearZoom;
         UpdateMotion((float)delta);
         if (!cameraPlaced && bridge.Settlements() is { Count: > 0 } towns) // towns appear on the first tick
@@ -312,7 +344,7 @@ public partial class MapRenderer : Node2D
     // centre, so those people are drawn in front of the walls. Plots are low and sort at their back corner, so anyone
     // on or next to a plot stands on top of it. Ties break by kind, then by a fixed key (creature id), so overlapping
     // sprites never swap order from frame to frame.
-    private enum ItemKind : byte { Decor, Resource, Plot, House, Store, Creature }
+    private enum ItemKind : byte { Decor, Resource, Plot, Fence, House, Store, Creature }
     private readonly record struct Item(float Y, ItemKind Kind, int Index, long Key);
 
     private readonly List<Item> items = [];
@@ -361,6 +393,10 @@ public partial class MapRenderer : Node2D
             }
         }
 
+        for (int i = 0; i < marks.Fences.Count; i++)
+            if (InView(marks.Fences[i].Mid))
+                items.Add(new Item(marks.Fences[i].SortY, ItemKind.Fence, i, i));
+
         if (!farScenery.Visible)
             for (int i = 0; i < decor.Count; i++)
                 if (InView(decor[i].Feet) && !occupied.Contains(decor[i].Cell))
@@ -383,6 +419,7 @@ public partial class MapRenderer : Node2D
                 case ItemKind.Decor: DrawAtlas(decor[item.Index].Name, decor[item.Index].Feet); break;
                 case ItemKind.Resource: DrawResource(nodes[item.Index]); break;
                 case ItemKind.Plot: DrawPlot(plots[item.Index]); break;
+                case ItemKind.Fence: DrawAtlas("fence", marks.Fences[item.Index].Mid + new Vector2(0, 7), marks.Fences[item.Index].Mirrored); break;
                 case ItemKind.House: DrawHouse(houses[item.Index]); break;
                 case ItemKind.Store: DrawAtlas("storehouse", Iso.ToWorld(towns[item.Index].X + 1, towns[item.Index].Y + 1)); break;
                 case ItemKind.Creature: DrawCreature(rows[item.Index]); break;
@@ -420,8 +457,8 @@ public partial class MapRenderer : Node2D
     private void DrawPlot((int X, int Y, int Crop) p)
     {
         var corner = Iso.ToWorld(p.X + 1, p.Y + 1);
-        if (p.Crop <= 0) DrawAtlas("farmland", Iso.Feet(p.X, p.Y));
-        else DrawAtlas(p.Crop < 3 ? "crop_young" : p.Crop < 7 ? "crop_tall" : "crop_ripe", corner);
+        if (p.Crop <= 0) return; // bare soil: the ground shader paints the furrows (GroundMarks)
+        DrawAtlas(p.Crop < 3 ? "crop_young" : p.Crop < 7 ? "crop_tall" : "crop_ripe", corner);
     }
 
     // A finished house is one of three styles (fixed per cell); a building site shows its stage of construction.
