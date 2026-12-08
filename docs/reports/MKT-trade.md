@@ -51,8 +51,8 @@ world). No mechanism was found; like K30 (wolves with R7), a small change in tow
 - 244/244 test groups; `Tests/Simulation.Tests/MKTTests.cs` has 6 scenarios: a treeless town buys a house's wood and builds
   (saved and reloaded while a load is on the road: identical continuation); a town that cannot pay gets none; a town with
   trees cuts its own and still builds; a lean town buys exactly its shortfall (8, 8, 4) from a treeless seller; a seller keeps
-  7 a member; full stores do not trade and the deal cache stays idle; cutting for sale supplies wood a buyer needs and changes
-  nothing without a buyer; preset and validation. The treeless-seller fix was reverted on purpose and the test caught it.
+  7 a member; full stores do not trade and the deal cache stays idle; cutting for sale supplies wood a buyer needs, and
+  without a buyer sells nothing and peaks at the same wood as with cutting off; preset and validation. The treeless-seller fix was reverted on purpose and the test caught it.
 - An independent review (3 reviewers, each finding checked by a skeptic) confirmed two defects, both fixed: members of a
   treeless town kept choosing a failing wood trip (so it never exported), and the no-buyer control of the cutting test could
   not fail.

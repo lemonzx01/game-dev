@@ -161,7 +161,9 @@ internal static class MKTTests
         Spawn(wooded, 36, 13, 2, Demon);
         seen.Clear();
         Run(wooded, 20 * Day, seen, () => seen.Any(e => e.Kind == EventKinds.HouseStarted && e.Target == 2));
-        Check(seen.Any(e => e.Kind == EventKinds.HouseStarted && e.Target == 2), "it builds");
+        Check(seen.Any(e => e.Kind == EventKinds.HouseStarted && e.Target == 2), "it starts a house");
+        Run(wooded, 20 * Day, seen, () => seen.Any(e => e.Kind == EventKinds.HouseBuilt && e.Target == 2));
+        Check(seen.Any(e => e.Kind == EventKinds.HouseBuilt && e.Target == 2), "and finishes it");
         Check(Town(wooded, 1).Wood >= 30, "the seller kept its own wood");
         Check(seen.Any(e => e.Kind == EventKinds.Gathered && e.Target == 2 && e.Reason == (int)ResourceKind.Wood), "its members still cut wood");
     }
