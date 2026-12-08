@@ -1,0 +1,83 @@
+# Antigravity: isometric art images only (2026-12-08)
+
+## Message to paste into Antigravity
+> Generate images only. Do not edit any code, docs, settings or git; do not commit; do not run builds.
+> Use the prompts in `docs/prompts/antigravity-isometric-art.md`, in order, one image per prompt.
+> Attach the five style reference images in `Assets/Source/iso-reference-2026-12-08/` to every prompt.
+> Save each image as PNG, named exactly as given, into `Assets/Source/iso-art-2026-12-08/` (create the folder).
+> Do not touch any other folder. When done, list the files you saved and the image tool/model used.
+
+Claude Code does everything else (cleaning, cutting to exact pixels, sprite sheets, the isometric renderer, tests, commits).
+The reference images are style reference only (unknown licence): never copy them into the game.
+
+## Rules for every image
+- Isometric pixel art, 2:1 projection (a ground tile is a diamond twice as wide as tall), light from the top-left.
+- Crisp pixel art scaled up with nearest-neighbour: every pixel a clean square, no blur, no anti-aliasing, no gradients.
+- Flat solid magenta background `#FF00FF` (not a checkerboard), no text, no labels, no frame, no drop shadow on the background.
+- Items laid out on an even invisible grid with clear magenta space between them; nothing overlaps.
+- Warm natural palette like the references: moss greens, earthy browns, slate greys, deep river blue.
+- Original designs; do not name any game or artist.
+- Aspect ratio 16:9 for sheets, 1:1 for single items.
+
+Images are listed in priority order. If usage runs out, stop after any image: 1–5 are enough to start.
+
+---
+
+### 1. `01-terrain.png` (16:9)
+```
+Isometric 2:1 pixel art ground tile sheet for a medieval fantasy village simulation, same style as the attached references.
+Twelve flat diamond floor tiles, each 64x32 pixels, in a 4x3 grid with magenta gaps:
+grass A, grass B with small flowers, grass C with darker patches, forest floor with moss and leaves,
+rocky grey ground with pebbles, snow, shallow water (light blue, see-through edge), deep river water (dark blue, faint ripples),
+tilled brown farmland with furrows, dirt path, sandy riverbank, muddy shore.
+Crisp pixel art scaled up 8x nearest-neighbor, flat magenta #FF00FF background, no text.
+```
+
+### 2. `02-trees-rocks.png` (16:9)
+```
+Isometric 2:1 pixel art prop sheet for a medieval fantasy village simulation, same style as the attached references.
+Each prop stands on its own small diamond footprint 64x32 pixels, base centered at the bottom, in a 5x2 grid with magenta gaps:
+round deciduous tree A, deciduous tree B, deciduous tree C (smaller), pine tree A, pine tree B,
+tree stump with chips, berry bush full of red berries, berry bush picked bare, grey boulder cluster, riverside reeds.
+Crisp pixel art scaled up 8x nearest-neighbor, flat magenta #FF00FF background, no ground shadows outside the props, no text.
+```
+
+### 3. `03-houses.png` (16:9)
+```
+Isometric 2:1 pixel art building sheet for a medieval fantasy village, same style as the attached references.
+Each building sits on a 64x32 pixel diamond footprint, about 70 pixels tall, base centered at the bottom, in a 3x2 grid with magenta gaps:
+stone cottage with brown thatched roof, timber-framed house with grey slate roof, stone house with red tile roof,
+building site stage 1 (stone foundation and stacked timber), stage 2 (wooden frame, no roof), stage 3 (walls up, half a roof).
+Crisp pixel art scaled up 8x nearest-neighbor, flat magenta #FF00FF background, no text.
+```
+
+### 4. `04-town.png` (16:9)
+```
+Isometric 2:1 pixel art sheet of village landmarks, same style as the attached references.
+Base centered at the bottom of each, with magenta gaps:
+a town storehouse barn on a 2x2 tile footprint (128x64 pixel diamond) with red roof and a hay cart,
+a stone well (1 tile), a market stall with striped awning (1 tile), a small wooden dock with a rowing boat (1 tile),
+farm crop tiles on 64x32 diamonds: young green sprouts, tall green crop, ripe golden wheat; a short wooden fence piece.
+Crisp pixel art scaled up 8x nearest-neighbor, flat magenta #FF00FF background, no text.
+```
+
+### 5. `05-villager.png` (16:9)
+```
+Isometric pixel art character sheet, same style as the attached references, for a medieval village simulation.
+A human villager about 32 pixels tall in a simple tunic, small proportions.
+Two rows: top row facing down-right (front three-quarter view), bottom row facing up-right (back three-quarter view).
+Each row, left to right: idle, walk 1, walk 2, walk 3, walk 4, working with a hoe, attacking with a short sword.
+Feet on the same baseline in every frame, frames evenly spaced with magenta gaps.
+Crisp pixel art scaled up 8x nearest-neighbor, flat magenta #FF00FF background, no text.
+```
+
+### 6–12. One sheet each, same prompt as 5 with the character line replaced
+| File | Character line |
+|---|---|
+| `06-guard.png` | a human town guard in a tunic and leather armour with a spear and round shield |
+| `07-demon.png` | a demon villager with small horns, a thin tail and faintly glowing eyes, same build as a person |
+| `08-sheep.png` | a woolly white farm sheep (replace work/attack with: grazing head down, lying asleep) |
+| `09-deer.png` | a brown deer (replace work/attack with: grazing head down, alert head up) |
+| `10-rabbit.png` | a small brown rabbit about 12 pixels tall (replace work/attack with: nibbling, sitting up) |
+| `11-wolf.png` | a grey wolf (replace work with: eating head down; keep attack as a bite lunge) |
+| `12-dragon.png` | a green dragon about 96 pixels tall, 1:1 image, at most 4 frames per row: idle, walk 1, walk 2, attack with fire breath |

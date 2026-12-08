@@ -6,3 +6,6 @@ obj/
 .godot/
 TestResults/
 /build/
+
+# Owner style references (unknown licence): local only, never committed
+/Assets/Source/iso-reference-*/
