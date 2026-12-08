@@ -215,30 +215,41 @@ public sealed partial class SimulationWorld
     private bool HasAnimalLeash(EntityState e) => e.TamedTo != 0 || (SpeciesOf(e)?.Domestic ?? false);
 
     /// <summary>
-    /// Where a tamed or farm animal must stay: its town's grounds (tamed) or LeashRadius around its home (domestic). LR: while it
-    /// is hungry (hunger at or above EatStartNeed) the leash is HungryLeashExtra tiles longer, so a herd whose grounds are grazed
-    /// bare can find food outside; once fed, every step must again stay inside or lead back. Derived from the state, never saved.
+    /// Where a tamed or farm animal must stay: its town's grounds (tamed) or LeashRadius around its home (domestic). LR: the leash is
+    /// HungryLeashExtra tiles longer while the animal is hungry (hunger at or above EatStartNeed), so a herd whose grounds are
+    /// grazed bare can find food outside, and it stays that long while the animal is still outside its usual leash, so a fed
+    /// grazer can drink, flee and walk home freely; a fed grazer outside heads home (WanderStep). Derived from the state, never saved.
     /// </summary>
     private bool AnimalLeashTarget(EntityState e, out int hx, out int hy, out int radius)
     {
+        if (!AnimalLeashBase(e, out hx, out hy, out radius)) return false;
+        if (BodyCfg.Enabled && BodyCfg.HungryLeashExtra > 0 && (Math.Max(Math.Abs(e.X - hx), Math.Abs(e.Y - hy)) > radius || IsHungry(e)))
+            radius += BodyCfg.HungryLeashExtra;
+        return true;
+    }
+
+    internal int LeashRadiusForTest(long id) => AnimalLeashTarget(entities[FindLive(id)], out _, out _, out int r) ? r : -1;
+
+    /// <summary>The usual leash, without the LR hungry extra.</summary>
+    private bool AnimalLeashBase(EntityState e, out int hx, out int hy, out int radius)
+    {
         if (TamedHome(e) is { } town)
         {
-            hx = town.X; hy = town.Y; radius = TownCfg.Radius + HungryLeashBonus(e);
+            hx = town.X; hy = town.Y; radius = TownCfg.Radius;
             return true;
         }
         var sd = SpeciesOf(e);
         if (sd is { Domestic: true })
         {
-            hx = e.HomeX; hy = e.HomeY; radius = sd.LeashRadius + HungryLeashBonus(e);
+            hx = e.HomeX; hy = e.HomeY; radius = sd.LeashRadius;
             return true;
         }
         hx = 0; hy = 0; radius = 0;
         return false;
     }
 
-    private int HungryLeashBonus(EntityState e) =>
-        BodyCfg.Enabled && BodyCfg.HungryLeashExtra > 0 && e.Vitals.At(stepping ? tick + 1 : tick, options.Vitals).Hunger >= MindCfg.EatStartNeed
-            ? BodyCfg.HungryLeashExtra : 0; // the tick being stepped (vitals are anchored at it), or the last one between steps
+    // The tick being stepped (vitals are anchored at it), or the last one between steps.
+    private bool IsHungry(EntityState e) => e.Vitals.At(stepping ? tick + 1 : tick, options.Vitals).Hunger >= MindCfg.EatStartNeed;
 
     private static bool StepHonorsLeash(int cx, int cy, int hx, int hy, int radius, int x, int y)
     {
@@ -256,9 +267,9 @@ public sealed partial class SimulationWorld
     /// <summary>True if moving to (x, y) keeps a settled person (wander) or leashed animal inside its radius, or brings it closer to home.</summary>
     private bool WithinLeash(EntityState e, int x, int y)
     {
-        if ((SettlementOf(e) ?? TamedHome(e)) is { } town)
+        if (SettlementOf(e) is { } town)
             return StepHonorsLeash(e.X, e.Y, town.X, town.Y, TownCfg.Radius, x, y);
-        return WithinAnimalLeash(e, x, y);
+        return WithinAnimalLeash(e, x, y); // tamed animals: their town's grounds, with the LR extra
     }
 
     private void WriteEcology(BinaryWriter w)

@@ -15,6 +15,10 @@ internal static class LRTests
         ("LR switched off, the sheep stays inside and never eats", SheepStaysWhenOff),
         ("LR a hungry tamed deer leaves its town's bare grounds to eat", TamedDeerGrazes),
         ("LR a fed animal outside its leash only steps back toward home", FedOnlyReturns),
+        ("LR a fed tamed deer outside the grounds heads home", FedTamedReturns),
+        ("LR a hungry tamed animal that finds no food roams", TamedRoams),
+        ("LR a fed tamed deer at the edge of its grounds stays inside", FedTamedStays),
+        ("LR with bodies off the extra leash does nothing", BodyOffNoExtra),
         ("LR save while grazing outside the leash continues identically", SaveWhileOutside),
         ("LR preset and validation", PresetAndValidation),
     ];
@@ -24,7 +28,7 @@ internal static class LRTests
         if (!ok) throw new Exception(message);
     }
 
-    private static SimulationWorld World(int extra, bool town = false)
+    private static SimulationWorld World(int extra, bool town = false, bool body = true)
     {
         var rows = Enumerable.Range(0, 21).Select(y => y is 0 or 20 ? new string('^', 70) : "^" + new string('.', 68) + "^").ToList();
         var world = new SimulationWorld(new SimulationOptions
@@ -34,7 +38,7 @@ internal static class LRTests
             Species = Default,
             Vitals = new VitalsConfig(500, 0, 0, 0, 0, 250_000, 100_000, 4), // hungry from about tick 600; never dies
             Mind = MindConfig.Default with { FatiguePerTick = 0 },
-            Body = BodyConfig.Realistic with { HungryLeashExtra = extra },
+            Body = (body ? BodyConfig.Realistic : BodyConfig.Default) with { HungryLeashExtra = extra },
             Settlements = SettlementConfig.Default with { FarmPlots = 0 },
             Grants = ImmutableSortedDictionary<long, AuthorityGrant>.Empty.Add(God, AuthorityGrant.God),
         });
@@ -60,9 +64,9 @@ internal static class LRTests
         return all;
     }
 
-    private static long Spawn(SimulationWorld world, int species, ref long cursor)
+    private static long Spawn(SimulationWorld world, int species, ref long cursor, int x = HomeX)
     {
-        world.SubmitCommand(new SpawnEntityCommand(W, God, CommandModes.God, HomeX, HomeY, species));
+        world.SubmitCommand(new SpawnEntityCommand(W, God, CommandModes.God, x, HomeY, species));
         return Run(world, 1, ref cursor).First(e => e.Kind == EventKinds.CommandApplied && e.Target > 0).Target;
     }
 
@@ -142,6 +146,7 @@ internal static class LRTests
         for (int t = 0; t < 6000 && meal == 0; t++)
             if (Run(world, 1, ref cursor).Any(e => e.Kind == EventKinds.EntityAte && e.Actor == sheep)) meal = world.LastCompletedTick;
         Check(meal > 0 && Distance(world, sheep) > leash, "it ate outside its leash");
+        Check(world.LeashRadiusForTest(sheep) == leash + 8, "fed but still outside: the longer leash holds, so it can drink or flee out there");
         // Fed (hunger below EatStartNeed for about 600 ticks): no step may take it farther from home while outside.
         int last = Distance(world, sheep);
         for (int t = 0; t < 400; t++)
@@ -151,6 +156,70 @@ internal static class LRTests
             Check(d <= Math.Max(last, leash), $"a fed sheep outside its leash stepped away from home ({last} -> {d})");
             last = d;
         }
+        Check(last <= leash && world.LeashRadiusForTest(sheep) == leash, $"back inside and fed, the usual leash applies ({last}, {world.LeashRadiusForTest(sheep)})");
+    }
+
+    private static void FedTamedReturns()
+    {
+        var world = World(8, town: true);
+        long cursor = world.ReadEvents(0, 1).LatestSequence;
+        long deer = Spawn(world, Deer, ref cursor);
+        world.SetTamedForTest(deer, 1);
+        int grounds = SettlementConfig.Default.Radius;
+        long meal = 0;
+        for (int t = 0; t < 6000 && meal == 0; t++)
+            if (Run(world, 1, ref cursor).Any(e => e.Kind == EventKinds.EntityAte && e.Actor == deer)) meal = world.LastCompletedTick;
+        Check(meal > 0 && Distance(world, deer) > grounds, "it ate outside the grounds");
+        int last = Distance(world, deer);
+        for (int t = 0; t < 400; t++)
+        {
+            Run(world, 1, ref cursor);
+            int d = Distance(world, deer);
+            Check(d <= Math.Max(last, grounds), $"a fed tamed deer outside the grounds stepped away from home ({last} -> {d})");
+            last = d;
+        }
+        Check(last <= grounds, $"and it was back in the grounds before it was hungry again ({last})");
+    }
+
+    private static void FedTamedStays()
+    {
+        var world = World(8, town: true);
+        long cursor = world.ReadEvents(0, 1).LatestSequence;
+        int grounds = SettlementConfig.Default.Radius;
+        long deer = Spawn(world, Deer, ref cursor, HomeX - grounds); // on the far edge, away from the food
+        world.SetTamedForTest(deer, 1);
+        for (int t = 0; t < 500; t++) // hunger reaches EatStartNeed at about tick 600
+        {
+            Run(world, 1, ref cursor);
+            Check(Distance(world, deer) <= grounds, $"a fed tamed deer left its grounds ({Distance(world, deer)}) at tick {world.LastCompletedTick}");
+        }
+    }
+
+    private static void TamedRoams()
+    {
+        foreach (int extra in new[] { 8, 0 })
+        {
+            var world = World(extra, town: true);
+            long cursor = world.ReadEvents(0, 1).LatestSequence;
+            long deer = Spawn(world, Deer, ref cursor);
+            world.SetTamedForTest(deer, 1);
+            bool roamed = false;
+            for (int t = 0; t < 3000 && !roamed; t++)
+            {
+                Run(world, 1, ref cursor);
+                roamed = world.RoamsForNeedsForTest(deer);
+            }
+            Check(roamed == (extra > 0), $"extra {extra}: a hungry tamed deer with no food in sight roams = {roamed}");
+        }
+    }
+
+    private static void BodyOffNoExtra()
+    {
+        var world = World(8, body: false);
+        long cursor = world.ReadEvents(0, 1).LatestSequence;
+        long sheep = Spawn(world, Sheep, ref cursor);
+        var (meal, farthest, _) = Watch(world, sheep, 6000, ref cursor, Default[Sheep].LeashRadius);
+        Check(meal == 0 && farthest <= Default[Sheep].LeashRadius, $"bodies off: the sheep stays inside ({farthest}) and cannot reach the food");
     }
 
     private static void SaveWhileOutside()

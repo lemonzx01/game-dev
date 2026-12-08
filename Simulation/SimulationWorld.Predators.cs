@@ -33,6 +33,8 @@ public sealed partial class SimulationWorld
         return d.Hunts.Length > 0 || e.Mind.NoFoodUntil > now;
     }
 
+    internal bool RoamsForNeedsForTest(long id) => RoamsForNeeds(entities[FindLive(id)], tick);
+
     /// <summary>Inside any town's grounds (Chebyshev distance within the settlement radius).</summary>
     private bool InTownGrounds(int x, int y)
     {
