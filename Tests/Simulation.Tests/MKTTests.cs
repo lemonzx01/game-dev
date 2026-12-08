@@ -20,7 +20,7 @@ internal static class MKTTests
         ("MKT a town that cannot pay buys no wood; a town with trees cuts its own and may also buy", WhoBuysWood),
         ("MKT a lean town buys food up to its need; the seller keeps its own", LeanTownBuysFood),
         ("MKT towns with full stores do not trade food", RichTownsDoNotTrade),
-        ("MKT a town with trees cuts extra wood only while a buyer wants it", CutForSale),
+        ("MKT a town with trees cuts extra wood only while a town with no trees wants it", CutForSale),
         ("MKT the realism preset turns need-driven trade on; bad settings are refused", PresetAndValidation),
     ];
 
@@ -226,13 +226,13 @@ internal static class MKTTests
     {
         // The seller starts at its wood target; only wood cut beyond that can be sold. Several members gathering at once can
         // overshoot the target a little by themselves, so the same world with cutting for sale switched off is the control.
-        (long Sold, bool Housed, long Highest) Trade(bool buyer, int cutEvery)
+        (long Sold, bool Housed, long Highest) Trade(bool buyer, int cutEvery, bool buyerHasTrees = false, int buyerMembers = 2)
         {
-            var world = Open(Need with { CutForSaleEvery = cutEvery }, trees: [0]);
+            var world = Open(Need with { CutForSaleEvery = cutEvery }, trees: buyerHasTrees ? [0, 1] : [0]);
             world.SetStorageForTest(1, 500, 30, 0);
             world.SetStorageForTest(2, 200, 0, buyer ? 250 : 0);
             Spawn(world, 12, 13, 4, Human);
-            Spawn(world, 36, 13, 2, Demon);
+            if (buyerMembers > 0) Spawn(world, 36, 13, buyerMembers, Demon);
             var seen = new List<WorldEvent>();
             long highest = 0;
             for (int t = 0; t < 25 * Day; t++)
@@ -252,6 +252,10 @@ internal static class MKTTests
         var noBuyerNoCutting = Trade(false, 0);
         Check(noBuyer.Sold == 0 && !noBuyer.Housed, "no buyer, no wood sold");
         Check(noBuyer.Highest == noBuyerNoCutting.Highest, $"no buyer, no extra cutting ({noBuyer.Highest} vs {noBuyerNoCutting.Highest})");
+        // A buyer with trees in reach gets no extra cutting, even one that stays a buyer (an empty town cannot cut for itself).
+        var woodedBuyer = Trade(true, 3, buyerHasTrees: true, buyerMembers: 0);
+        var woodedBuyerNoCutting = Trade(true, 0, buyerHasTrees: true, buyerMembers: 0);
+        Check(woodedBuyer == woodedBuyerNoCutting, $"no extra cutting for a buyer with trees ({woodedBuyer} vs {woodedBuyerNoCutting})");
     }
 
     private static void PresetAndValidation()

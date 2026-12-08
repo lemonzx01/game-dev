@@ -44,8 +44,8 @@ public sealed record TradeConfig(int StartingCoins = 100, int FoodPrice = 2, int
 /// nearest other settlement that needs it and can pay. MKT (NeedTrade, the realism preset): need follows each town instead of the
 /// fixed targets. A town buys food below FoodBuyPerMember a member and sells it only above FoodKeepPerMember a member (and
 /// LoadUnits more); it buys wood below WoodTarget, as before, and sells wood once it has a load above max(WoodTarget,
-/// HouseCost) instead of twice the target; a load never exceeds the buyer's shortfall. While a wood buyer exists, members of a
-/// town with trees in reach cut a little extra wood to sell (CutForSaleEvery). A town with no trees in reach (NoTimber, daily)
+/// HouseCost) instead of twice the target; a load never exceeds the buyer's shortfall. While a town with no trees in reach wants
+/// wood, members of a town with trees in reach cut a little extra to sell it (CutForSaleEvery). A town with no trees in reach (NoTimber, daily)
 /// stops sending members out for wood: it buys what it needs and can still export food. On arrival the buyer's storage gains exactly the units sold and
 /// pays price × units, which the seller's settlement receives; unsold units are carried home and deposited. Coins only
 /// move between settlements (the founding grant is the God-given start). Events: TradeLoaded, TradeSold, TradePaid.
@@ -148,18 +148,18 @@ public sealed partial class SimulationWorld
         buyersCacheRevision = marketRevision;
     }
 
-    /// <summary>MKT: whether some other town would buy wood from <paramref name="s"/> now. Not cached: BlockedBuyers can change
-    /// without a market revision.</summary>
-    private bool HasWoodBuyer(Settlement s)
+    /// <summary>MKT: whether a town with no trees in reach would buy wood from <paramref name="s"/> now. Not cached:
+    /// BlockedBuyers can change without a market revision.</summary>
+    private bool HasTreelessWoodBuyer(Settlement s)
     {
         RefreshBuyers();
         foreach (var p in woodBuyers)
-            if (p != s && !s.BlockedBuyers.ContainsKey(p.Id)) return true;
+            if (p != s && p.NoTimber && !s.BlockedBuyers.ContainsKey(p.Id)) return true;
         return false;
     }
 
     /// <summary>
-    /// MKT: a member of a town with trees in reach cuts wood to sell while another town would buy it, until the town has
+    /// MKT: a member of a town with trees in reach cuts wood to sell while a town with no trees would buy it, until the town has
     /// one load above what it keeps. Shared out like house wood: one member in CutForSaleEvery a day.
     /// </summary>
     private bool CutForSale(EntityState e, Settlement s) =>
@@ -167,7 +167,7 @@ public sealed partial class SimulationWorld
         && (e.Id.Value + (tick + 1) / options.Calendar.TicksPerDay) % TradeCfg.CutForSaleEvery == 0
         && s.Wood < KeepLevel(s, ResourceKind.Wood) + TradeCfg.LoadUnits
         && !s.NoTimber
-        && HasWoodBuyer(s)
+        && HasTreelessWoodBuyer(s)
         && CanWalk(e.X, e.Y, HasWood);
 
     /// <summary>MKT, once a day: a town has no timber when no tree is within reach of its centre. Nothing cached reads it.</summary>
