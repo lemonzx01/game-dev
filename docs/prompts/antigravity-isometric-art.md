@@ -122,3 +122,16 @@ Leave plenty of magenta space around each pose so wings and tail do not touch th
 Crisp pixel art scaled up nearest-neighbor, flat magenta #FF00FF background, no text, no ground.
 ```
 Attach: `0-overview-pair.png`, `05-villager.png`, `11-wolf.png`.
+
+### 2b. `02b-trees-rocks.png` (16:9), replaces image 2
+Image 2 drew every prop on a thick ground block, which cannot sit on the game's own ground tiles.
+```
+Isometric 2:1 pixel art prop sheet for a medieval fantasy village simulation, same style as the attached references.
+Ten props in a 5x2 grid with wide magenta gaps. Each prop stands directly on the magenta background:
+NO ground tile, NO base, NO grass patch, NO soil block, NO shadow under it; the trunk or stones simply end at the bottom.
+Top row: round deciduous tree A, deciduous tree B, smaller deciduous tree C, pine tree A, pine tree B (trees tall and slim, about twice as tall as wide).
+Bottom row: tree stump with a few wood chips, berry bush full of red berries, berry bush picked bare, cluster of grey boulders, clump of riverside reeds.
+Crisp pixel art scaled up nearest-neighbor, flat magenta #FF00FF background, no text.
+```
+Attach: `0-overview-pair.png`, `4-close-river-bank.jpg`, `02-trees-rocks.png`.
+
