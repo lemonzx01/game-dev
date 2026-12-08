@@ -3,9 +3,9 @@ using System.Collections.Immutable;
 using static FantasyWorld.Simulation.SpeciesCatalog;
 
 /// <summary>
-/// MKT need-driven trade: a town buys food when it is short for its members and wood while it wants a house and lacks the wood;
-/// a seller keeps what it needs; a town with trees cuts a little extra to sell while a buyer exists; a town with no trees in reach
-/// stops sending members out for wood.
+/// MKT need-driven trade: a town buys food when it is short for its members and wood below its stock target; a seller keeps what it
+/// needs and sells one load above that; a load never exceeds the buyer's shortfall; a town with trees cuts a little extra to sell
+/// while a buyer exists; a town with no trees in reach stops sending members out for wood.
 /// </summary>
 internal static class MKTTests
 {
@@ -17,7 +17,7 @@ internal static class MKTTests
     public static (string, Action)[] Cases =>
     [
         ("MKT a town with no trees in reach buys wood and builds a house, also across save and load", TreelessTownBuildsWithBoughtWood),
-        ("MKT a town that cannot pay buys no wood; a town with trees may buy, never past its shortfall", WhoBuysWood),
+        ("MKT a town that cannot pay buys no wood; a town with trees cuts its own and may also buy", WhoBuysWood),
         ("MKT a lean town buys food up to its need; the seller keeps its own", LeanTownBuysFood),
         ("MKT towns with full stores do not trade food", RichTownsDoNotTrade),
         ("MKT a town with trees cuts extra wood only while a buyer wants it", CutForSale),
@@ -128,10 +128,11 @@ internal static class MKTTests
         long buildTicks = 0;
         for (; buildTicks < 20 * Day && !seen.Any(e => e.Kind == EventKinds.HouseBuilt && e.Target == 2); buildTicks++) Run(world, 1, seen);
         Check(seen.Any(e => e.Kind == EventKinds.HouseBuilt && e.Target == 2), "and finished it");
-        // Wood stops once the house is paid for: no more wood is sold to town 2 while it no longer wants a house.
+        // Once stocked to its target the town stops buying wood.
+        Run(world, 5 * Day, seen);
         long bought = Sold(seen, 2, ResourceKind.Wood);
         Run(world, 5 * Day, seen);
-        Check(Sold(seen, 2, ResourceKind.Wood) <= bought + 8, "no wood for a town that is housed");
+        Check(Town(world, 2).Wood <= 30 && Sold(seen, 2, ResourceKind.Wood) == bought, $"no wood past its target ({Town(world, 2).Wood})");
 
         // The reloaded copy, run as long, ends in the same state.
         long target = world.LastCompletedTick;
@@ -152,7 +153,7 @@ internal static class MKTTests
         Check(!seen.Any(e => e.Kind == EventKinds.TradeLoaded && e.Reason == (int)ResourceKind.Wood), "no wood for a town that cannot pay");
         Check(!seen.Any(e => e.Kind == EventKinds.HouseStarted && e.Target == 2), "and no house");
 
-        // Trees in reach: the town cuts its own wood and may also buy from a neighbour with spare, but never past its shortfall.
+        // Trees in reach: the town cuts its own wood and may also buy from a neighbour with spare.
         var wooded = Open(Need, trees: [1]);
         wooded.SetStorageForTest(1, 500, 100, 0);
         wooded.SetStorageForTest(2, 200, 0, 250);
@@ -160,8 +161,8 @@ internal static class MKTTests
         Spawn(wooded, 36, 13, 2, Demon);
         seen.Clear();
         Run(wooded, 20 * Day, seen, () => seen.Any(e => e.Kind == EventKinds.HouseStarted && e.Target == 2));
-        Check(Sold(seen, 2, ResourceKind.Wood) <= 20, $"it buys no more than a house's worth ({Sold(seen, 2, ResourceKind.Wood)})");
-        Check(seen.Any(e => e.Kind == EventKinds.HouseStarted && e.Target == 2), "and builds");
+        Check(seen.Any(e => e.Kind == EventKinds.HouseStarted && e.Target == 2), "it builds");
+        Check(Town(wooded, 1).Wood >= 30, "the seller kept its own wood");
         Check(seen.Any(e => e.Kind == EventKinds.Gathered && e.Target == 2 && e.Reason == (int)ResourceKind.Wood), "its members still cut wood");
     }
 

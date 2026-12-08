@@ -51,11 +51,11 @@ public sealed partial class SimulationWorld
         return Math.Clamp(basePrice * target / Math.Max(1, stock), floor, ceiling);
     }
 
-    /// <summary>Once a day: stores spoil, towns short of wood or of trees are marked (MKT), lean towns are counted and their hungry members may leave.</summary>
+    /// <summary>Once a day: stores spoil, towns with no trees in reach are marked (MKT), lean towns are counted and their hungry members may leave.</summary>
     private void TickEconomy(long now)
     {
         foreach (var s in settlements) Spoil(s, now);
-        if (TradeCfg.NeedTrade) foreach (var s in settlements) UpdateWoodFlags(s); // MKT
+        if (TradeCfg.NeedTrade) foreach (var s in settlements) UpdateNoTimber(s); // MKT
         if (EconomyCfg.MigrateAfterLeanDays == 0) return;
         foreach (var s in settlements)
         {
@@ -167,7 +167,6 @@ public sealed partial class SimulationWorld
         s.AbandonedTick = now;
         s.LeanDays = 0;
         s.HousingWanted = false;
-        s.WoodShort = false;
         s.NoTimber = false;
         marketRevision++;
         settlementViews = null;

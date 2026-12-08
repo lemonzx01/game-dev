@@ -135,7 +135,6 @@ public sealed partial class SimulationWorld
         if (UnfinishedHouse(s.Id) is not null || s.Wood < TownCfg.HouseCost || FindHouseSite(s) is not (>= 0 and var cell)) return;
         var before = BuyerSignature(s);
         s.Wood -= TownCfg.HouseCost;
-        s.WoodShort = false; // MKT: the house is paid for
         InvalidateSettlementEconomy(s, before);
         houses.Add(new House { Id = houses.Count + 1, SettlementId = s.Id, Cell = cell });
         Emit(new WorldEvent(0, now, EventKinds.HouseStarted, 0, builder.Id.Value, s.Id, cell % options.MapWidth, cell / options.MapWidth, (int)ResourceKind.Wood, TownCfg.HouseCost));

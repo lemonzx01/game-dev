@@ -43,8 +43,8 @@ public sealed record TradeConfig(int StartingCoins = 100, int FoodPrice = 2, int
 /// Trade: a settlement with a surplus (≥ SurplusFactor × target) sends one trader with up to LoadUnits of the good to the
 /// nearest other settlement that needs it and can pay. MKT (NeedTrade, the realism preset): need follows each town instead of the
 /// fixed targets. A town buys food below FoodBuyPerMember a member and sells it only above FoodKeepPerMember a member (and
-/// LoadUnits more); it buys wood while it wants a house and lacks the wood for it (WoodShort, daily) and sells wood above
-/// max(WoodTarget, HouseCost) + LoadUnits; a load never exceeds the buyer's shortfall. While a wood buyer exists, members of a
+/// LoadUnits more); it buys wood below WoodTarget, as before, and sells wood once it has a load above max(WoodTarget,
+/// HouseCost) instead of twice the target; a load never exceeds the buyer's shortfall. While a wood buyer exists, members of a
 /// town with trees in reach cut a little extra wood to sell (CutForSaleEvery). A town with no trees in reach (NoTimber, daily)
 /// stops sending members out for wood: it buys what it needs and can still export food. On arrival the buyer's storage gains exactly the units sold and
 /// pays price × units, which the seller's settlement receives; unsold units are carried home and deposited. Coins only
@@ -75,7 +75,7 @@ public sealed partial class SimulationWorld
     private long BuyLevel(Settlement s, ResourceKind kind)
     {
         if (!TradeCfg.NeedTrade) return kind == ResourceKind.Wood ? TownCfg.WoodTarget : TownCfg.FoodTarget;
-        return kind == ResourceKind.Food ? (long)TradeCfg.FoodBuyPerMember * s.Members : s.WoodShort ? TownCfg.HouseCost : 0;
+        return kind == ResourceKind.Food ? (long)TradeCfg.FoodBuyPerMember * s.Members : TownCfg.WoodTarget;
     }
 
     /// <summary>What a seller holds back: a load leaves it no lower than this.</summary>
@@ -170,20 +170,8 @@ public sealed partial class SimulationWorld
         && HasWoodBuyer(s)
         && CanWalk(e.X, e.Y, HasWood);
 
-    /// <summary>
-    /// MKT, once a day: a town is short of wood when it wants a house, cannot pay for one and is not building one; only then does it
-    /// buy wood. It has no timber when no tree is within reach of its centre.
-    /// </summary>
-    private void UpdateWoodFlags(Settlement s)
-    {
-        s.NoTimber = TradeCfg.NeedTrade && !s.Abandoned && !CanWalk(s.X, s.Y, HasWood);
-        bool shortNow = TradeCfg.NeedTrade && HousingOn && !s.Abandoned && s.HousingWanted && s.Wood < TownCfg.HouseCost
-            && UnfinishedHouse(s.Id) is null;
-        if (shortNow == s.WoodShort) return;
-        var before = BuyerSignature(s);
-        s.WoodShort = shortNow;
-        InvalidateSettlementEconomy(s, before);
-    }
+    /// <summary>MKT, once a day: a town has no timber when no tree is within reach of its centre. Nothing cached reads it.</summary>
+    private void UpdateNoTimber(Settlement s) => s.NoTimber = TradeCfg.NeedTrade && !s.Abandoned && !CanWalk(s.X, s.Y, HasWood);
 
     private bool IsLongRoute(WorkGoal goal) => goal is WorkGoal.TradeTravel or WorkGoal.ReturnHome;
 

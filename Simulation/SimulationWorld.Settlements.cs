@@ -76,7 +76,6 @@ internal sealed class Settlement
     public long AbandonedTick;      // R5: when the last member left (0 = lived in)
     public bool Abandoned => AbandonedTick > 0;
     public bool HousingWanted;      // R3: unsettled adults at the last household pass
-    public bool WoodShort;          // MKT (daily): wants a house and lacks the wood for it; buys wood
     public bool NoTimber;           // MKT (daily): no trees within reach of the centre; members do not go out for wood
     public readonly List<FarmPlot> Plots = new();
     public readonly SortedDictionary<int, long> BlockedBuyers = new(); // buyer settlement id -> cooldown until tick
@@ -400,7 +399,7 @@ public sealed partial class SimulationWorld
             w.Write(s.FoundedTick);
             w.Write(s.Coins); w.Write(s.Members); w.Write(s.Guards); w.Write(s.TradersOut); w.Write(s.Books);
             w.Write(s.LeanDays); w.Write(s.SpoilRemainder); w.Write(s.AbandonedTick);
-            w.Write(s.WoodShort); w.Write(s.NoTimber);
+            w.Write(s.NoTimber);
             w.Write((uint)s.Plots.Count);
             foreach (var p in s.Plots) { w.Write(p.Cell); w.Write(p.Crop); w.Write(p.GrowScheduled); }
             w.Write((uint)s.BlockedBuyers.Count);
@@ -428,9 +427,9 @@ public sealed partial class SimulationWorld
             if (s.Coins < 0 || s.Members < 0 || s.Guards < 0 || s.TradersOut < 0 || s.Books is < 0 or > 1000)
                 throw new InvalidDataException("Settlement counters invalid.");
             s.LeanDays = r.ReadInt32(); s.SpoilRemainder = r.ReadInt32(); s.AbandonedTick = r.ReadInt64();
-            s.WoodShort = r.ReadBoolean(); s.NoTimber = r.ReadBoolean();
+            s.NoTimber = r.ReadBoolean();
             if (s.LeanDays < 0 || s.SpoilRemainder is < 0 or > 999 || s.AbandonedTick < 0 || s.AbandonedTick > tick
-                || (s.Abandoned && s.Members != 0) || (s.WoodShort && (!TradeCfg.NeedTrade || !HousingOn || s.Abandoned)) || (s.NoTimber && (!TradeCfg.NeedTrade || s.Abandoned)))
+                || (s.Abandoned && s.Members != 0) || (s.NoTimber && (!TradeCfg.NeedTrade || s.Abandoned)))
                 throw new InvalidDataException("Settlement economy state invalid.");
             if (s.Id != i + 1 || s.Faction is not (Faction.Human or Faction.Demon) || !InBounds(s.X, s.Y)
                 || !TerrainRules.IsPassable(terrain[Cell(s.X, s.Y)]) || s.Food < 0 || s.Wood < 0)
