@@ -214,22 +214,31 @@ public sealed partial class SimulationWorld
 
     private bool HasAnimalLeash(EntityState e) => e.TamedTo != 0 || (SpeciesOf(e)?.Domestic ?? false);
 
+    /// <summary>
+    /// Where a tamed or farm animal must stay: its town's grounds (tamed) or LeashRadius around its home (domestic). LR: while it
+    /// is hungry (hunger at or above EatStartNeed) the leash is HungryLeashExtra tiles longer, so a herd whose grounds are grazed
+    /// bare can find food outside; once fed, every step must again stay inside or lead back. Derived from the state, never saved.
+    /// </summary>
     private bool AnimalLeashTarget(EntityState e, out int hx, out int hy, out int radius)
     {
         if (TamedHome(e) is { } town)
         {
-            hx = town.X; hy = town.Y; radius = TownCfg.Radius;
+            hx = town.X; hy = town.Y; radius = TownCfg.Radius + HungryLeashBonus(e);
             return true;
         }
         var sd = SpeciesOf(e);
         if (sd is { Domestic: true })
         {
-            hx = e.HomeX; hy = e.HomeY; radius = sd.LeashRadius;
+            hx = e.HomeX; hy = e.HomeY; radius = sd.LeashRadius + HungryLeashBonus(e);
             return true;
         }
         hx = 0; hy = 0; radius = 0;
         return false;
     }
+
+    private int HungryLeashBonus(EntityState e) =>
+        BodyCfg.Enabled && BodyCfg.HungryLeashExtra > 0 && e.Vitals.At(stepping ? tick + 1 : tick, options.Vitals).Hunger >= MindCfg.EatStartNeed
+            ? BodyCfg.HungryLeashExtra : 0; // the tick being stepped (vitals are anchored at it), or the last one between steps
 
     private static bool StepHonorsLeash(int cx, int cy, int hx, int hy, int radius, int x, int y)
     {

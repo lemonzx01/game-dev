@@ -24,7 +24,8 @@ public sealed partial class SimulationWorld
     /// </summary>
     private bool RoamsForNeeds(EntityState e, long now)
     {
-        if (!BodyCfg.Enabled || BodyCfg.RoamSteps <= 0 || e.TamedTo != 0 || e.SettlementId != 0 || SpeciesOf(e) is not { } d || IsSapient(d))
+        if (!BodyCfg.Enabled || BodyCfg.RoamSteps <= 0 || (e.TamedTo != 0 && BodyCfg.HungryLeashExtra == 0) || e.SettlementId != 0
+            || SpeciesOf(e) is not { } d || IsSapient(d))
             return false;
         var v = e.Vitals.At(now, options.Vitals);
         if (v.Thirst >= MindCfg.DrinkStartNeed && e.Mind.NoWaterUntil > now) return true;
