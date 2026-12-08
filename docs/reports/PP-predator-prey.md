@@ -64,12 +64,13 @@ looked best at 120 days (4–5 of 6 worlds) and failed on 20 worlds (table).
    peak of 17 is higher than a saved counter would allow.
 6. **Why a small population cannot last.** Even with at most 10 wild wolves per world (and the options), more prey are
    eaten than on LR (191–206 per world against 174) and more prey species die out, so this map's prey seem to carry fewer
-   than 10 wolves; and so few cannot last with the wolf's life history: it matures at 8 days, lives 70 (± 10%) and turns
-   elder at four fifths of that; spring and summer are days 0–13 of each 28-day year; after a 3-day gestation a mother
-   waits 10 days before she can conceive again, so in practice she has one litter of 2 per season (that wait blocks 52%
-   of in-season female days on LR). A wolf sees about two breeding seasons: about four pups per mother, two per parent,
-   so the wolves only replace themselves if almost every pup lives to breed. On LR births run below deaths (2.94 against
-   3.56 per 100 wolf-days; with cap 10, 1.53 against 2.19).
+   than 10 wolves, and so few do not replace themselves: on LR births run below deaths (2.94 against 3.56 per 100
+   wolf-days; with cap 10, 1.53 against 2.19). The wolf's life history leaves little room. It matures at 8 days, lives 70
+   (± 10%) and turns elder at four fifths of that, so it sees about two breeding seasons (spring and summer, days 0–13 of
+   each 28-day year). After a 3-day gestation a mother waits 10 days before she can conceive again (that wait blocks 52%
+   of in-season female days on LR), so she has one litter of 2 in a season, or two when she is ready on its first day, as
+   all founders are in year 0. On LR: 206 pups from 60 founding mothers in year 0 (a few of them from early daughters),
+   then about 2–3 pups per adult female in years 1 and 2.
 
 ## Acceptance: NOT MET
 - Wild wolves alive at day 240 on at least 15 of 20 worlds: **not met**, 0 of 20 in every variant.
@@ -92,8 +93,9 @@ Each option is untested on this problem.
   example once a year in spring). Needs the owner's OK: the acceptance rules out animals from nothing. Cost: one task (a
   realism option with a saved timer, tests, a 20-world run). Wolves stay by construction, but each arrival repeats LR's
   boom and crash on the prey unless arrivals are rare and small.
-- **B. Change the wolf's life history.** For example a longer life (wolves live 70 days, deer 60, people 200) or a smaller
-  appetite, so fewer wolves last longer (finding 6). Cost: a screening run first, with no code: WorldReport loads a species
+- **B. Change the wolf's life history.** For example a longer life (wolves live 70 days, deer 60, people 200), so each wolf
+  gets more breeding seasons, or a smaller appetite, so fewer kills feed it; aimed at fewer wolves that last longer
+  (finding 6: births run below deaths). Cost: a screening run first, with no code: WorldReport loads a species
   table with `--species <json>` (about an hour of machine time per variant at 20 worlds × 240 days); then a small change to
   the realism preset. It may not be enough on a map this size, and it changes how dangerous wolves are.
 - **C. Accept that wolves die out on long runs.** Wolves stay an early threat (days 0–100) that the towns wear down (finding

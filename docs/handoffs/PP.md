@@ -7,9 +7,10 @@ State: BLOCKED on an owner decision (2026-12-09). Agent: Claude Code. Branch `fe
 seven variants (wolves kept out of town grounds, roaming and pup changes, a head cap of 10, a yearly litter limit, litters
 of 3, no taming of adults, spread founder ages) ran 20 worlds × 240 days: no variant keeps a wild breeding pair to the end
 on any world, and every variant leaves fewer deer, sheep and rabbits than LR. Main findings: on LR the towns' guards are
-what holds the wolves down (wolves walk into grounds to drink and eat and are killed there); a head cap locks the age
-structure (the founders and first litters fill it, then all turn elder together); the wolf's life history (70-day life,
-about two breeding seasons, one litter of 2 per season) leaves almost no margin for a population this small.
+what holds the wolves down (wolves walk into grounds to drink and eat and are killed in or just outside them); a head cap
+locks the age structure (the founders and first litters fill it, then all turn elder together); births run below deaths
+(2.94 against 3.56 per 100 wolf-days on LR), and the wolf's life history (70-day life, about two breeding seasons, usually
+one litter of 2 per season) leaves little room for a population this small.
 
 On this branch: `Tests/WorldReport/Program.cs` reports wild wolves (`wildWolves`, `wildWolfPeak`, `wildAdultFemales`,
 `wildAdultMales`, `wolvesTamed` in SUMMARY); the report and this handoff. Simulation is LR's (schema 30, golden
