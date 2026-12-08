@@ -165,19 +165,18 @@ internal static class MKTTests
 
     private static void LeanTownBuysFood()
     {
+        // One seller sends one load at a time, each capped at what the buyer still lacks: 8 + 8 + 4 fills 20 to exactly 40. The
+        // seller has no wood and no trees in reach: it does not chase wood that is not there, so it still exports its food.
         var world = Open(Need, houseCost: 0);
-        world.SetStorageForTest(1, 300, 100, 0);
+        world.SetStorageForTest(1, 300, 0, 0);
         world.SetStorageForTest(2, 20, 100, 250);
         Spawn(world, 12, 13, 3, Human);
         Spawn(world, 36, 13, 10, Demon); // needs 4 x 10 = 40, has 20
         var seen = new List<WorldEvent>();
         Run(world, 15 * Day, seen);
-        var sold = seen.Where(e => e.Kind == EventKinds.TradeSold && e.Target == 2 && e.Reason == (int)ResourceKind.Food).ToList();
-        Check(sold.Count > 0, "the lean town bought food");
-        Check(sold.All(e => e.Amount <= 8), "loads stay within LoadUnits");
-        Check(sold.Sum(e => (long)e.Amount) <= 20 + 8, $"no more than its shortfall plus one load in flight ({sold.Sum(e => (long)e.Amount)})");
-        Check(Town(world, 2).Food >= 40 - 8, $"filled up to about its need ({Town(world, 2).Food})");
-        Check(Town(world, 1).Food >= 60, "the seller keeps its own");
+        var sold = seen.Where(e => e.Kind == EventKinds.TradeSold && e.Target == 2 && e.Reason == (int)ResourceKind.Food).Select(e => e.Amount).ToList();
+        Check(sold.SequenceEqual([8, 8, 4]) && Town(world, 2).Food == 40, $"bought exactly its shortfall ({string.Join(",", sold)}; food {Town(world, 2).Food})");
+        Check(Town(world, 1).Food == 280 && Town(world, 1).Coins + Town(world, 2).Coins == 250, "the seller's food and the coins add up");
 
         // 30 food for 5 members is enough (4 each): no trade.
         var fed = Open(Need, houseCost: 0);
@@ -188,6 +187,20 @@ internal static class MKTTests
         seen.Clear();
         Run(fed, 5 * Day, seen);
         Check(!seen.Any(e => e.Kind == EventKinds.TradeLoaded), "a fed town buys nothing");
+
+        // A big seller keeps 7 a member: 10 members keep 70, so 75 food sells nothing; at 90 it sells down to no less than 70.
+        var big = Open(Need, houseCost: 0);
+        big.SetStorageForTest(1, 75, 100, 0);
+        big.SetStorageForTest(2, 0, 100, 250);
+        Spawn(big, 12, 13, 10, Human);
+        Spawn(big, 36, 13, 10, Demon);
+        seen.Clear();
+        Run(big, 5 * Day, seen);
+        Check(!seen.Any(e => e.Kind == EventKinds.TradeLoaded), "a seller near its own keep sells nothing");
+        big.SetStorageForTest(1, 90, 100, 0);
+        Run(big, 15 * Day, seen);
+        Check(seen.Any(e => e.Kind == EventKinds.TradeSold && e.Target == 2), "with a load to spare it sells");
+        Check(Town(big, 1).Food >= 70, $"and keeps 7 a member ({Town(big, 1).Food})");
     }
 
     private static void RichTownsDoNotTrade()
@@ -208,7 +221,7 @@ internal static class MKTTests
     {
         // The seller starts at its wood target; only wood cut beyond that can be sold. Several members gathering at once can
         // overshoot the target a little by themselves, so the same world with cutting for sale switched off is the control.
-        (long Sold, bool Housed) Trade(bool buyer, int cutEvery)
+        (long Sold, bool Housed, long Highest) Trade(bool buyer, int cutEvery)
         {
             var world = Open(Need with { CutForSaleEvery = cutEvery }, trees: [0]);
             world.SetStorageForTest(1, 500, 30, 0);
@@ -216,16 +229,24 @@ internal static class MKTTests
             Spawn(world, 12, 13, 4, Human);
             Spawn(world, 36, 13, 2, Demon);
             var seen = new List<WorldEvent>();
-            Run(world, 25 * Day, seen);
-            Check(Town(world, 1).Wood >= 0 && Town(world, 1).Coins + Town(world, 2).Coins == (buyer ? 250 : 0), "coins only move");
-            return (Sold(seen, 2, ResourceKind.Wood), seen.Any(e => e.Kind == EventKinds.HouseStarted && e.Target == 2));
+            long highest = 0;
+            for (int t = 0; t < 25 * Day; t++)
+            {
+                Run(world, 1, seen);
+                highest = Math.Max(highest, Town(world, 1).Wood);
+            }
+            Check(Town(world, 1).Coins + Town(world, 2).Coins == (buyer ? 250 : 0), "coins only move");
+            return (Sold(seen, 2, ResourceKind.Wood), seen.Any(e => e.Kind == EventKinds.HouseStarted && e.Target == 2), highest);
         }
         var cutting = Trade(true, 3);
         var notCutting = Trade(true, 0);
-        var noBuyer = Trade(false, 3);
         Check(cutting.Sold >= 20 && cutting.Housed, $"the town with trees cut and sold a house's worth ({cutting.Sold})");
         Check(notCutting.Sold < cutting.Sold, $"cutting for sale is what supplied it ({notCutting.Sold} without, {cutting.Sold} with)");
+        // With nobody to sell to, the seller lives exactly as if cutting for sale were off.
+        var noBuyer = Trade(false, 3);
+        var noBuyerNoCutting = Trade(false, 0);
         Check(noBuyer.Sold == 0 && !noBuyer.Housed, "no buyer, no wood sold");
+        Check(noBuyer.Highest == noBuyerNoCutting.Highest, $"no buyer, no extra cutting ({noBuyer.Highest} vs {noBuyerNoCutting.Highest})");
     }
 
     private static void PresetAndValidation()

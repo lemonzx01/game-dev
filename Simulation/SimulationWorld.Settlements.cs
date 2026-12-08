@@ -241,7 +241,8 @@ public sealed partial class SimulationWorld
             foreach (var p in s.Plots)
                 if (p.Crop >= TownCfg.HarvestMinCrop) return WorkGoal.Harvest;
         if (s.Food < TownCfg.FoodTarget) return WorkGoal.GatherFood;
-        if (s.Wood < TownCfg.WoodTarget) return WorkGoal.GatherWood;
+        // MKT: a town with no trees in reach does not keep sending members after wood (it buys wood and can still export food).
+        if (s.Wood < TownCfg.WoodTarget && (!TradeCfg.NeedTrade || CanWalk(e.X, e.Y, HasWood))) return WorkGoal.GatherWood;
         if (TradeDeal(s) is not null) return WorkGoal.TradeLoad;
         if (CutForSale(e, s)) return WorkGoal.GatherWood; // MKT
         return WorkGoal.None;
