@@ -6,6 +6,9 @@ T001–T014 DONE and merged to main (2026-11-24; T003–T014 merged by owner ins
 
 ## Handoff log
 
+### 2026-12-08 | Claude Code | K2 brave tamer merged (done partial)
+- Very brave adults (950 wolf, 970 dragon) stay with the animal they court; pups of tamed wolves are tame. Schema 29. 232/232 tests, sweep and 7 acceptances pass. 100 worlds: wolf tames 56 to 286, wild wolves level, sheep -18% (K34), fights halved. Dragons by test only; not watched on screen.
+
 ### 2026-12-08 | Claude Code | FIX-K18 defender path merged
 Defenders walk round obstacles and give up foes they cannot reach. Schema 28, old saves rejected. 221/221 tests; ecology unchanged over 40 worlds. Report: docs/reports/FIX-K18.md. Not seen on screen.
 
