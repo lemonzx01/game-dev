@@ -19,6 +19,25 @@ The reference images are style reference only (unknown licence): never copy them
 | 3 houses, 4 town | `0-overview-pair.png`, `5-close-market-dock.jpg`, `3-close-field-farmhouse.jpg` |
 | 5–12 characters and animals | `0-overview-pair.png`, `5-close-market-dock.jpg`, and `01-terrain.png` once it exists |
 
+## Real proportions (applied by Claude Code when importing)
+Image tools draw every subject at a similar size, so Claude Code rescales each sprite to real size. Antigravity only needs
+consistent pixel density inside one image. Scale: one map cell is about 6 m, a 128 x 64 px ground diamond; 1 m is about 21 px.
+
+| Thing | Real size | In game (px tall unless noted) |
+|---|---|---|
+| ground cell | 6 m | 128 x 64 diamond |
+| person (human, demon, guard) | 1.7 m | 36 |
+| sheep | 0.9 m at the back, 1.3 m long | 20 tall, 28 long |
+| deer | 1.1 m at the shoulder, 1.8 m head up | 38 |
+| wolf | 0.8 m at the shoulder, 1.5 m long | 17 tall, 32 long |
+| rabbit | 0.3 m | 7 (drawn a little large to stay readable) |
+| dragon | 6.5 m tall standing, 16 m nose to tail, 20 m wingspan | 140 tall, 340 long |
+| cottage | 6 m wide, 6.5 m to the ridge | 128 wide, 140 |
+| storehouse (2 x 2 cells) | 12 m wide, 8 m | 256 wide, 170 |
+| deciduous tree | 10 m | 210 |
+| pine | 12 m | 250 |
+| berry bush, boulders, well, market stall | 1 m, 1 m, 2.5 m, 2.5 m | 21, 21, 52, 52 |
+
 ## Rules for every image
 - Isometric pixel art, 2:1 projection (a ground tile is a diamond twice as wide as tall), light from the top-left.
 - Crisp pixel art scaled up with nearest-neighbour: every pixel a clean square, no blur, no anti-aliasing, no gradients.
@@ -89,4 +108,17 @@ Crisp pixel art scaled up 8x nearest-neighbor, flat magenta #FF00FF background, 
 | `09-deer.png` | a brown deer (replace work/attack with: grazing head down, alert head up) |
 | `10-rabbit.png` | a small brown rabbit about 12 pixels tall (replace work/attack with: nibbling, sitting up) |
 | `11-wolf.png` | a grey wolf (replace work with: eating head down; keep attack as a bite lunge) |
-| `12-dragon.png` | a green dragon about 96 pixels tall, 1:1 image, at most 4 frames per row: idle, walk 1, walk 2, attack with fire breath |
+
+### 12. `12-dragon.png` (16:9)
+```
+Isometric pixel art creature sheet, same style as the attached references, for a medieval fantasy simulation.
+A large green dragon with real dragon anatomy: a heavy four-legged body like a huge armoured lizard, a long S-curved neck,
+a horned head with a strong jaw, a long tapering tail as long as the body, and two large bat-like wings with clear finger bones.
+Natural proportions: the neck about as long as the body, the tail longer than the neck, the folded wings reaching past the hips,
+thick muscular legs with claws. Not cute, not chibi, no big head.
+Two rows: top row facing down-right (front three-quarter view), bottom row facing up-right (back three-quarter view).
+Each row, left to right: standing with wings folded, walking (legs mid-stride), breathing fire with wings half open.
+Leave plenty of magenta space around each pose so wings and tail do not touch the next frame.
+Crisp pixel art scaled up nearest-neighbor, flat magenta #FF00FF background, no text, no ground.
+```
+Attach: `0-overview-pair.png`, `05-villager.png`, `11-wolf.png`.
