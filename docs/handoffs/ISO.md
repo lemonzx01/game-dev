@@ -30,6 +30,14 @@ Task ID: ISO | agent: Claude Code (Antigravity drew the art and made a first imp
 - All 7 Godot acceptances pass.
 
 ## Next step
+- **Art batch 2 arrived (2026-12-09, Antigravity):** `14-carcasses.png`, `15-ruins.png`, `16-winter.png` (prompts 14-16 in
+  `docs/prompts/antigravity-isometric-art.md`), saved in the main checkout's `Assets/Source/iso-art-2026-12-08/` together
+  with `12c-dragon.png`. Checked: 6 / 6 / 10 items as asked, near-magenta background with faint shadows like the earlier
+  sheets (the importer copes). To do when ISO resumes:
+  - draw carcasses (not drawn at all today): fresh, half eaten or bones by the carcass's meat left; large (deer, sheep)
+    or small (rabbit) by meat at the kill;
+  - draw an abandoned town's houses, storehouse, well and stall with the ruin sprites (today only the label says "ruins");
+  - in winter swap trees, bushes, boulders and roofs for the snowy sprites.
 - When `12b-dragon.png` arrives (a red two-legged dragon, wings as forelimbs; it replaces the `dragon` sprites):
   - measure its grid;
   - make the dragon's CREATURES entry 6 columns (idle, walk_0..3, attack);
