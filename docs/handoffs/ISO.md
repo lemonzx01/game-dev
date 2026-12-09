@@ -49,6 +49,11 @@ Task ID: ISO | agent: Claude Code (Antigravity drew the art and made a first imp
   proportions a cottage is about 200 px wide and the dragon about 220 px tall. Either houses, trees, ground tiles and
   the dragon are redrawn that large, or buildings stay stylised small (64 px cells) and only creatures keep real
   ratios with each other. The dragon's redraw waits for this choice.
+  - `22-rabbit-true-size.png` arrived and was checked: same pixel size as the villager sheet (its reference villager is
+    58 px). Adults 14-29 px (0.24-0.50 of a person; about 0.25 was asked, so still drawn a little large but clearly
+    small), kits 12-22 px (about 0.75 of an adult; 0.5 was asked). Rows 1 and 3 face down-right, rows 2 and 4 are back
+    views facing up-right, 7 frames each. Usable; a kit-only redo is optional. Cut the reference villager off (the
+    leftmost blob, x < 30 on the 240 x 135 grid).
 - **Art sheets 12b-21 committed (2026-12-09)** in `Assets/Source/iso-art-2026-12-08/`, byte-identical to the copies
   Antigravity saved in the main checkout, where they are still untracked. Before merging ISO into main, move those
   untracked copies aside, or git refuses the merge ("untracked working tree files would be overwritten").
