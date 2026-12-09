@@ -82,6 +82,8 @@ public partial class EventFeed : Label
         EventKinds.Recovered => $"t{e.Tick}: {SpeciesOf(e.Target)} #{e.Target} recovered from the fever",
         EventKinds.Migrated => $"t{e.Tick}: #{e.Actor} moves from settlement #{e.Reason} to #{e.Target}",
         EventKinds.SettlementAbandoned => $"t{e.Tick}: settlement #{e.Target} is abandoned",
+        EventKinds.ColonyFounded => $"t{e.Tick}: settlement #{e.Actor} founds colony #{e.Target} at {e.X},{e.Y} ({e.Reason} people, {e.Amount} coins)",
+        EventKinds.ColonySupplied => $"t{e.Tick}: settlement #{e.Actor} gives colony #{e.Target} {e.Amount} {(ResourceKind)e.Reason}",
         EventKinds.WeatherChanged => $"t{e.Tick}: weather turns {(Weather)e.Reason} ({e.Amount}°C)",
         EventKinds.EventsDropped => $"t{e.Tick}: {e.Amount} minor events skipped",
         _ => null, // applied commands, eating, drinking, wandering stay out of the feed (inspector shows them)

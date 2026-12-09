@@ -102,6 +102,7 @@ public static class Realism
         Climate = o.Climate with { WinterGrowthPercent = 60, MinGrowthTemperature = -3 }, // hardy winter forage grows on milder hours
         Resources = o.Resources with { Food = o.Resources.Food with { RegrowIntervalTicks = 240 } },
         Ranged = RangedConfig.Realistic, // RG: a third of guards shoot a bow, a third a crossbow
+        Colonies = ColonyConfig.Realistic, // COL: towns whose grounds are full found daughter towns
     };
 }
 

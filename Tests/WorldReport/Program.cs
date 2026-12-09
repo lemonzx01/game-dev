@@ -7,6 +7,26 @@ try
 {
     var settings = Settings.Parse(args);
     var world = Opening.Create(settings);
+    if (settings.Hashes is int every)
+    {
+        // COL reload sweep: the state hash at the end of each day, no report. With every > 0 the world is saved and loaded
+        // whenever the tick is a multiple of it; a run that reloads must print the same lines as one that does not.
+        int ticksPerDay = CalendarConfig.Default.TicksPerDay;
+        for (long t = 1; t <= (long)settings.Days * ticksPerDay; t++)
+        {
+            world.Step();
+            if (every > 0 && world.LastCompletedTick % every == 0)
+            {
+                using var stream = new MemoryStream();
+                world.Save(stream);
+                stream.Position = 0;
+                world = SimulationWorld.Load(stream);
+            }
+            if (t % ticksPerDay == 0)
+                Console.WriteLine($"HASH {t / ticksPerDay} {world.StateHash()} towns={world.ReadSettlements().Count} colonies={world.ReadSettlements().Count(s => s.ParentId > 0)}");
+        }
+        return 0;
+    }
     var report = new Report(settings);
     long cursor = 0;
     var trace = settings.TraceWolves ? new WolfTrace() : null; // RP: daily wolf hunting diagnostics
@@ -79,6 +99,14 @@ try
         dragonKillers = census.DragonKillers, shots = census.Shots, gone = census.GoneOnDay,
         byDay = census.ByDay, // day, deer, sheep, rabbits, wolves, wild wolves, people, dragons
         wildWolves = wild.Count, wildWolfPeak = wild.Peak, wildAdultFemales = wildFemales, wildAdultMales = wildMales, wolvesTamed = wild.TamedFromWild,
+        // COL: daughter towns. A colony's day is the first daily census it appears in.
+        colonies = report.Days.Select(d => d.Towns.Where(t => t.ParentId > 0).Select(t => (t.Id, d.Number))).SelectMany(x => x)
+            .GroupBy(x => x.Id).Select(g => g.First()).Select(x => last.Towns.First(t => t.Id == x.Id) is var t
+                ? new { name = t.Name, parent = t.ParentId, day = x.Number, pop = t.Population, lived = !t.Abandoned } : null).ToArray(),
+        migratedR5 = report.Days.Sum(d => d.MigratedR5), colonists = report.Days.Sum(d => d.Colonists), // R5 moves; colony moves
+        townsLived = last.Towns.Count(t => !t.Abandoned), ruins = last.Towns.Count(t => t.Abandoned),
+        openingTownsLived = last.Towns.Count(t => t.ParentId == 0 && !t.Abandoned),
+        people = last.Towns.Sum(t => t.Population),
     }));
 }
 catch (Exception ex) when (ex is ArgumentException or IOException or InvalidOperationException or UnauthorizedAccessException)
@@ -88,19 +116,22 @@ catch (Exception ex) when (ex is ArgumentException or IOException or InvalidOper
 }
 return 0;
 
-internal sealed record Settings(int Days, ulong Seed, int Size, int Animals, int Settlers, bool Body, string Output, string? Species = null, bool TraceWolves = false, bool NoDisease = false)
+internal sealed record Settings(int Days, ulong Seed, int Size, int Animals, int Settlers, bool Body, string Output, string? Species = null, bool TraceWolves = false, bool NoDisease = false,
+    bool NoColonies = false, int? Hashes = null)
 {
     public static Settings Parse(string[] args)
     {
         int days = 30, size = 128, animals = 120, settlers = 10;
         ulong seed = 1;
-        bool body = true, traceWolves = false, noDisease = false;
+        bool body = true, traceWolves = false, noDisease = false, noColonies = false;
+        int? hashes = null;
         string? output = null, species = null;
         for (int i = 0; i < args.Length; i++)
         {
             string key = args[i];
             if (key == "--no-body") { body = false; continue; }
             if (key == "--no-disease") { noDisease = true; continue; }
+            if (key == "--no-colonies") { noColonies = true; continue; } // COL: the realism preset with colonies off
             if (key == "--trace-wolves") { traceWolves = true; continue; }
             if (++i == args.Length) throw new ArgumentException($"Missing value for {key}.");
             string value = args[i];
@@ -115,6 +146,7 @@ internal sealed record Settings(int Days, ulong Seed, int Size, int Animals, int
                 case "--seed" when ulong.TryParse(value, out seed): break;
                 case "--out": output = value; break;
                 case "--species": species = value; break; // RB: try a species table (JSON) without rebuilding
+                case "--hashes": hashes = Number(0, int.MaxValue); break; // COL: daily state hashes, reloading every N ticks (0: never)
                 default: throw new ArgumentException($"Unknown option or invalid value: {key} {value}");
             }
         }
@@ -123,7 +155,7 @@ internal sealed record Settings(int Days, ulong Seed, int Size, int Animals, int
         output ??= $"docs/reports/world-{seed}-{days}d.md";
         if (!string.Equals(Path.GetExtension(output), ".md", StringComparison.OrdinalIgnoreCase))
             throw new ArgumentException("--out must name a Markdown (.md) file.");
-        return new(days, seed, size, animals, settlers, body, output, species, traceWolves, noDisease);
+        return new(days, seed, size, animals, settlers, body, output, species, traceWolves, noDisease, noColonies, hashes);
     }
 }
 
@@ -141,6 +173,8 @@ internal sealed class Day(int number)
     public long Recovered;
     public long Births, Dropped, Rejected;
     public long SoldFood, SoldWood; // MKT: units sold between towns, by good
+    public long Colonists; // COL: people moved by colony foundings (each also emits Migrated)
+    public long MigratedR5 => Math.Max(0, Events.GetValueOrDefault(EventKinds.Migrated) - Colonists); // R5 moves only (exact while no event is dropped)
     public double Mean, P99;
 
     public static Dictionary<int, int> Population(WorldSnapshot snapshot) => snapshot.Chunks.SelectMany(chunk => chunk)
@@ -163,6 +197,8 @@ internal sealed class Day(int number)
                 break;
             case EventKinds.AnimalTamed: case EventKinds.SpellCast:
             case EventKinds.GuardAlert: case EventKinds.WokeUp: case EventKinds.ChildFed: case EventKinds.Harvested: Add(Events, e.Kind); break;
+            case EventKinds.ColonyFounded: Add(Events, e.Kind); Colonists += e.Reason; break; // COL: Reason = people moving
+            case EventKinds.Migrated: case EventKinds.SettlementAbandoned: Add(Events, e.Kind); break; // COL
         }
     }
 

@@ -16,7 +16,11 @@ internal sealed class Opening(SimulationWorld simulation, MapView Map)
             Grants = ImmutableSortedDictionary<long, AuthorityGrant>.Empty.Add(ScenarioAuthor, AuthorityGrant.God)
         };
         var simulation = new SimulationWorld(settings.Body
-            ? Realism.Apply(options) with { Disease = settings.NoDisease ? DiseaseConfig.Default : DiseaseConfig.Realistic }
+            ? Realism.Apply(options) with
+            {
+                Disease = settings.NoDisease ? DiseaseConfig.Default : DiseaseConfig.Realistic,
+                Colonies = settings.NoColonies ? ColonyConfig.Default : ColonyConfig.Realistic, // COL: compare with colonies off
+            }
             : options); // same realism as the game
         var opening = new Opening(simulation, simulation.ReadMap());
         if (settings.Animals == 0) opening.SpawnOneNearCenter();

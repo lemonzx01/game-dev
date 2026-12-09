@@ -42,8 +42,10 @@ internal sealed class Report(Settings settings)
         }
         Table("Action starts", Enum.GetValues<ActionKind>().Select(k => Count($"starts_{k}", d => d.Actions.GetValueOrDefault(k))));
         var events = new (int Kind, string Name)[] { (EventKinds.AnimalTamed,"AnimalTamed"), (EventKinds.SpellCast,"SpellCast"),
-            (EventKinds.TradeSold,"TradeSold"), (EventKinds.GuardAlert,"GuardAlert"), (EventKinds.WokeUp,"WokeUp") };
+            (EventKinds.TradeSold,"TradeSold"), (EventKinds.GuardAlert,"GuardAlert"), (EventKinds.WokeUp,"WokeUp"),
+            (EventKinds.ColonyFounded,"ColonyFounded"), (EventKinds.SettlementAbandoned,"SettlementAbandoned") };
         Table("Important events and telemetry", events.Select(e => Count(e.Name, d => d.Events.GetValueOrDefault(e.Kind)))
+            .Concat([Count("MigratedR5", d => d.MigratedR5), Count("Colonists", d => d.Colonists)]) // COL: R5 moves and colony moves apart
             .Concat([Count("sold_food_units", d => d.SoldFood), Count("sold_wood_units", d => d.SoldWood)])
             .Concat([Count("events_dropped", d => d.Dropped), Count("commands_rejected", d => d.Rejected)]));
         md.AppendLine().AppendLine("## Warnings").AppendLine();

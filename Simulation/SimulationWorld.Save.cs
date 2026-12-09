@@ -18,7 +18,7 @@ public sealed partial class SimulationWorld
 {
     private static readonly byte[] Magic = "FWSSAVE\0"u8.ToArray();
     public const uint SaveFormatVersion = 1;
-    public const uint StateSchema = 32;
+    public const uint StateSchema = 33;
     private static readonly JsonSerializerOptions OptionsJson = new() { WriteIndented = false };
 
     // ---- Save ----------------------------------------------------------------------------------
@@ -410,8 +410,8 @@ public sealed partial class SimulationWorld
                 {
                     var feeder = entities[ti];
                     feederSpecies = SpeciesOf(feeder);
-                    // R5: with migration on, the feeder may have moved away; the animal still belongs to the town.
-                    if (feeder.LifeState == LifeStates.Alive && e.TamedTo > 0 && EconomyCfg.MigrateAfterLeanDays == 0)
+                    // R5 (and COL): with migration or colonies on, the feeder may have moved away; the animal still belongs to the town.
+                    if (feeder.LifeState == LifeStates.Alive && e.TamedTo > 0 && !PeopleMoveTowns)
                         Require(feeder.SettlementId == e.TamedTo, "Tamed animal feeder belongs to another settlement.");
                 }
                 else if (deathIndex.TryGetValue(e.TamerId, out int di))

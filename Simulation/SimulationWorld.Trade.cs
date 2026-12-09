@@ -285,8 +285,8 @@ public sealed partial class SimulationWorld
         if (SettlementOf(e) is not { } s || e.Job == Job.Guard || e.OnTrip || e.CarryAmount > 0
             || e.Mind.Kind == ActionKind.Work || StageOf(e, now) == LifeStage.Juvenile) return;
         if (s.Guards >= GuardsWanted(s)) return;
-        // R5: someone still on the road to their new town cannot guard it (a guard never sets out for it).
-        if (EconomyCfg.MigrateAfterLeanDays > 0 && Math.Max(Math.Abs(e.X - s.X), Math.Abs(e.Y - s.Y)) > TownCfg.Radius) return;
+        // R5 (and COL): someone still on the road to their new town cannot guard it (a guard never sets out for it).
+        if (PeopleMoveTowns && Math.Max(Math.Abs(e.X - s.X), Math.Abs(e.Y - s.Y)) > TownCfg.Radius) return;
         e.Job = Job.Guard;
         s.Guards++;
         perceptionVersion++;

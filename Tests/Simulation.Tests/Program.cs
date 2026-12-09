@@ -35,7 +35,8 @@ using System.Reflection.PortableExecutable;
     .. RPTests.Cases,
     .. RDTests.Cases,
     .. R3Tests.Cases, .. R4Tests.Cases, .. FixR4Tests.Cases, .. R5Tests.Cases, .. R6Tests.Cases, .. T020Tests.Cases, .. R7Tests.Cases, .. FixK18Tests.Cases, .. K2Tests.Cases, .. K34Tests.Cases, .. MKTTests.Cases,
-    .. RGTests.Cases
+    .. RGTests.Cases,
+    .. COLTests.Cases
 ];
 if (args.Length > 0) cases = cases.Where(c => c.Name.StartsWith(args[0], StringComparison.Ordinal)).ToArray(); // e.g. "MKT" runs one task's groups
 if (args.Length > 0 && cases.Length == 0)
@@ -131,7 +132,7 @@ static void Replay()
     var baseline = RunHost("42", false);
     Check(baseline.Length == 100 && baseline.SequenceEqual(RunHost("42", true)), "per-tick replay mismatch");
     Check(!baseline.SequenceEqual(RunHost("43", false)), "seed had no effect");
-    Check(baseline[0] == "1 C33CC8E138DDEA7E52B09E49214EE2D45AAB3789BC9242EB3DD3B1BB8559770D", "schema 32 canonical byte order");
+    Check(baseline[0] == "1 3E4CE50DBE6044F6FF4EE2F5FEFE4C01ACB3D07F0D61A49CDB5933F645E87A6C", "schema 33 canonical byte order");
 }
 
 static void Events()

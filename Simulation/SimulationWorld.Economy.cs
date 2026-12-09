@@ -51,17 +51,21 @@ public sealed partial class SimulationWorld
         return Math.Clamp(basePrice * target / Math.Max(1, stock), floor, ceiling);
     }
 
-    /// <summary>Once a day: stores spoil, towns with no trees in reach are marked (MKT), lean towns are counted and their hungry members may leave.</summary>
+    /// <summary>
+    /// Once a day: stores spoil, towns with no trees in reach are marked (MKT), lean towns are counted and their hungry members
+    /// may leave, then towns whose grounds are full may send settlers (COL).
+    /// </summary>
     private void TickEconomy(long now)
     {
         foreach (var s in settlements) Spoil(s, now);
         if (TradeCfg.NeedTrade) foreach (var s in settlements) UpdateNoTimber(s); // MKT
-        if (EconomyCfg.MigrateAfterLeanDays == 0) return;
-        foreach (var s in settlements)
-        {
-            s.LeanDays = s.Members > 0 && s.Food < s.Members ? Math.Min(s.LeanDays + 1, EconomyCfg.MigrateAfterLeanDays) : 0;
-            if (s.Members > 0 && s.LeanDays >= EconomyCfg.MigrateAfterLeanDays) Emigrate(s, now);
-        }
+        if (EconomyCfg.MigrateAfterLeanDays > 0)
+            foreach (var s in settlements)
+            {
+                s.LeanDays = s.Members > 0 && s.Food < s.Members ? Math.Min(s.LeanDays + 1, EconomyCfg.MigrateAfterLeanDays) : 0;
+                if (s.Members > 0 && s.LeanDays >= EconomyCfg.MigrateAfterLeanDays) Emigrate(s, now);
+            }
+        TickColonies(now); // COL
     }
 
     private void Spoil(Settlement s, long now)

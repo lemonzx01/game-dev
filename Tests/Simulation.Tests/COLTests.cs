@@ -1,0 +1,761 @@
+using FantasyWorld.Simulation;
+using System.Collections.Immutable;
+using static FantasyWorld.Simulation.SpeciesCatalog;
+
+/// <summary>COL daughter towns: a town whose grounds are full sends unsettled couples to found a colony, with provisions moved from its stores.</summary>
+internal static class COLTests
+{
+    private const long God = 7, Player = 8;
+    private const int Day = 200;
+    private static readonly WorldId W = new(1);
+
+    // Two couples a colony, provisions of 10 food a person and 20 wood, a day's cooldown.
+    private static readonly ColonyConfig On = new(Enabled: true, MinMembers: 5, Couples: 2, FoodPerSettler: 10, WoodCarried: 20, CooldownDays: 1);
+
+    public static (string, Action)[] Cases =>
+    [
+        ("COL a full town sends two couples to the first good site with their share of its stores (food at most FoodPerSettler each); crops start at 0", Founding),
+        ("COL no colony while a house site is free, a house is going up or every adult had a home at the last household pass; before the cooldown, below MinMembers, short of wood, alarmed, out of season, at MaxTowns, without a couple or when it would empty the town", Gates),
+        ("COL settlers are unsettled adults paired by sex in id order; the housed, the pregnant and the young stay; young children follow their mother, or their father when she is not in the town", Settlers),
+        ("COL a site is walkable grass two radii from every town and ruin, with room for the plots and a house no other town can take, and water and a tree within a walk; no plot takes a town's centre, no town a plot", Sites),
+        ("COL a parent sends its next colony after the cooldown; names continue the root town's line and fit a town name", NextColony),
+        ("COL food, wood and coins are conserved across a founding and the days after", Ledger),
+        ("COL a colonist on the road does not become the colony's guard", RoadGuard),
+        ("COL a world saved while settlers walk to the colony continues identically; an animal a settler tamed stays with the parent; names read back the same", SaveLoad),
+        ("COL a save with impossible colony state is refused", Corrupt),
+        ("COL default options found no colony; colony options are checked (a town radius of 4 or more) and are part of the world's identity", Defaults),
+        ("COL a site search does bounded work: a flood fill in its box cut to the map, site checks within a walk, path checks only to sites it reached, at most SiteChecksPerDay", BoundedWork),
+    ];
+
+    private static void Check(bool ok, string message)
+    {
+        if (!ok) throw new Exception(message);
+    }
+
+    private static void Throws(Action action, string message)
+    {
+        try { action(); }
+        catch (ArgumentException) { return; }
+        throw new Exception(message);
+    }
+
+    // 48x24. West of x = 13 is mountain except Ashford's grounds (x 1-12, y 8-16): snow, so no house sites, no plots and no
+    // food or wood within reach. East of it, grass inside the border, with a pool at (22,8) and a tree at (22,9).
+    private static string[] Rows()
+    {
+        const int width = 48, height = 24;
+        var rows = new string[height];
+        for (int y = 0; y < height; y++)
+        {
+            var row = new char[width];
+            for (int x = 0; x < width; x++)
+                row[x] = x == 0 || y == 0 || x == width - 1 || y == height - 1 ? '^' : x >= 13 ? '.' : y is >= 8 and <= 16 ? '*' : '^';
+            rows[y] = new string(row);
+        }
+        return Set(rows, 22, 8, '~');
+    }
+
+    private static string[] Set(string[] rows, int x, int y, char c)
+    {
+        rows[y] = rows[y][..x] + c + rows[y][(x + 1)..];
+        return rows;
+    }
+
+    private static readonly ResourcePlacement[] WaterAndTree = [new(22, 8, ResourceKind.Water, 500), new(22, 9, ResourceKind.Wood, 50)];
+
+    // Rows() with a second snowed-in valley at x 35-46 (Brook's, centre (40,12)) and a pool at (27,16) by a tree at (27,17).
+    private static string[] TwinRows()
+    {
+        var rows = Rows();
+        for (int y = 1; y <= 22; y++)
+            for (int x = 35; x <= 46; x++)
+                rows = Set(rows, x, y, y is >= 8 and <= 16 ? '*' : '^');
+        return Set(rows, 27, 16, '~');
+    }
+
+    private static readonly ResourcePlacement[] TwinResources = [.. WaterAndTree, new(27, 16, ResourceKind.Water, 500), new(27, 17, ResourceKind.Wood, 50)];
+
+    // Full stores are not harvested (R7), so food changes only by the colony rule and the test.
+    private static readonly SettlementConfig Settled = SettlementConfig.Default with { Radius = 4, FarmPlots = 2, HouseCost = 20, FoodStockPerMember = 10 };
+
+    private static SimulationWorld World(ColonyConfig colonies, string[]? rows = null, ResourcePlacement[]? resources = null,
+        EconomyConfig? economy = null, CalendarConfig? calendar = null, ImmutableSortedDictionary<int, SpeciesDef>? species = null,
+        string name = "Ashford", SettlementConfig? settlements = null, TradeConfig? trade = null, (int X, int Y)? at = null)
+    {
+        var world = new SimulationWorld(new SimulationOptions
+        {
+            WorldId = W, Seed = 5, MapWidth = 48, MapHeight = 24, Map = MapOverride.FromRows(rows ?? Rows(), resources ?? WaterAndTree),
+            Species = species ?? Default, Calendar = calendar ?? new CalendarConfig(Day, 7),
+            Vitals = new VitalsConfig(0, 0, 0, 0, 0, 250_000, 100_000, 4),
+            Mind = MindConfig.Default with { FatiguePerTick = 0 },
+            Settlements = settlements ?? Settled,
+            Trade = trade ?? TradeConfig.Default,
+            Economy = economy ?? EconomyConfig.Default,
+            Colonies = colonies,
+            Grants = ImmutableSortedDictionary<long, AuthorityGrant>.Empty.Add(God, AuthorityGrant.God).Add(Player, AuthorityGrant.Possess),
+        });
+        var (x, y) = at ?? (8, 12);
+        world.SubmitCommand(new FoundSettlementCommand(W, God, CommandModes.God, x, y, Faction.Human, name));
+        world.Step();
+        Check(world.ReadSettlements().Count == 1, "Ashford founded");
+        return world;
+    }
+
+    private const Sex F = Sex.Female, M = Sex.Male;
+
+    /// <summary>Adults in Ashford's grounds (or in the 3x3 block around a tile), women and men in turn unless given; in id order.</summary>
+    private static List<long> Spawn(SimulationWorld w, int count, Sex[]? sexes = null, (int X, int Y)? near = null)
+    {
+        var before = w.LivePositionsForTest().Select(p => p.Id).ToHashSet();
+        for (int i = 0; i < count; i++)
+        {
+            var (x, y) = near is { } n ? (n.X - 1 + i % 3, n.Y - 1 + i / 3) : (3 + i % 6, 11 + i / 6);
+            w.SubmitCommand(new SpawnEntityCommand(W, God, CommandModes.God, x, y, Human, sexes?[i] ?? (i % 2 == 0 ? F : M)));
+        }
+        w.Step();
+        return w.LivePositionsForTest().Select(p => p.Id).Where(i => !before.Contains(i)).OrderBy(i => i).ToList();
+    }
+
+    /// <summary>Stocks Ashford, adds homeless adults and runs to the tick; true when Ashford has founded a colony.</summary>
+    private static bool Colonised(SimulationWorld world, long tick, int people = 6, long food = 1000, long wood = 100, (int X, int Y)? near = null)
+    {
+        world.SetStorageForTest(1, food, wood, 120);
+        Spawn(world, people, near: near);
+        RunTo(world, tick);
+        return world.ReadSettlements().Any(t => t.ParentId == 1);
+    }
+
+    private static void RunTo(SimulationWorld w, long tick, List<WorldEvent>? seen = null)
+    {
+        while (w.LastCompletedTick < tick)
+        {
+            w.Step();
+            if (seen is null) continue;
+            while (true)
+            {
+                var page = w.ReadEvents(seen.Count > 0 ? seen[^1].EventSequence : 0, 256);
+                Check(page.Status == PageStatus.Ok, "event page");
+                if (page.Records.Length == 0) break;
+                seen.AddRange(page.Records);
+            }
+        }
+    }
+
+    /// <summary>A god-founded town at (x, y) whose only member dies: a ruin.</summary>
+    private static void Ruin(SimulationWorld w, int x, int y)
+    {
+        w.SubmitCommand(new FoundSettlementCommand(W, God, CommandModes.God, x, y, Faction.Human, "Ruin"));
+        w.Step();
+        w.SubmitCommand(new SpawnEntityCommand(W, God, CommandModes.God, x, y + 1, Human, F));
+        w.Step();
+        w.KillForTest(w.LivePositionsForTest().Single(p => (p.X, p.Y) == (x, y + 1)).Id);
+        w.Step();
+        Check(w.ReadSettlements()[^1].Abandoned, "a ruin");
+    }
+
+    private static SimulationWorld Reload(SimulationWorld w)
+    {
+        using var stream = new MemoryStream();
+        w.Save(stream);
+        stream.Position = 0;
+        var copy = SimulationWorld.Load(stream);
+        Check(copy.StateHash() == w.StateHash(), "same state after loading");
+        return copy;
+    }
+
+    private static SettlementView Town(SimulationWorld w, int id) => w.ReadSettlements()[id - 1];
+
+    private static int TownOf(SimulationWorld w, long id) => w.ReadEntityDetails(W, new EntityId(id))!.SettlementId;
+
+    private static void Founding()
+    {
+        var world = World(On);
+        world.SetStorageForTest(1, 1000, 100, 120);
+        var people = Spawn(world, 6);
+        var seen = new List<WorldEvent>();
+        RunTo(world, 2 * Day - 1, seen);
+        Check(world.ReadSettlements().Count == 1, "not before a day from Ashford's founding");
+        RunTo(world, 2 * Day, seen);
+        var towns = world.ReadSettlements();
+        Check(towns.Count == 2, $"a colony on day 2 ({towns.Count})");
+        var (home, colony) = (towns[0], towns[1]);
+        Check((colony.X, colony.Y) == (16, 4) && colony.ParentId == 1 && colony.Faction == Faction.Human && colony.Name == "Ashford II",
+            $"the first good site clockwise from north on the nearest ring, named for the line ({colony})");
+        Check(people.Take(4).All(i => TownOf(world, i) == 2) && people.Skip(4).All(i => TownOf(world, i) == 1), "the first two couples by id leave");
+        Check(colony.Population == 4 && home.Population == 2, "member counts follow");
+        Check((colony.Food, colony.Wood, colony.Coins) == (40, 20, 80), $"provisions for four and their share of the treasury ({colony.Food}, {colony.Wood}, {colony.Coins})");
+        Check((home.Food, home.Wood, home.Coins) == (960, 80, 40), $"all taken from Ashford ({home.Food}, {home.Wood}, {home.Coins})");
+        Check(world.ReadFarmPlots(2) is { Count: 2 } plots && plots.All(p => p.Crop == 0), "the colony's crops start at 0");
+        var founding = seen.Where(e => e.Tick == 2 * Day).ToList();
+        Check(founding.Count(e => e.Kind == EventKinds.SettlementFounded && e.Target == 2 && e.Reason == (int)Faction.Human) == 1, "SettlementFounded as for any town");
+        Check(founding.Count(e => e.Kind == EventKinds.ColonySupplied && e.Actor == 1 && e.Target == 2 && e.Reason == (int)ResourceKind.Food && e.Amount == 40) == 1
+              && founding.Count(e => e.Kind == EventKinds.ColonySupplied && e.Actor == 1 && e.Target == 2 && e.Reason == (int)ResourceKind.Wood && e.Amount == 20) == 1,
+            "the supplies are recorded");
+        Check(founding.Count(e => e.Kind == EventKinds.ColonyFounded && e.Actor == 1 && e.Target == 2 && e.X == 16 && e.Y == 4 && e.Reason == 4 && e.Amount == 80) == 1,
+            "ColonyFounded carries the people and the coins");
+        Check(founding.Count(e => e.Kind == EventKinds.Migrated && e.Target == 2 && e.Reason == 1) == 4, "each settler's move is recorded");
+        Check(world.ReadHistory(0, 100).Records.Count(e => e.Kind == EventKinds.ColonyFounded && e.Target == 2) == 1, "a durable milestone");
+        RunTo(world, 4 * Day);
+        foreach (long id in people.Take(4))
+        {
+            var at = world.PositionOf(id);
+            Check(Math.Max(Math.Abs(at.X - 16), Math.Abs(at.Y - 4)) <= 4, $"settler {id} arrived ({at})");
+        }
+
+        // A poor town: four of six take their share, 30 * 4 / 6 = 20 food (and 120 * 4 / 6 = 80 coins); a head's food does not change.
+        var poor = World(On);
+        Check(Colonised(poor, 2 * Day, food: 30), "a poor town founds a colony too");
+        Check(Town(poor, 2).Food == 20 && Town(poor, 1).Food == 10, $"the settlers' share of the food ({Town(poor, 2).Food}, {Town(poor, 1).Food})");
+    }
+
+    private static void Gates()
+    {
+        Check(Colonised(World(On), 2 * Day), "the reference town founds a colony on day 2");
+        // A free grass tile in the grounds, beyond the plots' reach, is a house site (no wood to build it, and none needed to settle).
+        Check(!Colonised(World(On with { WoodCarried = 0 }, Set(Rows(), 11, 10, '.')), 2 * Day, wood: 0), "not while a house site is free");
+        var bare = World(On with { WoodCarried = 0, FoodPerSettler = 0 });
+        bare.SetStorageForTest(1, 1000, 0, 120);
+        Spawn(bare, 6);
+        var bareEvents = new List<WorldEvent>();
+        RunTo(bare, 2 * Day, bareEvents);
+        Check(bare.ReadSettlements().Count == 2 && !bareEvents.Any(e => e.Kind == EventKinds.ColonySupplied),
+            "(the same town without the site does, and records no supplies it did not carry)");
+        // A house going up on the last site: the people waiting for it stay (its builders cannot finish it in time here).
+        var building = World(On with { WoodCarried = 0 }, Set(Rows(), 11, 10, '.'), settlements: Settled with { HouseLabourTicks = 100_000 });
+        building.AddHouseForTest(1, 11, 10, built: false);
+        Check(!Colonised(building, 2 * Day, wood: 0) && building.ReadHouses(1).Single() is { Built: false }, "not while a house is going up");
+        var housed = World(On, Set(Set(Set(Rows(), 4, 9, '.'), 8, 8, '.'), 12, 9, '.'));
+        foreach (var (x, y) in new[] { (4, 9), (8, 8), (12, 9) }) housed.AddHouseForTest(1, x, y);
+        Check(!Colonised(housed, 2 * Day), "not while every adult has a home");
+        // Homeless adults count once a household pass (every 50 ticks) has found no home for them. With 120-tick days, day 2
+        // starts at tick 240 and the last pass ran at 200: people who came at tick 202 wait for the pass at 250, then day 3.
+        var late = World(On, calendar: new CalendarConfig(120, 7));
+        RunTo(late, 201);
+        Check(!Colonised(late, 240), "not before a household pass has found no home for them");
+        RunTo(late, 360);
+        Check(late.ReadSettlements().Count == 2, "(after the pass, the next day it does)");
+
+        var later = World(On with { CooldownDays = 3 });
+        Check(!Colonised(later, 4 * Day - 1), "not before three days from the town's founding");
+        RunTo(later, 4 * Day);
+        Check(later.ReadSettlements().Count == 2, "on the first daily check after that");
+
+        // One couple a colony, so someone stays either way and MinMembers alone decides.
+        Check(!Colonised(World(On with { Couples = 1 }), 2 * Day, people: 4), "not below MinMembers");
+        Check(Colonised(World(On with { Couples = 1 }), 2 * Day, people: 5), "(at MinMembers it does)");
+        Check(!Colonised(World(On), 2 * Day, wood: 19), "not with less than WoodCarried");
+        Check(Colonised(World(On), 2 * Day, wood: 20), "(with exactly that it does)");
+
+        var alarmed = World(On);
+        alarmed.HoldAlarmForTest(1, 2 * Day + 1);
+        Check(!Colonised(alarmed, 2 * Day), "not while the town is alarmed");
+        RunTo(alarmed, 3 * Day);
+        Check(alarmed.ReadSettlements().Count == 2, "the next day, the alarm over");
+
+        var seasons = World(On, calendar: new CalendarConfig(Day, 1)); // a day a season: day 2 autumn, day 3 winter, day 4 spring
+        Check(!Colonised(seasons, 4 * Day - 1), "not in autumn or winter");
+        RunTo(seasons, 4 * Day);
+        Check(seasons.ReadSettlements().Count == 2, "in spring");
+        var summer = World(On, calendar: new CalendarConfig(Day, 1)); // day 5 summer
+        summer.HoldAlarmForTest(1, 4 * Day + 1);
+        Check(!Colonised(summer, 5 * Day - 1), "(alarmed through the spring day)");
+        RunTo(summer, 5 * Day);
+        Check(summer.ReadSettlements().Count == 2, "in summer");
+
+        Check(!Colonised(World(On with { MaxTowns = 1 }), 3 * Day), "not when MaxTowns towns are lived in");
+        foreach (int max in new[] { 3, 4 })
+        {
+            var twins = World(On with { MaxTowns = max }, TwinRows(), TwinResources);
+            twins.SubmitCommand(new FoundSettlementCommand(W, God, CommandModes.God, 40, 12, Faction.Human, "Brook"));
+            twins.Step();
+            twins.SetStorageForTest(2, 1000, 100, 120);
+            Spawn(twins, 6, near: (40, 12));
+            Check(Colonised(twins, 2 * Day) == true, "Ashford's colony");
+            var names = twins.ReadSettlements().Select(t => t.Name).ToList();
+            if (max == 3) Check(names.Count == 3, $"MaxTowns holds within a day: Brook waits ({string.Join(", ", names)})");
+            else Check(names.Count == 4 && names[3] == "Brook II" && Town(twins, 4) is { X: 32, Y: 20 }, $"(with room for both, Brook founds too: {string.Join(", ", names)})");
+        }
+        var ruined = World(On with { MaxTowns = 2 }, economy: new EconomyConfig(AbandonEmptyTowns: true));
+        Ruin(ruined, 20, 4);
+        Check(Colonised(ruined, 2 * Day), "a ruin is not lived in: it does not count toward MaxTowns");
+        var women = World(On);
+        women.SetStorageForTest(1, 1000, 100, 120);
+        Spawn(women, 5, [F, F, F, F, F]);
+        RunTo(women, 2 * Day);
+        Check(women.ReadSettlements().Count == 1 && women.LastColonyTickForTest(1) == 0,
+            "not without a couple (and that is no attempt: the town tries again the next day)");
+
+        // Two couples and the first woman's child would be everyone: the town would be empty.
+        var small = World(On);
+        small.SetStorageForTest(1, 1000, 100, 120);
+        var four = Spawn(small, 4);
+        small.SpawnChildForTest(4, 13, four[0]);
+        RunTo(small, 2 * Day);
+        Check(small.ReadSettlements().Count == 1 && Town(small, 1).Population == 5 && small.LastColonyTickForTest(1) == 0,
+            "not when it would empty the town (and that is no attempt: no cooldown)");
+        Spawn(small, 1, [M]);
+        RunTo(small, 3 * Day);
+        Check(small.ReadSettlements().Count == 2 && Town(small, 1).Population == 1, "one more man, who stays: the next day it does");
+    }
+
+    private static void Settlers()
+    {
+        var species = Default.SetItem(Human, Default[Human] with { MaturityTicks = 300 });
+        var world = World(On with { Couples = 3, MinMembers = 7 }, Set(Rows(), 8, 8, '.'), species: species);
+        world.SetStorageForTest(1, 1000, 100, 100);
+        world.AddHouseForTest(1, 8, 8); // a0 and a1 move in at the first household pass
+        var a = Spawn(world, 8);
+        long daughter = world.SpawnChildForTest(8, 11, a[0], F); // grown by day 2, still in her parents' house
+        long grownSon = world.SpawnChildForTest(5, 13, a[2], M); // grown by day 2 and homeless, a fourth unsettled man
+        world.KillForTest(world.SpawnChildForTest(6, 13, a[6])); // a settler's child who died is not counted
+        world.SetPregnantForTest(a[4], 100 * Day);
+        RunTo(world, 2 * Day - 10);
+        long baby = world.SpawnChildForTest(4, 13, a[2]);
+        var seen = new List<WorldEvent>();
+        RunTo(world, 2 * Day, seen);
+        Check(world.ReadSettlements().Count == 2, "a colony");
+        Check(TownOf(world, a[0]) == 1 && TownOf(world, a[1]) == 1, "the housed couple stays");
+        Check(TownOf(world, a[4]) == 1, "the pregnant woman stays");
+        Check(TownOf(world, daughter) == 2, "a grown daughter still living with her parents goes");
+        Check(new[] { a[2], a[3], a[5], a[6], a[7] }.All(i => TownOf(world, i) == 2), "the other unsettled adults go: three couples");
+        Check(TownOf(world, baby) == 2, "a young child goes with its mother");
+        Check(TownOf(world, grownSon) == 1, "a grown son not picked stays, though his mother goes");
+        Check(seen.Single(e => e.Kind == EventKinds.ColonyFounded).Reason == 7, "seven people moved");
+
+        // A child who stays young takes a bed in its mother's first house in the colony (migration is off here).
+        var family = World(On);
+        family.SetStorageForTest(1, 1000, 100, 120);
+        var c = Spawn(family, 6);
+        RunTo(family, 2 * Day - 10);
+        long child = family.SpawnChildForTest(4, 13, c[0]);
+        RunTo(family, 2 * Day);
+        Check(TownOf(family, child) == 2, "the child goes with its mother");
+        while (family.HouseIdOf(c[0]) == 0 && family.LastCompletedTick < 12 * Day) family.Step();
+        Check(family.HouseIdOf(c[0]) > 0 && family.HouseIdOf(child) == family.HouseIdOf(c[0]),
+            $"and joins her first house there ({family.HouseIdOf(child)} vs {family.HouseIdOf(c[0])})");
+
+        var few = World(On with { Couples = 3, MinMembers = 7 });
+        few.SetStorageForTest(1, 1000, 100, 100);
+        var b = Spawn(few, 7, [F, F, F, M, F, F, F]);
+        RunTo(few, 2 * Day);
+        Check(b.Count(i => TownOf(few, i) == 2) == 2 && TownOf(few, b[0]) == 2 && TownOf(few, b[3]) == 2, "one man: one couple, with the first woman by id");
+
+        // Someone a player possesses is not sent away.
+        var held = World(On);
+        held.SetStorageForTest(1, 1000, 100, 120);
+        var h = Spawn(held, 6);
+        held.SubmitCommand(new PossessCommand(W, Player, CommandModes.Player, h[0]));
+        RunTo(held, 2 * Day);
+        Check(TownOf(held, h[0]) == 1 && TownOf(held, h[2]) == 2 && TownOf(held, h[4]) == 2, "the possessed woman stays; the next two women go");
+
+        // Nor a possessed child, though its mother goes.
+        var heldChild = World(On);
+        heldChild.SetStorageForTest(1, 1000, 100, 120);
+        var k = Spawn(heldChild, 6);
+        long kid = heldChild.SpawnChildForTest(4, 13, k[0]);
+        heldChild.SubmitCommand(new PossessCommand(W, Player, CommandModes.Player, kid));
+        RunTo(heldChild, 2 * Day);
+        Check(TownOf(heldChild, k[0]) == 2 && TownOf(heldChild, kid) == 1, "a possessed child stays");
+
+        // A young boy is no settler: one couple and her son go, the second woman stays.
+        var boys = World(On);
+        boys.SetStorageForTest(1, 1000, 100, 120);
+        var d = Spawn(boys, 4, [F, F, M, F]);
+        long son = boys.SpawnChildForTest(4, 13, d[0], M);
+        RunTo(boys, 2 * Day);
+        Check(TownOf(boys, d[0]) == 2 && TownOf(boys, d[2]) == 2 && TownOf(boys, son) == 2 && TownOf(boys, d[1]) == 1 && TownOf(boys, d[3]) == 1,
+            "a boy does not count as a man");
+
+        // A child goes with its father only when its mother is not in the town.
+        var fathers = World(On);
+        fathers.SetStorageForTest(1, 1000, 100, 120);
+        var p = Spawn(fathers, 6); // p1 and p3 go with p0 and p2; p4 is pregnant and stays
+        fathers.SetPregnantForTest(p[4], 100 * Day);
+        long withMother = fathers.SpawnChildForTest(4, 13, p[4], father: p[1]);
+        long widow = Spawn(fathers, 1, [F])[0];
+        long orphan = fathers.SpawnChildForTest(5, 13, widow, father: p[3]);
+        fathers.KillForTest(widow);
+        RunTo(fathers, 2 * Day);
+        Check(TownOf(fathers, p[1]) == 2 && TownOf(fathers, p[3]) == 2, "the fathers go");
+        Check(TownOf(fathers, withMother) == 1, "a child whose mother stays stays with her");
+        Check(TownOf(fathers, orphan) == 2, "a child whose mother is gone goes with its father");
+    }
+
+    private static void Sites()
+    {
+        (int X, int Y)? Site(string[]? rows = null, ResourcePlacement[]? resources = null, Action<SimulationWorld>? setup = null)
+        {
+            var world = World(On, rows, resources, economy: new EconomyConfig(AbandonEmptyTowns: true));
+            setup?.Invoke(world);
+            bool founded = Colonised(world, 2 * Day);
+            Check(founded || world.LastColonyTickForTest(1) == 2 * Day, "a fruitless search counts for the cooldown");
+            var colony = world.ReadSettlements().FirstOrDefault(t => t.ParentId == 1);
+            return colony is null ? null : (colony.X, colony.Y);
+        }
+        Check(Site() == (16, 4), "the first good site: the nearest ring, north-east");
+        Check(Site(Set(Rows(), 16, 4, 'T')) == (16, 8), "a site is grass");
+        var column = Rows();
+        for (int y = 1; y <= 22; y++) column = Set(column, 16, y, 'T');
+        Check(Site(column) == (18, 2), "the middle ring when the nearest has none ((13,2) has no tree within a walk)");
+        for (int y = 1; y <= 22; y++) column = Set(column, 18, y, 'T');
+        Check(Site(column) == (20, 6), "the outer ring when the middle has none");
+        // A ruin at (20,4) is closer than two radii to the north-east and east-north-east sites; the east site (16,12) is not.
+        Check(Site(setup: w => Ruin(w, 20, 4)) == (16, 12), "a ruin keeps its distance like a town");
+        var forest = Rows();
+        for (int y = 1; y <= 6; y++)
+            for (int x = 13; x <= 20; x++)
+                if ((x, y) != (16, 4)) forest = Set(forest, x, y, 'T');
+        Check(Site(forest) == (16, 8), "a site needs room for its farm plots");
+        // (Its one plot tile is (16,7); a house tile two tiles out on the diagonal, four by Manhattan, is no plot tile.)
+        Check(Site(Set(forest, 18, 6, '.')) == (16, 8), "(a house tile in reach does not make up for it)");
+        // A clearing round (16,4) has room for plots but no house site (two tiles out, within the radius): the settlers would
+        // never have a home there.
+        var clearing = Rows();
+        for (int y = 1; y <= 8; y++)
+            for (int x = 13; x <= 20; x++)
+                if (Math.Max(Math.Abs(x - 16), Math.Abs(y - 4)) > 1) clearing = Set(clearing, x, y, 'T');
+        Check(Site(clearing) == (16, 12), "a site needs room for a house");
+        // Nor is the house on the colony's own plots: within four tiles of (16,4) only (17,4) and (18,4) are grass, and both
+        // would be farmed. Nor three tiles out at radius 4, where a house of a town founded later (two radii away) could stand
+        // first or beside it: only a tile closer than 2R - min(R, PerceptionRadius) - 1 = 3 is the settlers' for good.
+        static string[] Strip()
+        {
+            var rows = Rows();
+            for (int y = 1; y <= 8; y++)
+                for (int x = 13; x <= 20; x++)
+                    if ((x, y) is not ((16, 4) or (17, 4) or (18, 4))) rows = Set(rows, x, y, 'T');
+            return rows;
+        }
+        Check(Site(Strip()) == (16, 12), "a house site is not on the colony's own plots");
+        Check(Site(Set(Strip(), 19, 4, '.')) == (16, 12), "nor where another town's house could come first");
+        Check(Site(Set(Strip(), 16, 7, '.')) == (16, 12), "(nor three tiles out the other way)");
+        Check(Site(Set(Strip(), 18, 6, '.')) == (16, 4), "(two tiles out, beyond the plots, is the settlers' own)");
+
+        // At the realism radius (10, above PerceptionRadius 8) FindHouseSite walks 8 tiles, and so does the site check: a site
+        // whose only house tile is 9 tiles out would never get a house. Snow everywhere east but the first ring point east of
+        // Ashford (6,12), its two plots, that tile, and a pool and a tree.
+        static SimulationWorld Snowfield(int radius, int house)
+        {
+            int sx = 6 + 2 * radius;
+            var rows = Rows();
+            for (int y = 1; y <= 22; y++)
+                for (int x = 13; x <= 46; x++) rows = Set(rows, x, y, '*');
+            foreach (var (x, y) in new[] { (sx, 12), (sx, 11), (sx + 1, 12), (sx + house, 12) }) rows = Set(rows, x, y, '.');
+            return World(On, Set(rows, sx + 2, 14, '~'), [new(sx + 2, 14, ResourceKind.Water, 500), new(sx + 2, 15, ResourceKind.Wood, 50)],
+                settlements: Settled with { Radius = radius }, at: (6, 12));
+        }
+        var eight = Snowfield(10, 8);
+        Check(Colonised(eight, 2 * Day) && Town(eight, 2) is { X: 26, Y: 12 }, "radius 10: a house tile eight tiles out counts");
+        RunTo(eight, 20 * Day);
+        Check(eight.ReadHouses(2).Count == 1, "(and the colony starts its house there)");
+        Check(!Colonised(Snowfield(10, 9), 2 * Day), "one nine tiles out does not: FindHouseSite would never reach it");
+        // At radius 9 too: another town's houses stand within 8 of a centre 18 or more away, so a tile 8 out is the settlers'.
+        var nine = Snowfield(9, 8);
+        Check(Colonised(nine, 2 * Day) && Town(nine, 2) is { X: 24, Y: 12 }, "radius 9: a house tile eight tiles out counts");
+
+        // Two parents eight tiles apart, each with a first site eight tiles north: (20,6), four tiles from both sites, is the only
+        // house site either would have, and the colony that built there first would leave the other homeless for good. Neither
+        // is founded. With a house site of its own two tiles out, each is, and each builds there.
+        static SimulationWorld Twins(params (int X, int Y)[] houses)
+        {
+            var rows = Rows();
+            for (int y = 1; y <= 22; y++)
+                for (int x = 1; x <= 46; x++) rows = Set(rows, x, y, x is >= 11 and <= 29 && y <= 19 ? '*' : '^');
+            foreach (var (x, y) in new[] { (16, 6), (16, 5), (15, 6), (20, 6), (24, 6), (24, 5), (23, 6), (21, 2) }.Concat(houses))
+                rows = Set(rows, x, y, '.');
+            var w = World(On, Set(rows, 20, 2, '~'), [new(20, 2, ResourceKind.Water, 500), new(21, 2, ResourceKind.Wood, 50)], at: (16, 14));
+            w.SubmitCommand(new FoundSettlementCommand(W, God, CommandModes.God, 24, 14, Faction.Human, "Brook"));
+            w.Step();
+            w.SetStorageForTest(2, 1000, 100, 120);
+            Spawn(w, 6, near: (24, 14));
+            _ = Colonised(w, 2 * Day, near: (16, 14)); // stocks Ashford, adds its people and runs to day 2
+            return w;
+        }
+        Check(Twins().ReadSettlements().Count == 2, "no colony on a house site another town can take");
+        var twins = Twins((18, 6), (22, 6));
+        Check(twins.ReadSettlements().Skip(2).Select(t => (t.X, t.Y)).SequenceEqual([(16, 6), (24, 6)]), "a house site of its own each");
+        RunTo(twins, 20 * Day);
+        // Only the first house is the settlers' for good: a second house may take (20,6) (here Ashford II's does).
+        Check(twins.ReadHouses(3).Any(h => (h.X, h.Y) == (18, 6)) && twins.ReadHouses(4).Any(h => (h.X, h.Y) == (22, 6)),
+            "(and each builds its first house there)");
+
+        Check(Site(resources: [new(22, 9, ResourceKind.Wood, 50)]) is null, "no site without water within a walk");
+        Check(Site(Set(Rows(), 40, 12, '~'), [new(40, 12, ResourceKind.Water, 500), new(22, 9, ResourceKind.Wood, 50)]) is null,
+            "(water beyond a walk does not count)");
+        Check(Site(Set(Set(Rows(), 22, 8, '.'), 26, 4, '~'), [new(26, 4, ResourceKind.Water, 500), new(22, 9, ResourceKind.Wood, 50)]) == (18, 2),
+            "(water nine tiles from (16,4) does not count: (18,2) has it seven out)");
+        Check(Site(resources: [new(22, 8, ResourceKind.Water, 0), new(22, 9, ResourceKind.Wood, 50)]) is null, "(nor a dry pool)");
+        Check(Site(resources: [new(22, 8, ResourceKind.Water, 500)]) is null, "no site without a tree within a walk");
+        Check(Site(resources: [new(22, 8, ResourceKind.Water, 500), new(22, 9, ResourceKind.Wood, 0)]) is null, "(nor a felled tree)");
+        Check(Site(resources: [new(22, 8, ResourceKind.Water, 500), new(40, 12, ResourceKind.Wood, 50)]) is null,
+            "(a tree beyond a walk does not count)");
+        var wall = Rows();
+        for (int y = 1; y <= 22; y++) wall = Set(wall, 13, y, '^');
+        Check(Site(wall) is null, "no site that cannot be walked to");
+
+        // No plot takes a town's centre. At radius 1 (colonies need 2, gods do not) a town two tiles away is within a plot's
+        // reach: Brook at (21,10), boxed in by snow, would have farmed Ashford's centre (20,12), and the save was refused.
+        var boxed = Rows();
+        for (int y = 7; y <= 13; y++)
+            for (int x = 18; x <= 24; x++)
+                if (Math.Abs(x - 21) + Math.Abs(y - 10) <= 3 && (x, y) is not ((21, 10) or (20, 12) or (24, 10) or (22, 8) or (22, 9)))
+                    boxed = Set(boxed, x, y, '*'); // the pool and the tree stay
+        var near = World(ColonyConfig.Default, boxed, settlements: Settled with { Radius = 1 }, at: (20, 12));
+        near.SubmitCommand(new FoundSettlementCommand(W, God, CommandModes.God, 21, 10, Faction.Human, "Brook"));
+        near.Step();
+        var centres = near.ReadSettlements().Select(t => (t.X, t.Y)).ToList();
+        Check(centres.Count == 2 && near.ReadFarmPlots(2).Select(t => (t.X, t.Y)).SequenceEqual([(24, 10)]),
+            $"Brook farms (24,10) only ({string.Join(" ", near.ReadFarmPlots(2).Select(t => (t.X, t.Y)))})");
+        Check(!near.ReadFarmPlots(1).Concat(near.ReadFarmPlots(2)).Any(t => centres.Contains((t.X, t.Y))), "no plot on a centre");
+        Reload(near);
+        var ruined = World(ColonyConfig.Default, boxed, economy: new EconomyConfig(AbandonEmptyTowns: true), settlements: Settled with { Radius = 1 });
+        Ruin(ruined, 20, 12);
+        ruined.SubmitCommand(new FoundSettlementCommand(W, God, CommandModes.God, 21, 10, Faction.Human, "Brook"));
+        ruined.Step();
+        Check(ruined.ReadSettlements().Count == 3 && ruined.ReadFarmPlots(3).Select(t => (t.X, t.Y)).SequenceEqual([(24, 10)]),
+            $"nor on a ruin's centre ({string.Join(" ", ruined.ReadFarmPlots(3).Select(t => (t.X, t.Y)))})");
+        Reload(ruined);
+        // Nor a centre on a plot: at radius 1 Ashford (20,12) on open grass farms (20,10), two radii out.
+        var farmed = World(ColonyConfig.Default, settlements: Settled with { Radius = 1, FarmPlots = 6 }, at: (20, 12));
+        Check(farmed.ReadFarmPlots(1).Any(t => (t.X, t.Y) == (20, 10)), "Ashford farms (20,10)");
+        var seen = new List<WorldEvent>();
+        farmed.SubmitCommand(new FoundSettlementCommand(W, God, CommandModes.God, 20, 10, Faction.Human, "Brook"));
+        RunTo(farmed, farmed.LastCompletedTick + 1, seen);
+        Check(farmed.ReadSettlements().Count == 1
+            && seen.Any(e => e.Kind == EventKinds.CommandRejected && (CommandReason)e.Reason == CommandReason.Occupied),
+            "no town on a farm plot (rejected: the tile is occupied)");
+        Reload(farmed);
+    }
+
+    private static void NextColony()
+    {
+        var world = World(On with { CooldownDays = 2 });
+        world.SetStorageForTest(1, 1000, 100, 100);
+        Spawn(world, 10);
+        RunTo(world, 3 * Day);
+        Check(world.ReadSettlements().Count == 2, "the first colony on day 3");
+        Check(world.ColonyNameForTest(2) == "Ashford III", $"a colony's own colony would continue the root town's line ({world.ColonyNameForTest(2)})");
+        RunTo(world, 5 * Day - 1);
+        Check(world.ReadSettlements().Count == 2, "none before two days have passed");
+        RunTo(world, 5 * Day);
+        var towns = world.ReadSettlements();
+        Check(towns.Count == 3 && towns[2].ParentId == 1 && (towns[2].X, towns[2].Y) == (16, 12), "the next on day 5, two radii from both");
+        Check(towns[1].Name == "Ashford II" && towns[2].Name == "Ashford III", $"the line counts on ({towns[1].Name}, {towns[2].Name})");
+        Check(towns.Sum(t => t.Coins) == 100, "coins only move between the towns");
+        Check(world.ColonyNameForTest(1) == "Ashford IV", $"and on ({world.ColonyNameForTest(1)})");
+        // A line can outgrow MaxTowns, since its ruins count.
+        var numerals = new[] { 1, 2, 3, 4, 5, 6, 8, 9, 10, 14, 19, 40, 44, 49, 64, 90, 99, 400, 444, 900, 1994, 3999 }.Select(SimulationWorld.RomanForTest);
+        Check(string.Join(" ", numerals) == "I II III IV V VI VIII IX X XIV XIX XL XLIV XLIX LXIV XC XCIX CD CDXLIV CM MCMXCIV MMMCMXCIX",
+            $"Roman numerals ({string.Join(" ", numerals)})");
+
+        string longName = new('A', 32);
+        var named = World(On, name: longName);
+        Check(Colonised(named, 2 * Day) && named.ReadSettlements()[1].Name == new string('A', 29) + " II", "cut to a town name's 32 characters");
+        foreach (string tail in new[] { "\U0001F600BC", " BCD" })
+        {
+            var cut = World(On, name: new string('A', 28) + tail);
+            Check(cut.ColonyNameForTest(1) == new string('A', 28) + " II", $"a cut keeps whole characters and no trailing space ({cut.ColonyNameForTest(1)})");
+        }
+    }
+
+    private static void Ledger()
+    {
+        var world = World(On);
+        var seen = new List<WorldEvent>();
+        world.SetStorageForTest(1, 1000, 100, 120);
+        Spawn(world, 6);
+        RunTo(world, 6 * Day, seen);
+        Check(seen.Any(e => e.Kind == EventKinds.ColonyFounded), "a colony");
+        Check(seen.Any(e => e.Kind == EventKinds.Harvested && e.Target == 2) && seen.Any(e => e.Kind == EventKinds.HouseStarted && e.Target == 2),
+            "the colony farms and builds");
+        foreach (var town in world.ReadSettlements())
+        {
+            long Sum(int kind, Func<WorldEvent, bool> match) => seen.Where(e => e.Kind == kind && match(e)).Sum(e => e.Amount);
+            long Moved(ResourceKind kind) =>
+                Sum(EventKinds.Deposited, e => e.Target == town.Id && e.Reason == (int)kind)
+                - Sum(EventKinds.TradeLoaded, e => e.Target == town.Id && e.Reason == (int)kind)
+                + Sum(EventKinds.TradeSold, e => e.Target == town.Id && e.Reason == (int)kind)
+                + Sum(EventKinds.ColonySupplied, e => e.Target == town.Id && e.Reason == (int)kind)
+                - Sum(EventKinds.ColonySupplied, e => e.Actor == town.Id && e.Reason == (int)kind);
+            bool parent = town.Id == 1;
+            Check(town.Food == (parent ? 1000 : 0) + Moved(ResourceKind.Food), $"{town.Name}: food {town.Food} follows its events");
+            Check(town.Wood == (parent ? 100 : 0) + Moved(ResourceKind.Wood) - Sum(EventKinds.HouseStarted, e => e.Target == town.Id),
+                $"{town.Name}: wood {town.Wood} follows its events");
+            long coins = (parent ? 120 : 0) + Sum(EventKinds.TradePaid, e => e.Target == town.Id) - Sum(EventKinds.TradePaid, e => e.Actor == town.Id)
+                + Sum(EventKinds.ColonyFounded, e => e.Target == town.Id) - Sum(EventKinds.ColonyFounded, e => e.Actor == town.Id);
+            Check(town.Coins == coins, $"{town.Name}: coins {town.Coins} follow their events ({coins})");
+        }
+    }
+
+    private static void RoadGuard()
+    {
+        var world = World(On);
+        world.SetStorageForTest(1, 1000, 100, 120);
+        var settlers = Spawn(world, 6).Take(4).ToList();
+        RunTo(world, 2 * Day);
+        Check(Town(world, 2).Population == 4, "four settlers");
+        for (long t = 2 * Day + 1; t <= 2 * Day + 16; t++)
+        {
+            RunTo(world, t);
+            bool allAway = settlers.All(i => world.PositionOf(i) is var p && Math.Max(Math.Abs(p.X - 16), Math.Abs(p.Y - 4)) > 4);
+            if (allAway) Check(Town(world, 2).Guards == 0, $"nobody guards the colony from the road (t{t})");
+        }
+        RunTo(world, 4 * Day);
+        Check(Town(world, 2).Guards == 1, "one guards it once there");
+    }
+
+    private static void SaveLoad()
+    {
+        var world = World(On);
+        world.SetStorageForTest(1, 1000, 100, 120);
+        var people = Spawn(world, 6);
+        // R5's rule with colonies: a deer tamed by a settler stays with the parent (the save accepts its feeder elsewhere).
+        world.SubmitCommand(new SpawnEntityCommand(W, God, CommandModes.God, 5, 13, Deer, F));
+        world.Step();
+        long deer = world.LivePositionsForTest().Select(t => t.Id).Max();
+        world.SetAdventureForTest(deer, tamedTo: 1, tamerId: people[0]);
+        world.SetTrustForTest(deer, people[0], Default[Deer].TameTrust);
+        RunTo(world, 2 * Day);
+        Check(world.ReadSettlements().Count == 2 && TownOf(world, people[0]) == 2, "a colony, with the deer's tamer");
+        Check(world.ReadAdventure(W, new EntityId(deer))!.TamedTo == 1, "the deer stays with Ashford");
+        var copy = Reload(world);
+        Check(copy.ReadSettlements().SequenceEqual(world.ReadSettlements()), "towns, parents and stores kept");
+        RunTo(world, 2 * Day + 15);
+        RunTo(copy, 2 * Day + 15);
+        Check(copy.StateHash() == world.StateHash(), "identical while the settlers walk");
+        var again = Reload(world);
+        foreach (var w in new[] { world, copy, again }) RunTo(w, 5 * Day);
+        Check(copy.StateHash() == world.StateHash() && again.StateHash() == world.StateHash(), "identical days later");
+
+        // A name a save cannot hold exactly (a lone surrogate reads back as U+FFFD) is kept as the save will read it, so a
+        // colony founded after a reload has the same name as one founded without it.
+        var odd = World(On, name: "Ashford\uD800");
+        Check(odd.ReadSettlements()[0].Name == "Ashford\uFFFD", $"kept as read back ({odd.ReadSettlements()[0].Name})");
+        odd.SetStorageForTest(1, 1000, 100, 120);
+        Spawn(odd, 6);
+        RunTo(odd, 2 * Day - 5);
+        var oddCopy = Reload(odd);
+        RunTo(odd, 2 * Day);
+        RunTo(oddCopy, 2 * Day);
+        Check(odd.ReadSettlements().Count == 2 && oddCopy.ReadSettlements()[1].Name == odd.ReadSettlements()[1].Name
+            && oddCopy.StateHash() == odd.StateHash(), $"the same colony after a reload ({odd.ReadSettlements()[^1].Name})");
+    }
+
+    private static void Corrupt()
+    {
+        static void Refused(SimulationWorld w, string message)
+        {
+            using var stream = new MemoryStream();
+            w.Save(stream);
+            stream.Position = 0;
+            try { SimulationWorld.Load(stream); }
+            catch (SaveFormatException e) when (e.InnerException is InvalidDataException { Message: "Settlement colony state invalid." }) { return; }
+            throw new Exception(message);
+        }
+        SimulationWorld Two(ColonyConfig colonies, Faction faction = Faction.Human)
+        {
+            var w = World(colonies);
+            w.SubmitCommand(new FoundSettlementCommand(W, God, CommandModes.God, 20, 4, faction, "Brook"));
+            w.Step();
+            Check(w.ReadSettlements().Count == 2, "a second town");
+            return w;
+        }
+        var valid = Two(On);
+        valid.SetColonyStateForTest(2, 1, valid.LastCompletedTick);
+        valid.SetColonyStateForTest(1, 0, valid.LastCompletedTick);
+        Reload(valid);
+        foreach (var (town, parent, last, why) in new[]
+        {
+            (2, -1, 0L, "a negative parent"), (2, 2, 0L, "itself as parent"), (1, 2, 0L, "a later town as parent"),
+            (2, 1, -1L, "a negative colony tick"), (2, 1, 1_000_000L, "a colony tick after the save"),
+        })
+        {
+            var w = Two(On);
+            w.SetColonyStateForTest(town, parent, last);
+            Refused(w, why);
+        }
+        var off = Two(ColonyConfig.Default);
+        off.SetColonyStateForTest(2, 1, 0);
+        Refused(off, "a parent while colonies are off");
+        off = Two(ColonyConfig.Default);
+        off.SetColonyStateForTest(1, 0, 1);
+        Refused(off, "a colony tick while colonies are off");
+        var demons = Two(On, Faction.Demon);
+        demons.SetColonyStateForTest(2, 1, 0);
+        Refused(demons, "a colony of another faction");
+    }
+
+    private static void Defaults()
+    {
+        Check(!Colonised(World(ColonyConfig.Default), 4 * Day), "Default options found no colony");
+        Check(!Colonised(World(On with { Enabled = false }), 4 * Day), "nor do the test's options switched off (every other gate open)");
+        Throws(() => World(On, settlements: Settled with { Radius = 3 }), "colonies need a town radius of 4 (every test world has 4)");
+        Check(!new SimulationOptions { WorldId = W }.Colonies.Enabled && Realism.Apply(new SimulationOptions { WorldId = W }).Colonies.Enabled,
+            "off by default, on in the realism preset");
+        Throws(() => new SimulationWorld(new SimulationOptions { WorldId = W, MapWidth = 16, MapHeight = 16, Colonies = On }), "colonies need houses");
+        Throws(() => new SimulationWorld(new SimulationOptions
+        {
+            WorldId = W, MapWidth = 16, MapHeight = 16, Settlements = SettlementConfig.Default with { HouseCost = 20 },
+            Colonies = On with { MinMembers = 4 },
+        }), "a parent needs more members than two couples");
+
+        var house = SettlementConfig.Default with { HouseCost = 20 };
+        SimulationWorld Make(ColonyConfig c) => new(new SimulationOptions { WorldId = W, MapWidth = 16, MapHeight = 16, Settlements = house, Colonies = c });
+        foreach (var bad in new[]
+        {
+            On with { Couples = 0 }, On with { Couples = 33, MinMembers = 67 }, On with { CooldownDays = 0 }, On with { MaxTowns = 0 },
+            On with { MaxTowns = 65 }, On with { SiteChecksPerDay = 0 }, On with { SiteChecksPerDay = 49 }, On with { FoodPerSettler = -1 },
+            On with { WoodCarried = -1 }, ColonyConfig.Default with { Couples = 0 },
+        })
+            Throws(() => Make(bad), $"{bad} is refused");
+        foreach (var good in new[] { On with { Couples = 32, MinMembers = 65 }, On with { MaxTowns = 64, SiteChecksPerDay = 48 }, On with { FoodPerSettler = 0, WoodCarried = 0 } })
+            Make(good);
+        string hash = Make(On).StateHash();
+        foreach (var other in new[]
+        {
+            On with { Enabled = false }, On with { MinMembers = 6 }, On with { Couples = 1 }, On with { FoodPerSettler = 11 },
+            On with { WoodCarried = 21 }, On with { CooldownDays = 2 }, On with { MaxTowns = 9 }, On with { SiteChecksPerDay = 4 },
+        })
+            Check(Make(other).StateHash() != hash, $"{other} is part of the world's identity");
+    }
+
+    private static void BoundedWork()
+    {
+        var world = World(On);
+        Check(Colonised(world, 2 * Day), "a colony");
+        // The box of radius 3R+1 = 13 round (8,12), cut to the map: x 0-21, y 0-23. The work is exact, so any change shows.
+        Check(world.LastColonyFloodBox == 22 * 24 && world.LastColonyFloodCells == 306,
+            $"the flood fill stays in its box cut to the map ({world.LastColonyFloodBox} cells, {world.LastColonyFloodCells} flooded)");
+        Check(world.LastColonyCandidates == 3 && world.LastColonyPathChecks == 1,
+            $"candidates looked at until the first good one ((8,4) and (12,4) are rock), one path check ({world.LastColonyCandidates})");
+        // Only (16,4) is checked: its 7 x 7 plot square (49), then the walks for a house site (6 cells), water (108) and a tree (135).
+        Check(world.LastColonySiteCells == 298, $"site checks stay within their walks ({world.LastColonySiteCells})");
+        var none = World(On, resources: [new(22, 9, ResourceKind.Wood, 50)]);
+        Check(!Colonised(none, 2 * Day), "no site");
+        // 15 of the 48 candidates are grass: their plot squares (735), house walks (89) and water walks (2,977); none has water.
+        Check(none.LastColonyCandidates == 48 && none.LastColonyPathChecks == 0 && none.LastColonySiteCells == 3801,
+            $"every candidate looked at, no path searched ({none.LastColonySiteCells})");
+        // A radius wider than the map: no ring point is on it, so nothing is flooded (a wall keeps Ashford's grounds full).
+        var walled13 = Rows();
+        for (int y = 1; y <= 22; y++)
+            for (int x = 13; x <= 17; x++) walled13 = Set(walled13, x, y, '^');
+        var wide = World(On, walled13, settlements: Settled with { Radius = 5000 });
+        Check(!Colonised(wide, 2 * Day) && wide.LastColonyTickForTest(1) == 2 * Day && wide.LastColonyFloodBox == 0 && wide.LastColonyCandidates == 0,
+            "a radius wider than the map searches nothing");
+        // The search is skipped once 2R reaches the map's longer side (48): at radius 23 no ring point is on the map either,
+        // but Ashford's snowfield (12 x 9) is still flooded; at 24 nothing is.
+        var r23 = World(On, walled13, settlements: Settled with { Radius = 23 });
+        Check(!Colonised(r23, 2 * Day) && r23.LastColonyFloodCells == 108 && r23.LastColonyCandidates == 48,
+            $"radius 23 searches ({r23.LastColonyFloodCells} flooded)");
+        var r24 = World(On, walled13, settlements: Settled with { Radius = 24 });
+        Check(!Colonised(r24, 2 * Day) && r24.LastColonyTickForTest(1) == 2 * Day && r24.LastColonyFloodBox == 0, "radius 24 does not");
+        var wall = Rows();
+        for (int y = 1; y <= 22; y++) wall = Set(wall, 13, y, '^');
+        var walled = World(On, wall);
+        Check(!Colonised(walled, 2 * Day) && walled.LastColonyPathChecks == 0 && walled.LastColonySiteCells == 0,
+            "no site is checked, and no path searched, where the flood fill did not reach");
+        var tight = World(On, trade: TradeConfig.Default with { RouteNodeBudget = 1 });
+        Check(!Colonised(tight, 2 * Day) && tight.LastColonyPathChecks == 3 && tight.LastColonyTickForTest(1) == 2 * Day,
+            $"at most SiteChecksPerDay path checks a search ({tight.LastColonyPathChecks})");
+    }
+}

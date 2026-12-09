@@ -112,6 +112,10 @@ public static class EventKinds
     public const int Migrated = 261;
     /// <summary>R5: durable milestone. Target = settlement that lost its last member.</summary>
     public const int SettlementAbandoned = 262;
+    /// <summary>COL: durable milestone. Actor = parent settlement, Target = colony, X/Y = its centre, Reason = people who moved there (grown and children), Amount = coins moved from the parent's treasury.</summary>
+    public const int ColonyFounded = 265;
+    /// <summary>COL: Actor = parent settlement, Target = colony, Reason = ResourceKind, Amount = units moved from the parent's store into the colony's.</summary>
+    public const int ColonySupplied = 266;
     public const int Infected = 270, FellIll = 271, Recovered = 272;
     /// <summary>T020: Actor = issuer, Target = entity (Released: Reason = <see cref="ReleaseReason"/>).</summary>
     public const int Possessed = 280, Released = 281;

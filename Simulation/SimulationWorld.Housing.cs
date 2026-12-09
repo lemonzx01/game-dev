@@ -119,10 +119,12 @@ public sealed partial class SimulationWorld
         }
     }
 
-    private bool IsHouseSite(Settlement s, int cell)
+    private bool IsHouseSite(Settlement s, int cell) => IsHouseSite(s.X, s.Y, cell);
+
+    private bool IsHouseSite(int centreX, int centreY, int cell)
     {
         int x = cell % options.MapWidth, y = cell / options.MapWidth;
-        if (Math.Max(Math.Abs(x - s.X), Math.Abs(y - s.Y)) < 2 || terrain[cell] != Terrain.Grass || PlotAt(cell) is not null) return false;
+        if (Math.Max(Math.Abs(x - centreX), Math.Abs(y - centreY)) < 2 || terrain[cell] != Terrain.Grass || PlotAt(cell) is not null) return false;
         if (resources.Find(cell, ResourceKind.Food) >= 0 || resources.Find(cell, ResourceKind.Water) >= 0 || resources.Find(cell, ResourceKind.Wood) >= 0) return false;
         foreach (var h in houses)
             if (Math.Max(Math.Abs(x - h.Cell % options.MapWidth), Math.Abs(y - h.Cell / options.MapWidth)) <= 1) return false;
@@ -243,10 +245,10 @@ public sealed partial class SimulationWorld
                         MoveInto(child, best);
                 }
             }
-        if (EconomyCfg.MigrateAfterLeanDays > 0) TakeInChildren(now);
+        if (PeopleMoveTowns) TakeInChildren(now);
     }
 
-    // R5: a child who arrived with a parent had no house to move from; they join the parent's once there is a bed.
+    // R5 (and COL): a child who arrived with a parent had no house to move from; they join the parent's once there is a bed.
     private void TakeInChildren(long now)
     {
         foreach (var child in entities)
@@ -370,6 +372,14 @@ public sealed partial class SimulationWorld
 
     internal int HouseIdOf(long id) => entities[FindLive(id)].HouseId;
     internal long BuildSinceOf(long id) => FindLive(id) is int i and >= 0 ? entities[i].BuildSince : 0;
-    internal long SpawnChildForTest(int x, int y, long mother) =>
-        SpawnEntity(x, y, entities[FindLive(mother)].Species, tick, Sex.Unspecified, mother, 0, born: true);
+    internal long SpawnChildForTest(int x, int y, long mother, Sex sex = Sex.Unspecified, long father = 0) =>
+        SpawnEntity(x, y, entities[FindLive(mother)].Species, tick, sex, mother, father, born: true);
+
+    /// <summary>A house of a town at a tile, finished (the town's households fill it at their next pass) or just started.</summary>
+    internal int AddHouseForTest(int settlementId, int x, int y, bool built = true)
+    {
+        houses.Add(new House { Id = houses.Count + 1, SettlementId = settlementId, Cell = Cell(x, y), Labour = built ? TownCfg.HouseLabourTicks : 0 });
+        settlementViews = null;
+        return houses.Count;
+    }
 }

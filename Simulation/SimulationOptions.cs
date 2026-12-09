@@ -40,6 +40,8 @@ public sealed record SimulationOptions
     public DangerConfig Danger { get; init; } = DangerConfig.Default;
     /// <summary>RG: guards' bows and crossbows (off by default; on in the realism preset).</summary>
     public RangedConfig Ranged { get; init; } = RangedConfig.Default;
+    /// <summary>COL: towns whose grounds are full found daughter towns (off by default; on in the realism preset).</summary>
+    public ColonyConfig Colonies { get; init; } = ColonyConfig.Default;
     /// <summary>Optional hand-built map; when set, MapWidth/MapHeight must equal its size and no terrain/resources are generated.</summary>
     public MapOverride? Map { get; init; }
     public ImmutableSortedDictionary<long, AuthorityGrant> Grants { get; init; } = ImmutableSortedDictionary<long, AuthorityGrant>.Empty;
@@ -80,6 +82,11 @@ public sealed record SimulationOptions
         Body.ValidateRates(Vitals, Species.Values); // FIX-R3 #13
         Danger.Validate();
         Ranged.Validate();
+        Colonies.Validate();
+        if (Colonies.Enabled && Settlements.HouseCost == 0)
+            throw new ArgumentException("Colonies need houses (SettlementConfig.HouseCost > 0): their trigger is a town with no house site left.");
+        if (Colonies.Enabled && Settlements.Radius < 4)
+            throw new ArgumentException("Colonies need a town radius of at least 4: a colony's first house site is two tiles or more from its centre, as every house is, and closer than 2R - min(R, PerceptionRadius) - 1 so that no other town can take it, which leaves no tile at radius 2 or 3 when PerceptionRadius is at least the radius.");
         if (Map is not null && (Map.Width != MapWidth || Map.Height != MapHeight || Map.Cells.Length != MapWidth * MapHeight))
             throw new ArgumentException("Map override size must match MapWidth/MapHeight.");
         foreach (var (issuer, grant) in Grants)

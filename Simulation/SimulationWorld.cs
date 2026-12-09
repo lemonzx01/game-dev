@@ -470,6 +470,7 @@ public sealed partial class SimulationWorld : ISimulation
         options.Body.WriteCanonical(writer);
         options.Danger.WriteCanonical(writer);
         options.Ranged.WriteCanonical(writer); // RG (schema 32)
+        options.Colonies.WriteCanonical(writer); // COL (schema 33)
         var psy = options.Psyche;
         foreach (int v in new[] { psy.MemoryCap, psy.RelationshipCap, psy.FearDecayPerTick, psy.TraitJitter, psy.DangerMemoryTicks, psy.DangerAvoidRadius, psy.FearBlocksMatingAbove })
             writer.Write(v);

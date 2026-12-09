@@ -51,7 +51,7 @@ public sealed record SettlementConfig(int Radius = 10, int FarmPlots = 6, int Cr
 public sealed record SettlementView(int Id, string Name, Faction Faction, int X, int Y, int Radius, long Food, long Wood,
     int Population, int Farmers, int Gatherers, int Woodcutters, int CropsReady, long FoundedTick,
     long Coins = 0, int Guards = 0, int TradersOut = 0, int Houses = 0, int Homeless = 0,
-    long FoodPrice = 0, long WoodPrice = 0, bool Abandoned = false);
+    long FoodPrice = 0, long WoodPrice = 0, bool Abandoned = false, int ParentId = 0);
 
 internal sealed class FarmPlot
 {
@@ -77,6 +77,8 @@ internal sealed class Settlement
     public bool Abandoned => AbandonedTick > 0;
     public bool HousingWanted;      // R3: unsettled adults at the last household pass
     public bool NoTimber;           // MKT (daily): no trees within reach of the centre; members do not go out for wood
+    public int ParentId;            // COL: the town that sent the settlers (0 = founded by god command)
+    public long LastColonyTick;     // COL: last colony sent or fruitless site search (0 = never)
     public readonly List<FarmPlot> Plots = new();
     public readonly SortedDictionary<int, long> BlockedBuyers = new(); // buyer settlement id -> cooldown until tick
     // R2 danger alarm state (persisted via WriteDanger/ReadDangerFrom; included in StateHash)
@@ -118,30 +120,59 @@ public sealed partial class SimulationWorld
     private CommandReason Found(FoundSettlementCommand c, long now)
     {
         if (!TerrainRules.IsPassable(terrain[Cell(c.X, c.Y)])) return CommandReason.Impassable;
+        if (!FarFromTowns(c.X, c.Y)) return CommandReason.TooClose;
+        // A plot reaches three tiles from its centre, which is two radii out when the radius is 1: no town on a farm plot.
+        if (PlotAt(Cell(c.X, c.Y)) is not null) return CommandReason.Occupied;
+        CreateTown(c.Name, c.Faction, c.X, c.Y, now, TradeCfg.StartingCoins, TownCfg.CropMax / 2, parentId: 0);
+        return CommandReason.None;
+    }
+
+    /// <summary>At least two radii (Chebyshev) from every settlement, ruins included.</summary>
+    private bool FarFromTowns(int x, int y)
+    {
         foreach (var s in settlements)
-            if (Math.Max(Math.Abs(s.X - c.X), Math.Abs(s.Y - c.Y)) < 2 * TownCfg.Radius) return CommandReason.TooClose;
-        var town = new Settlement { Id = settlements.Count + 1, Name = c.Name, Faction = c.Faction, X = c.X, Y = c.Y, FoundedTick = now, Coins = TradeCfg.StartingCoins };
-        // Farm plots: nearest grass tiles (Manhattan, then cell) within 3, excluding the centre and resource tiles.
+            if (Math.Max(Math.Abs(s.X - x), Math.Abs(s.Y - y)) < 2 * TownCfg.Radius) return false;
+        return true;
+    }
+
+    /// <summary>
+    /// Farm plot tiles for a centre: grass within 3 (Manhattan) but not the centre, no food or wood node, no plot or house and no
+    /// town's centre (ruins too: at radius 1 a town two tiles away is in reach, and a plot on its centre made the save unreadable);
+    /// nearest first, then by cell.
+    /// </summary>
+    private List<int> FreePlotCells(int x0, int y0)
+    {
         var candidates = new List<(int Distance, int Cell)>();
         for (int dy = -3; dy <= 3; dy++)
             for (int dx = -3; dx <= 3; dx++)
             {
                 int distance = Math.Abs(dx) + Math.Abs(dy);
-                int x = c.X + dx, y = c.Y + dy;
+                int x = x0 + dx, y = y0 + dy;
                 if (distance == 0 || distance > 3 || !InBounds(x, y) || terrain[Cell(x, y)] != Terrain.Grass) continue;
                 int cell = Cell(x, y);
                 if (resources.Find(cell, ResourceKind.Food) >= 0 || resources.Find(cell, ResourceKind.Wood) >= 0) continue;
-                if (PlotAt(cell) is not null || HouseOnCell(cell) is not null) continue;
+                if (PlotAt(cell) is not null || HouseOnCell(cell) is not null || settlements.Any(t => t.X == x && t.Y == y)) continue;
                 candidates.Add((distance, cell));
             }
-        foreach (var (_, cell) in candidates.OrderBy(p => p.Distance).ThenBy(p => p.Cell).Take(TownCfg.FarmPlots))
-            town.Plots.Add(new FarmPlot { Cell = cell, Crop = TownCfg.CropMax / 2 });
+        return candidates.OrderBy(p => p.Distance).ThenBy(p => p.Cell).Select(p => p.Cell).ToList();
+    }
+
+    /// <summary>
+    /// A new town with its farm plots (crops at <paramref name="crop"/>); emits SettlementFounded. The name is kept as a save
+    /// reads it back (UTF-8: a lone surrogate becomes U+FFFD), so a reloaded world names its colonies the same.
+    /// </summary>
+    private Settlement CreateTown(string name, Faction faction, int x, int y, long now, long coins, int crop, int parentId)
+    {
+        name = System.Text.Encoding.UTF8.GetString(System.Text.Encoding.UTF8.GetBytes(name));
+        var town = new Settlement { Id = settlements.Count + 1, Name = name, Faction = faction, X = x, Y = y, FoundedTick = now, Coins = coins, ParentId = parentId };
+        foreach (int cell in FreePlotCells(x, y).Take(TownCfg.FarmPlots))
+            town.Plots.Add(new FarmPlot { Cell = cell, Crop = crop });
         settlements.Add(town);
         marketRevision++;
         settlementViews = null;
         for (int i = 0; i < town.Plots.Count; i++) ScheduleCrop(town, i, now);
-        Emit(new WorldEvent(0, now, EventKinds.SettlementFounded, 0, 0, town.Id, c.X, c.Y, (int)c.Faction, town.Plots.Count));
-        return CommandReason.None;
+        Emit(new WorldEvent(0, now, EventKinds.SettlementFounded, 0, 0, town.Id, x, y, (int)faction, town.Plots.Count));
+        return town;
     }
 
     /// <summary>A sapient newcomer joins the nearest settlement of its faction within two radii (ties: lower id).</summary>
@@ -400,6 +431,7 @@ public sealed partial class SimulationWorld
             w.Write(s.Coins); w.Write(s.Members); w.Write(s.Guards); w.Write(s.TradersOut); w.Write(s.Books);
             w.Write(s.LeanDays); w.Write(s.SpoilRemainder); w.Write(s.AbandonedTick);
             w.Write(s.NoTimber);
+            w.Write(s.ParentId); w.Write(s.LastColonyTick); // COL (schema 33)
             w.Write((uint)s.Plots.Count);
             foreach (var p in s.Plots) { w.Write(p.Cell); w.Write(p.Crop); w.Write(p.GrowScheduled); }
             w.Write((uint)s.BlockedBuyers.Count);
@@ -431,6 +463,11 @@ public sealed partial class SimulationWorld
             if (s.LeanDays < 0 || s.SpoilRemainder is < 0 or > 999 || s.AbandonedTick < 0 || s.AbandonedTick > tick
                 || (s.Abandoned && s.Members != 0) || (s.NoTimber && (!TradeCfg.NeedTrade || s.Abandoned)))
                 throw new InvalidDataException("Settlement economy state invalid.");
+            s.ParentId = r.ReadInt32(); s.LastColonyTick = r.ReadInt64();
+            if (s.ParentId < 0 || s.ParentId > i || s.LastColonyTick < 0 || s.LastColonyTick > tick
+                || ((s.ParentId > 0 || s.LastColonyTick > 0) && !ColonyCfg.Enabled)
+                || (s.ParentId > 0 && settlements[s.ParentId - 1].Faction != s.Faction))
+                throw new InvalidDataException("Settlement colony state invalid.");
             if (s.Id != i + 1 || s.Faction is not (Faction.Human or Faction.Demon) || !InBounds(s.X, s.Y)
                 || !TerrainRules.IsPassable(terrain[Cell(s.X, s.Y)]) || s.Food < 0 || s.Wood < 0)
                 throw new InvalidDataException("Settlement invalid.");
@@ -501,7 +538,7 @@ public sealed partial class SimulationWorld
             views.Add(new SettlementView(s.Id, s.Name, s.Faction, s.X, s.Y, TownCfg.Radius, s.Food, s.Wood,
                 pop[i], farmers[i], gatherers[i], woodcutters[i], ready, s.FoundedTick, s.Coins, s.Guards, s.TradersOut,
                 houses.Count(h => h.SettlementId == s.Id && IsBuilt(h)), homeless[i],
-                Price(s, ResourceKind.Food), Price(s, ResourceKind.Wood), s.Abandoned));
+                Price(s, ResourceKind.Food), Price(s, ResourceKind.Wood), s.Abandoned, s.ParentId));
         }
         return settlementViews = views.MoveToImmutable();
     }
