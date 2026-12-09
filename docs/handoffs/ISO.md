@@ -70,6 +70,12 @@ Task ID: ISO | agent: Claude Code (Antigravity drew the art and made a first imp
     those out, so all 14 frames come out as separate subjects.
   - Batch 7 (prompts 26-27): the owner asked for guards with a bow or a crossbow. The simulation has none yet (guards
     use the spear, only casters shoot, with Firebolt), so these sheets wait for a ranged-weapon task.
+    - `26-archer-guard-true-size.png` arrived and was checked: 2 rows of 7 as asked (idle, walk 1-4, drawing, after
+      release), 51-53 px tall (the spear guard measures 57-58 only because his upright spear rises above his helmet),
+      flat background with no frame lines. The bowstring is a 1 px white line; check it survives `rgba()`.
+    - `27-crossbow-guard-true-size.png` arrived and was checked: 2 rows of 7, 49-53 px. It drew only 3 walk frames
+      (idle, walk 1-3, aiming, after the shot, reloading with a foot in the stirrup; 8 were asked): play walk as 2, 3,
+      4, 3. It has the same darker magenta frame lines as sheet 25, which `background()` keys out.
 - **Art sheets 12b-21 committed (2026-12-09)** in `Assets/Source/iso-art-2026-12-08/`, byte-identical to the copies
   Antigravity saved in the main checkout, where they are still untracked. Before merging ISO into main, move those
   untracked copies aside, or git refuses the merge ("untracked working tree files would be overwritten").
