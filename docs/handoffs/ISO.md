@@ -63,6 +63,11 @@ Task ID: ISO | agent: Claude Code (Antigravity drew the art and made a first imp
   job). Checked at 2x: row 1 has 7 frames facing down-right (idle, walk 1-4, eat, attack with open jaws); row 2 shows the
   wolf from behind with the collar, facing up-left in columns 1 and 3-7 (mirror them, as the adult wolf's back row) and
   up-right in column 2. The collar shows in every frame.
+  **At game size it does not**: through the importer's own pipeline (`native`, `rgba`, `frames`, `scale` to 8 px,
+  `outline`) the collar blends into a dull red-brown smudge, 0-1 clearly red pixels per frame, hard to tell from the
+  wild wolf. Import fix, tested on all 14 frames: in the full-size frame mask the collar (r - g > 60 and r - b > 60),
+  box-shrink the mask to the sprite's size, paint pixels with at least 15% coverage (196, 32, 32) before `outline`.
+  That gives 2-5 red pixels per frame, a clear red collar at 3x zoom; the wild wolf's sheet has no such pixels.
 - Frame cut checked for batches 4 and 5 with the importer's own `subjects`/`frames` on a simple background key: 18 splits
   into rows of 5, 5, 5, 5, 4; 19, 19b, 20 and 21 into rows of 7 (21's gaps are tight but wider than `11-wolf.png`'s).
   These 1344x756 sheets need their art-pixel grids measured and added to `GRIDS` (the default is for 1376x768).
