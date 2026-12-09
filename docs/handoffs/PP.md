@@ -3,8 +3,11 @@
 State: REVIEW (2026-12-09): closed by the owner's decision C; acceptance not met. Option A (wolves arrive from the map
 edge) is taken out (revert e33afad). The branch now carries the report, this handoff and the WorldReport wild-wolf
 measures; its code is otherwise LR's. Not merged, not pushed: merge after LR, with the owner's approval. At
-integration: K36 into KNOWN_ISSUES (the row is in the report, section "Decision") and a PP row in TASKS.md (closed,
-acceptance not met). Agent: Claude Code. Branch `feat/PP-predator-prey`, worktree `worktrees/PP-claude`.
+integration: K36 into KNOWN_ISSUES (the row is in the report, section "Decision"; it is the K36 that LR's handoff asks
+for, so it is the only K36 row, replacing any added with LR), a PP row in TASKS.md (closed, acceptance not met) and a
+PROGRESS.md log entry. COL (`feat/COL-colonies`, paused) resumes only "after K36 is fixed" (`docs/handoffs/COL.md`,
+`docs/design/COL-colonies.md`); with K36 kept as known behaviour, the owner sets COL's new resume condition (on LR and
+PP with K36 as known behaviour, or after a pack-model or D task). Agent: Claude Code. Branch `feat/PP-predator-prey`, worktree `worktrees/PP-claude`.
 
 **Owner decision (2026-12-09, second): C.** Asked to choose between C (recommended), A with a prey check, A as built, a
 pack-model task and D, the owner answered "เอาที่นายแนะนำอะ". A is reverted (e33afad): Simulation, Game and
@@ -30,7 +33,7 @@ of 10 rule mutations caught); the 7 Godot acceptance scenes passed.
   prey live outside towns) removes most of A's sheep cost and starved wolves but not its deer or rabbit cost; on a
   256 × 256 map with the same two towns the 29 founders reach 66–110 wild wolves (86 on average) and every wolf is dead
   between days 70 and 133, with or without arrivals. Deer and rabbit taming does not decide whether wolves last; it
-  decides where the surviving prey lives and on how many worlds deer survive (4 with taming, 12 without).
+  decides where the surviving prey lives and on how many worlds deer die out (4 with taming, 12 without).
 - Scratch tools for option A, outside the repository in the session scratchpad: `lh/runA.sh` and `lh/runBig.sh`
   (256 map) with the `wr-A` WorldReport build; `lh/species/notame.json` (no deer and rabbit taming); the prey-check
   build in `aprey/` (`PP_PREY_MIN`); `lh/screen.py`, `lh/mdtable.py`, `lh/course.py` and `lh/arrivals.py` for the
@@ -65,11 +68,11 @@ Scratch tools, outside the repository, in the session scratchpad: `lh/` holds th
 `lhsum.py`; `wr-opt/` and `sim-opt/` hold the options build. Tables are in the report, section "Option B".
 
 **Owner decision (2026-12-09, first): option A.** Asked to choose between A, C and D with A recommended, the owner answered
-"เอาที่นายแนะนำอะ". So when a map has no wild breeding pair left, a wolf pair arrives from outside at the map edge. This
-is the owner's agreement to the acceptance exception "no immigration at the map edge unless the owner agrees". It was
-built as a realism option on this branch (85dd70c); see "Option A built" above.
+"เอาที่นายแนะนำอะ". So when a map had no wild breeding pair left, a wolf pair would arrive from outside at the map edge.
+This was the owner's agreement to the acceptance exception "no immigration at the map edge unless the owner agrees". It
+was built as a realism option on this branch (85dd70c, reverted in e33afad); see "Option A built" above.
 
-The options that were not chosen:
+The options not chosen then (C was chosen in the second decision, above):
 - C. Accept that wolves die out on long runs.
 - D. Make the prey carry a few wolves.
 
@@ -77,8 +80,9 @@ The options that were not chosen:
 pen, both of which this task touches, and the A/B baseline is LR, not main. Merge LR first.
 
 Problem (K36 at integration, see `docs/reports/LR-longrun.md` findings 3 and 7): on long runs (realism preset) wolves eat
-every herbivore within reach and then starve; every one of 20 worlds loses its wolves by about day 60–140, and prey that
-survive do so only after the wolves are gone. Prey breed in spring and summer only; wolves hunt all year.
+every herbivore within reach and then starve; every one of 20 worlds loses its wolves by about day 70–140 (every wolf,
+tamed ones included, between day 71 and day 141 on the LR baseline here), and prey that survive do so only after the
+wolves are gone. Prey breed in spring and summer only; wolves hunt all year.
 
 Areas, net of the revert: Tests/WorldReport, docs/reports/PP-predator-prey.md, docs/handoffs/PP.md (option A had also
 touched Simulation, Game/Presentation/EventFeed.cs and Tests/Simulation.Tests). Not TASKS/PROGRESS/KNOWN_ISSUES

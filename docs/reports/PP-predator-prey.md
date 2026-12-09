@@ -14,7 +14,8 @@ Kept on the branch: the wild-wolf measures in WorldReport and this report.
 ## Problem
 LR report findings 3 and 7 (K36 at integration): on long runs (realism preset, WorldReport opening: 128 × 128 map, 120
 animals including 6 wolves, 3 female and 3 male, two towns of 10) the wolves eat the prey within reach and then starve;
-every one of 20 worlds loses its wolves by about day 60–140. Wolves and prey breed only in spring and summer.
+every one of 20 worlds loses its wolves by about day 70–140 (measured here on LR: every wolf, tamed ones included, is
+gone between day 71 and day 141). Wolves and prey breed only in spring and summer.
 Acceptance: `docs/handoffs/PP.md` (fixed before design).
 
 ## Method
@@ -53,7 +54,10 @@ looked best at 120 days (4–5 of 6 worlds) and failed on 20 worlds (table).
 
 ## Findings
 1. **The harness agrees with LR.** With every switch off it ends with no wild wolves anywhere, deer gone on 4 worlds and
-   rabbits on 6, as the LR report found at day 240 (sheep: 2 worlds at day 230, LR 3 at day 240).
+   rabbits on 6, as the LR report found at day 240 (sheep: 2 worlds at day 230, LR 3 at day 240). On LR the wild wolves
+   peak at 11–24 (16.1 on average) and every wolf, tamed ones included, is gone between day 71 and day 141; deer die
+   out later on 4 worlds (days 156–218) and rabbits on 6 (days 80–192), all after the last wolf except the rabbits of
+   seed 10 (day 80; its last wolf died on day 98).
 2. **Towns are what holds the wolves down today.** On LR, townsfolk kill 163 wolves on 20 worlds (145 of them guards),
    72 inside town grounds and most of the rest just outside (the killer 11–16 tiles from home). Wolves walk into town
    grounds 513 times: to drink 222, to eat a carcass 141, chasing prey 139. With the behaviour options they enter 3–9 times
@@ -219,7 +223,7 @@ the realism preset sets to the wolf when the species table has a breeding, wild 
 |---|---|---|---|
 | worlds with a wild breeding pair at day 240 | 0 | 8 | |
 | wild wolves at day 240, mean | 0.0 | 1.9 | +1.9 (+6.1) |
-| wild wolf peak, mean / max | 16.1 / 24 | 16.1 / 24 | |
+| wild wolf peak, mean / min / max | 16.1 / 11 / 24 | 16.1 / 11 / 24 | |
 | deer at day 240 | 59.5 | 46.5 | −12.9 (−1.1) |
 | sheep at day 240 | 131.2 | 96.2 | −35.0 (−3.9) |
 | rabbits at day 240 | 19.2 | 12.1 | −7.1 (−1.8) |
@@ -353,8 +357,8 @@ The course of the wolves and their prey, mean of the living animals on seeds 1�
 4. **A larger map with the same two towns also loses its wolves.** On the 256 map the 29 founders reach 66–110 wild
    wolves (86 on average) between days 34 and 45, eat the rabbits from about 270 to 20 by day 60, and every wolf is
    dead between days 70 and 133; arrivals bring a pair back each year and no world has a pair at day 240 (8 seeds). The
-   wolves follow the small map's course (6 founders reach 16 wild wolves on average, at most 24, and are gone between
-   days 71 and 141) at about five times the scale, but the prey crash deeper (deer end at 30 % of the opening, against
+   wolves follow the small map's course (6 founders reach 16 wild wolves on average, 11 to 24, and every wolf is gone
+   between days 71 and 141) at about five times the scale, but the prey crash deeper (deer end at 30 % of the opening, against
    224 % on the 128 map). It does not test size alone: the towns, the 120 sheep on the farm rings around them and the
    wolf share (29 founders, one per 16 prey against one per 19) did not scale.
 
@@ -411,8 +415,9 @@ within weeks. Rules that land the pair nearer the prey, at another time of year 
 choices:
 - **C. Close PP and take A out (recommended; chosen).** Revert A on this branch; keep the WorldReport wild-wolf measures
   and this report; at integration K36 goes to KNOWN_ISSUES as known behaviour (the founding wild wolves peak at 11–24
-  and are all gone between about day 70 and day 140; the prey that remain are mostly the towns' tamed herds, which on
-  some worlds still die out after the wolves: on LR deer on 4 and rabbits on 5 of 20 worlds). Cost: one revert commit,
+  and every wolf, tamed ones included, is gone between about day 70 and day 140; the prey that remain are mostly the
+  towns' tamed herds, which on some worlds still die out later: on LR deer on 4 and rabbits on 6 of 20 worlds, all but
+  one of them after the last wolf). Cost: one revert commit,
   which also returns the state schema and the golden hash to LR's. Wolves stay an early threat that hunger and the towns
   wear down, and no animal appears from nothing (the acceptance's rule; GAME_DESIGN §8 says the same of prey).
 - **Keep A with the prey check.** Wolves come back only to maps that still have wild prey (10 of 20 worlds, 34 pairs in
@@ -439,7 +444,7 @@ choices:
 
 K36 for `docs/KNOWN_ISSUES.md`, section "Gameplay / simulation", at integration (one table row):
 ```
-| K36 | M | Wild wolves die out on long runs (realism preset): the founding wild wolves peak at 11–24 and are all gone between about day 70 and day 140 on all 20 measured worlds; the prey that remain are mostly the towns' tamed herds, which on some worlds still die out after the wolves (deer on 4 and rabbits on 5 of 20). Wolves stay an early threat that hunger and the towns wear down; no animal appears from nothing. | PP closed without meeting its acceptance (owner decision C, 2026-12-09): behaviour options, caps, about 20 wolf life histories (B) and edge arrivals (A, reverted) all failed; `docs/reports/PP-predator-prey.md`. Untried: packs that hold territories; feeding the wolves from the prey side (D). |
+| K36 | M | Wild wolves die out on long runs (realism preset): the founding wild wolves peak at 11–24, and every wolf, tamed ones included, is gone between about day 70 and day 140 on all 20 measured worlds; the prey that remain are mostly the towns' tamed herds, which on some worlds still die out later (by day 240 deer on 4 and rabbits on 6 of 20 worlds, all but one of them after the last wolf). Wolves stay an early threat that hunger and the towns wear down; no animal appears from nothing. | PP closed without meeting its acceptance (owner decision C, 2026-12-09): behaviour options, caps, about 20 wolf life histories (B) and edge arrivals (A, reverted) all failed; `docs/reports/PP-predator-prey.md`. Untried: packs that hold territories; feeding the wolves from the prey side (D). |
 ```
 
 ## Not kept: the behaviour options, for a rebuild
