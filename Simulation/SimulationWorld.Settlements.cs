@@ -210,8 +210,9 @@ public sealed partial class SimulationWorld
     /// found nothing within perception (towns are founded by water and keep food in store). The gate is distance from the
     /// centre, not the grounds: water search reaches 8 tiles but the grounds reach 10, and members died of thirst inside them.
     /// Kept while already heading home and still in need. Traders on a trip are left to the trade rules. 0 when not applicable.
-    /// K38: not for food while the store is empty (members know their own town's store, as in PlanWork); that walk used to
-    /// keep starving townsfolk going between an empty store and a failed search, out in the cold.
+    /// K38: not for food while the store is empty and the member holds none (members know their own town's store, as in
+    /// PlanWork); that walk used to keep starving townsfolk going between an empty store and a failed search, out in the
+    /// cold. A member with food in hand still walks home: the load goes into the store and it eats there.
     /// </summary>
     private int HomeForNeedsScore(EntityState e, long thirst, long hunger, ActionKind current, long now)
     {
@@ -220,7 +221,7 @@ public sealed partial class SimulationWorld
         bool goingHome = current == ActionKind.Work && e.WorkGoal == WorkGoal.ReturnHome;
         int score = 0;
         if (thirst >= MindCfg.DrinkStartNeed && (e.Mind.NoWaterUntil > now || goingHome)) score = (int)(thirst * 12 / 10_000);
-        if (hunger >= MindCfg.EatStartNeed && (e.Mind.NoFoodUntil > now || goingHome) && home.Food > 0)
+        if (hunger >= MindCfg.EatStartNeed && (e.Mind.NoFoodUntil > now || goingHome) && (home.Food > 0 || CarriesFood(e)))
             score = Math.Max(score, (int)(hunger / 1_000));
         return score;
     }

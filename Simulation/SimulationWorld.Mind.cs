@@ -551,8 +551,8 @@ public sealed partial class SimulationWorld
         if (threat is null && !inTownAlarm && (fatigue >= cfg.RestStartFatigue || current == ActionKind.Rest))
             candidates[n++] = ((int)(fatigue * 9 / 10_000), ActionKind.Rest);
         // FIX-R3 #11: with Body on, a badly wounded creature rests to recover before working (realistic healing at rest).
-        else if (BodyCfg.Enabled && threat is null && !inTownAlarm && v.Health < BodyCfg.InjuredRestHealth)
-            candidates[n++] = (BodyCfg.InjuredRestScore, ActionKind.Rest);
+        else if (BodyCfg.Enabled && threat is null && !inTownAlarm && (v.Health < BodyCfg.InjuredRestHealth || RestsOnIndoors(e, v, now)))
+            candidates[n++] = (BodyCfg.InjuredRestScore, ActionKind.Rest); // K38: the hungry indoors rest on as the fed do
         else if (threat is null && !inTownAlarm && IsSick(e, now))
             candidates[n++] = (DiseaseCfg.RestScore, ActionKind.Rest); // R6: the feverish lie down, below any pressing need
         // Sleep in the species' window when fed and safe (R1); guards keep watch at night.

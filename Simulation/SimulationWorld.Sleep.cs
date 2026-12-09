@@ -183,10 +183,24 @@ public sealed partial class SimulationWorld
 
     /// <summary>
     /// K38: a town member with nothing to eat that it knows of: its last food search found nothing in reach (the cooldown
-    /// still runs) and its town's store is empty. Hungry as it is, it may sleep at home and go indoors in the cold rather
-    /// than stand outside; it searches again when the cooldown ends. With food in store it walks to the store instead.
+    /// still runs), its town's store is empty, it holds no food, and its town has no ripe crop it would go and harvest.
+    /// Hungry as it is, it may sleep at home and go indoors in the cold rather than stand outside. When the cooldown ends it
+    /// gets up to search again once its hunger outweighs the bed it is in (SleepScore + InertiaBonus: from 430k by default).
+    /// With food in store it walks to the store; food in hand it takes home first; ripe crops it harvests.
     /// </summary>
-    private bool NothingToEat(EntityState e, long now) => e.Mind.NoFoodUntil > now && SettlementOf(e) is { Food: <= 0 };
+    private bool NothingToEat(EntityState e, long now) =>
+        e.Mind.NoFoodUntil > now && SettlementOf(e) is { Food: <= 0 } town && !CarriesFood(e) && !WouldHarvest(e, town, now);
+
+    private static bool CarriesFood(EntityState e) => e.CarryKind == ResourceKind.Food && e.CarryAmount > 0;
+
+    /// <summary>K38: an adult worker, not a guard, whose town has a ripe crop (PlanWork's harvest; an empty store has room).</summary>
+    private bool WouldHarvest(EntityState e, Settlement town, long now)
+    {
+        if (StageOf(e, now) == LifeStage.Juvenile || e.Job == Job.Guard) return false;
+        foreach (var p in town.Plots)
+            if (p.Crop >= TownCfg.HarvestMinCrop) return true;
+        return false;
+    }
 
     /// <summary>Townsfolk (not on a trade trip) walk to their house, or to their town centre, before sleeping.</summary>
     private bool SleepsAtHome(EntityState e) => SettlementOf(e) is { } s && !e.OnTrip && (e.X, e.Y) != HomeSpot(e, s);
@@ -205,14 +219,17 @@ public sealed partial class SimulationWorld
         BodyCfg.Enabled && BodyCfg.SeasonalBreeding && !IsSapient(SpeciesOf(e))
         && WorldTime.From(now, options.Calendar).Season is Season.Autumn or Season.Winter;
 
-    /// <summary>FIX-R3 #11: ticks of rest (at the rest healing rate) until a wounded creature reaches RecoveredHealth; 0 if not injured.</summary>
+    /// <summary>
+    /// FIX-R3 #11: ticks of rest (at the rest healing rate) until a wounded creature reaches RecoveredHealth; 0 if not injured.
+    /// K38: also for the hungry resting on indoors (RestsOnIndoors).
+    /// </summary>
     private long InjuredRestTicks(EntityState e, long now)
     {
         if (!BodyCfg.Enabled) return 0;
-        long health = e.Vitals.At(now, options.Vitals).Health;
+        var v = e.Vitals.At(now, options.Vitals);
         long rate = options.Vitals.RegenPerTick * BodyCfg.RestHealPercent / 100;
-        if (health >= BodyCfg.InjuredRestHealth || rate <= 0) return 0;
-        return Math.Min(options.Calendar.TicksPerDay, (BodyCfg.RecoveredHealth - health + rate - 1) / rate);
+        if (rate <= 0 || v.Health >= BodyCfg.InjuredRestHealth && !RestsOnIndoors(e, v, now)) return 0;
+        return Math.Min(options.Calendar.TicksPerDay, (BodyCfg.RecoveredHealth - v.Health + rate - 1) / rate);
     }
 
     private bool NeedsUrgent(EntityState e, long now)

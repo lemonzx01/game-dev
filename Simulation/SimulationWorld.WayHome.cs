@@ -82,6 +82,16 @@ public sealed partial class SimulationWorld
             && v.Thirst < MindCfg.DrinkStartNeed; // K38: hungry with nothing to eat, indoors all the same
     }
 
+    /// <summary>
+    /// K38: indoors out of the cold, hungry with nothing to eat and not yet recovered. Each futile food search breaks its
+    /// injured rest; it lies down again and rests on to RecoveredHealth, as the fed do (FIX-R4), instead of going back out
+    /// once it is past InjuredRestHealth.
+    /// </summary>
+    private bool RestsOnIndoors(EntityState e, VitalsView v, long now) =>
+        BodyCfg.Enabled && WeatherCfg.Enabled && v.Health < BodyCfg.RecoveredHealth && v.Hunger >= MindCfg.EatStartNeed
+        && IsSheltered(e) && SpeciesOf(e) is { } species && TemperatureAt(Cell(e.X, e.Y), now) < species.ColdLimit
+        && NothingToEat(e, now);
+
     /// <summary>A walk to bed that needs the long search: home is out of sight, or there is danger to go round.</summary>
     private bool IsLongWalkToBed(EntityState e, long now) =>
         BodyCfg.Enabled && SettlementOf(e) is { } town && HomeSpot(e, town) is var (hx, hy)
