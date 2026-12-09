@@ -550,3 +550,37 @@ the spear.
 Feet on the same baseline in every frame, frames evenly spaced with magenta gaps.
 Crisp pixel art scaled up 8x nearest-neighbor, flat magenta #FF00FF background, no text.
 ```
+
+## Batch 7 (2026-12-09): guards with a bow or a crossbow
+The owner asked on 2026-12-09 for guards that carry a bow or a crossbow. The simulation has no such weapons yet (guards
+fight with the spear; only casters have a ranged spell, Firebolt), so these sheets wait for a ranged-weapon task. Sent
+the same way as batch 6, one image per message. `25-guard-true-size.png` has darker magenta lines around each frame;
+the importer keys them out, but the prompts below ask for none.
+
+### 26. `26-archer-guard-true-size.png` (16:9)
+Attach: `05-villager.png` (size and pixel reference), `25-guard-true-size.png` (the guard's look and size).
+```
+Isometric pixel art character sheet, exactly the same pixel size, outline, palette and style as the attached sheets,
+for a medieval village simulation. The same town guard as in the attached guard sheet (helmet, tunic, leather armour),
+exactly as tall as that guard, now an archer: a wooden longbow instead of the spear and shield, a quiver of arrows on
+his back.
+Two rows: top row facing down-right (front three-quarter view), bottom row facing up-right (back three-quarter view).
+Each row, left to right: idle, walk 1, walk 2, walk 3, walk 4, drawing the bow with an arrow nocked, the moment after
+release (string forward, arrow gone).
+Feet on the same baseline in every frame, frames evenly spaced with magenta gaps, no frame borders or grid lines.
+Crisp pixel art scaled up 8x nearest-neighbor, flat magenta #FF00FF background, no text.
+```
+
+### 27. `27-crossbow-guard-true-size.png` (16:9)
+Attach: `05-villager.png` (size and pixel reference), `25-guard-true-size.png` (the guard's look and size).
+```
+Isometric pixel art character sheet, exactly the same pixel size, outline, palette and style as the attached sheets,
+for a medieval village simulation. The same town guard as in the attached guard sheet (helmet, tunic, leather armour,
+round shield on his back), exactly as tall as that guard, now a crossbowman: a wooden crossbow instead of the spear,
+a bolt case at his belt.
+Two rows: top row facing down-right (front three-quarter view), bottom row facing up-right (back three-quarter view).
+Each row, left to right: idle, walk 1, walk 2, walk 3, walk 4, aiming the loaded crossbow at the shoulder, the moment
+after the shot, reloading (foot in the stirrup, pulling the string back).
+Feet on the same baseline in every frame, frames evenly spaced with magenta gaps, no frame borders or grid lines.
+Crisp pixel art scaled up 8x nearest-neighbor, flat magenta #FF00FF background, no text.
+```

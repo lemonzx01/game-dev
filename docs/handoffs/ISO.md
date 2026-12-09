@@ -54,6 +54,22 @@ Task ID: ISO | agent: Claude Code (Antigravity drew the art and made a first imp
     small), kits 12-22 px (about 0.75 of an adult; 0.5 was asked). Rows 1 and 3 face down-right, rows 2 and 4 are back
     views facing up-right, 7 frames each. Usable; a kit-only redo is optional. Cut the reference villager off (the
     leftmost blob, x < 30 on the 240 x 135 grid).
+  - `23-child-true-size.png` arrived and was checked: the child is 0.70-0.73 of the reference villager (0.68 asked);
+    front and back rows of 5, 2 lying frames (0.30 of the villager tall). In both 22 and 23 the subjects are drawn
+    with finer pixels than the reference villager, so take each sheet's scale from its reference villager (sample the
+    image so he is 58 px; the 240 x 135 grid does that) rather than from the subjects' own pixel grid, which would make
+    them too big.
+  - `24-demon-child-true-size.png` arrived and was checked: the demon child is 0.67-0.69 of the reference villager
+    (0.68 asked), front and back rows of 5. Mistake: the first of the 2 lying frames is a human child copied from sheet
+    23; import only the second (the demon child) and mirror it if a second direction is needed. The owner asked why the
+    demon is so small: it is a child, and the villager beside it is only the size reference; the adult demon (sheet 07)
+    stands as tall as a villager.
+  - `25-guard-true-size.png` arrived and was checked: 2 rows of 7 (idle, walk 1-4, standing guard, spear attack),
+    57-58 px on the 240 x 135 grid like the villager (sheet 05: 47-61), the attack lunge 45-46 px. It has no reference
+    villager in the image and darker magenta lines (about 200, 0, 195) around each frame; `background()` already keys
+    those out, so all 14 frames come out as separate subjects.
+  - Batch 7 (prompts 26-27): the owner asked for guards with a bow or a crossbow. The simulation has none yet (guards
+    use the spear, only casters shoot, with Firebolt), so these sheets wait for a ranged-weapon task.
 - **Art sheets 12b-21 committed (2026-12-09)** in `Assets/Source/iso-art-2026-12-08/`, byte-identical to the copies
   Antigravity saved in the main checkout, where they are still untracked. Before merging ISO into main, move those
   untracked copies aside, or git refuses the merge ("untracked working tree files would be overwritten").
