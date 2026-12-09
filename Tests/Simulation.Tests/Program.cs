@@ -17,6 +17,7 @@ using System.Reflection.PortableExecutable;
     .. T005Tests.Cases,
     .. T006Tests.Cases,
     .. T009Tests.Cases,
+    .. LRTests.Cases,
     .. T011Tests.Cases,
     .. T010Tests.Cases,
     .. T013Tests.Cases,
@@ -123,7 +124,7 @@ static void Replay()
     var baseline = RunHost("42", false);
     Check(baseline.Length == 100 && baseline.SequenceEqual(RunHost("42", true)), "per-tick replay mismatch");
     Check(!baseline.SequenceEqual(RunHost("43", false)), "seed had no effect");
-    Check(baseline[0] == "1 71F9D1B4635FB3F14573412FFA4AFCBC31DE128A429F99468FB8842DDF5A17F5", "schema 29 canonical byte order");
+    Check(baseline[0] == "1 BE7EB41E0A90668C7FE66D42873F4AB5AAAF09CE4D6181B65EE7212D7A815B45", "schema 30 canonical byte order");
 }
 
 static void Events()

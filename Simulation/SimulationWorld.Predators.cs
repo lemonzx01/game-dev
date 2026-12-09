@@ -24,13 +24,16 @@ public sealed partial class SimulationWorld
     /// </summary>
     private bool RoamsForNeeds(EntityState e, long now)
     {
-        if (!BodyCfg.Enabled || BodyCfg.RoamSteps <= 0 || e.TamedTo != 0 || e.SettlementId != 0 || SpeciesOf(e) is not { } d || IsSapient(d))
+        if (!BodyCfg.Enabled || BodyCfg.RoamSteps <= 0 || (e.TamedTo != 0 && BodyCfg.HungryLeashExtra == 0) || e.SettlementId != 0
+            || SpeciesOf(e) is not { } d || IsSapient(d))
             return false;
         var v = e.Vitals.At(now, options.Vitals);
         if (v.Thirst >= MindCfg.DrinkStartNeed && e.Mind.NoWaterUntil > now) return true;
         if (v.Hunger < MindCfg.EatStartNeed) return false;
         return d.Hunts.Length > 0 || e.Mind.NoFoodUntil > now;
     }
+
+    internal bool RoamsForNeedsForTest(long id) => RoamsForNeeds(entities[FindLive(id)], tick);
 
     /// <summary>Inside any town's grounds (Chebyshev distance within the settlement radius).</summary>
     private bool InTownGrounds(int x, int y)
