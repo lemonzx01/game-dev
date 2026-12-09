@@ -60,6 +60,8 @@ public sealed partial class SimulationWorld
     private long buyersCacheRevision = -1;
     private readonly List<Settlement> foodBuyers = new();
     private readonly List<Settlement> woodBuyers = new();
+    private long inboundRevision = -1;
+    private long[] inboundFood = [], inboundWood = [];
 
     // ---- Trade planning ------------------------------------------------------------------------
 
@@ -70,6 +72,34 @@ public sealed partial class SimulationWorld
          s.Coins >= Price(s, ResourceKind.Food), s.Coins >= Price(s, ResourceKind.Wood));
 
     private static long Stock(Settlement s, ResourceKind kind) => kind == ResourceKind.Wood ? s.Wood : s.Food;
+
+    /// <summary>
+    /// K40: goods booked for a town and still on the road (a trader with this partner and cargo). Derived from the traders and
+    /// never saved; recounted when the market revision moves, which every booking, sale and failed trip bumps (NeedTrade).
+    /// </summary>
+    private long Inbound(Settlement p, ResourceKind kind)
+    {
+        if (inboundRevision != marketRevision)
+        {
+            if (inboundFood.Length != settlements.Count) { inboundFood = new long[settlements.Count]; inboundWood = new long[settlements.Count]; }
+            else { Array.Clear(inboundFood); Array.Clear(inboundWood); }
+            foreach (var e in entities)
+            {
+                if (e.LifeState != LifeStates.Alive || e.TradePartner <= 0 || e.TradePartner > settlements.Count || e.CarryAmount <= 0) continue;
+                if (e.CarryKind == ResourceKind.Food) inboundFood[e.TradePartner - 1] += e.CarryAmount;
+                else if (e.CarryKind == ResourceKind.Wood) inboundWood[e.TradePartner - 1] += e.CarryAmount;
+            }
+            inboundRevision = marketRevision;
+        }
+        int i = p.Id - 1;
+        return i < inboundFood.Length ? (kind == ResourceKind.Wood ? inboundWood : inboundFood)[i] : 0;
+    }
+
+    /// <summary>K40: goods on the road changed (a booking, a sale, a failed trip); cached deals and the count must follow.</summary>
+    private void GoodsOnRoadChanged()
+    {
+        if (TradeCfg.NeedTrade) marketRevision++;
+    }
 
     /// <summary>A town buys a good while its stock is below this.</summary>
     private long BuyLevel(Settlement s, ResourceKind kind)
@@ -126,6 +156,7 @@ public sealed partial class SimulationWorld
             foreach (var p in buyers)
             {
                 if (p == s || s.BlockedBuyers.ContainsKey(p.Id)) continue;
+                if (TradeCfg.NeedTrade && Stock(p, kind) + Inbound(p, kind) >= BuyLevel(p, kind)) continue; // K40: covered by loads on the road
                 int d = Math.Max(Math.Abs(p.X - s.X), Math.Abs(p.Y - s.Y));
                 if (d < bestDistance) { best = p; bestDistance = d; }
             }
@@ -188,6 +219,7 @@ public sealed partial class SimulationWorld
                 home.CachedDealRevision = -1;
             }
         }
+        if (e.TradePartner > 0) GoodsOnRoadChanged(); // K40
         e.TradePartner = 0;
     }
 
@@ -216,6 +248,7 @@ public sealed partial class SimulationWorld
         long stock = Stock(s, kind);
         if (!CanSell(s, kind)) return;
         long partnerStock = Stock(partner, kind), partnerNeed = BuyLevel(partner, kind);
+        if (TradeCfg.NeedTrade) partnerStock += Inbound(partner, kind); // K40: what is already on the road counts as bought
         if (partnerStock >= partnerNeed) return;
         long price = Price(partner, kind);
         long affordable = partner.Coins / price;
@@ -230,6 +263,7 @@ public sealed partial class SimulationWorld
         e.OnTrip = true;
         s.TradersOut++;
         InvalidateSettlementEconomy(s, before);
+        GoodsOnRoadChanged(); // K40
         Emit(new WorldEvent(0, now, EventKinds.TradeLoaded, 0, e.Id.Value, s.Id, s.X, s.Y, (int)kind, units));
     }
 
@@ -242,6 +276,7 @@ public sealed partial class SimulationWorld
         long price = Price(partner, kind); // the buyer's price on arrival, one price for the whole load
         int units = partner.Abandoned ? 0 : (int)Math.Min(e.CarryAmount, partner.Coins / price);
         e.TradePartner = 0; // whatever happens, the trip now heads home
+        GoodsOnRoadChanged(); // K40: the load is no longer on its way to this buyer
         if (units <= 0) return;
         long pay = (long)units * price;
         var beforePartner = BuyerSignature(partner);

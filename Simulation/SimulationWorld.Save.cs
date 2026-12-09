@@ -604,12 +604,14 @@ public sealed partial class SimulationWorld
         var e = entities[FindLive(entityId)];
         e.CarryKind = kind;
         e.CarryAmount = amount;
+        GoodsOnRoadChanged(); // K40
     }
 
     internal void SetTradeStateForTest(long entityId, int partner, bool onTrip, WorkGoal? goal = null, ActionKind? action = null)
     {
         var e = entities[FindLive(entityId)];
         e.TradePartner = partner;
+        GoodsOnRoadChanged(); // K40
         e.OnTrip = onTrip;
         if (goal.HasValue) e.WorkGoal = goal.Value;
         if (action.HasValue) { e.Mind.Kind = action.Value; e.Action = (int)action.Value; }
