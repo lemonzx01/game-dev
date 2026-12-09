@@ -664,3 +664,30 @@ square, no smooth shading, no gradients, no anti-aliased edges.
 A clear magenta margin around the dragon and the villager; nothing touches the canvas edge.
 Light from the upper left. Flat solid magenta #FF00FF background, no ground, no shadow, no text.
 ```
+
+Result of 29b (2026-12-09): good. The dragon faces up-right with its back to the viewer, like 12c's bottom row. It is
+3.9 villager heights tall, and the villager (164 px; 162 in 28) stands apart. 28 and 29b give the idle pose in both
+facings at one scale; use grid 481 x 271 for both.
+
+### 30. `30-cottage-true-size.png` (16:9)
+Attach: `03-houses.png` (the cottage's design, top left), `05-villager.png` (the person), `28-dragon-true-size-idle.png`
+(the villager's size and pixel scale on a true-size sheet).
+Target: a 6 m footprint is 204 px across and the ridge 5.5 m high, so the cottage's box is about 3.5 x 5 villager
+heights. The villager is drawn a little smaller in the image than on the dragon sheets so that the cottage fits the
+canvas height.
+```
+Isometric 2:1 pixel art, ONE building on a 16:9 canvas, for a medieval village simulation. The stone cottage with the
+brown thatched roof from the top left of the attached houses sheet, keeping its design: stone walls, timber gable,
+wooden door, small window, thick thatched roof. Draw it at TRUE SIZE next to a person.
+Beside it stands the villager from the attached villager sheet, idle, facing down-right, STANDING APART from the cottage
+with a clear magenta gap.
+True size: the cottage sits on a square footprint 6 m on a side, 3.5 times the villager's height across. Its walls
+reach 1.5 times his height at the eaves, and the roof ridge 3.2 times his height. The door is a little taller than him.
+The cottage and the villager together fill most of the canvas height.
+View: the same 2:1 isometric three-quarter view as the attached sheets. The front corner points toward the viewer, and
+the door wall faces down-right. The walls stand directly on the background, with no ground patch.
+Same pixel art as the attached true-size dragon image: limited palette, 1-pixel dark outlines, every art pixel a sharp
+3x3 square, no smooth shading, no gradients, no anti-aliased edges.
+A clear magenta margin around the cottage and the villager; nothing touches the canvas edge.
+Light from the upper left. Flat solid magenta #FF00FF background, no shadow, no text.
+```
