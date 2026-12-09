@@ -20,6 +20,7 @@ internal static class K38Tests
         ("K38 a hungry member with no food in reach sleeps at home and searches again when the cooldown ends", HungrySleepsAtHome),
         ("K38 the badly hurt and hungry go indoors out of the cold", HungryHurtGoIndoors),
         ("K38 the badly hurt and hungry go to a stocked store first, then indoors", HurtEatFirst),
+        ("K38 hurt and hungry in the cold with food in reach: eat first, as before", FoodInReachFirst),
         ("K38 hungry sleepers: live equals saved and loaded", HungryLiveEqualsLoaded),
     ];
 
@@ -30,14 +31,14 @@ internal static class K38Tests
 
     // 48x28 open grass with no wild food, a town at (12,12) with one built house. Day 1 is mild (the house goes up); later
     // days are summer at `later` degrees. Hunger neither grows nor hurts here; each test empties the store itself.
-    private static (SimulationWorld World, long Owner, HouseView House) Village(int later)
+    private static (SimulationWorld World, long Owner, HouseView House) Village(int later, ResourcePlacement[]? food = null)
     {
         var rows = Enumerable.Range(0, 28).Select(y => y is 0 or 27 ? new string('^', 48) : "^" + new string('.', 46) + "^").ToArray();
         var climate = ClimateConfig.Default with { SpringTemperature = 12, SummerTemperature = later, DailySwing = 0 };
         var weather = WeatherConfig.Realistic with { SpringWetPerMille = 0, SummerWetPerMille = 0, SummerDroughtPerMille = 0 };
         var world = new SimulationWorld(new SimulationOptions
         {
-            WorldId = W, Seed = 17, MapWidth = 48, MapHeight = 28, Map = MapOverride.FromRows(rows, []),
+            WorldId = W, Seed = 17, MapWidth = 48, MapHeight = 28, Map = MapOverride.FromRows(rows, food ?? []),
             Species = Default, Climate = climate, Weather = weather, Calendar = new CalendarConfig(2400, 1),
             Vitals = new VitalsConfig(0, 0, 0, 0, 200, 250_000, 100_000, 4),
             Mind = MindConfig.Default with { FatiguePerTick = 0 },
@@ -215,6 +216,20 @@ internal static class K38Tests
         }
         Check(ate && !homeFirst, $"ate at the store before going indoors (ate {ate}, indoors first {homeFirst})");
         Until(world, () => world.PositionOf(owner) == (house.X, house.Y), 200, "indoors after eating");
+    }
+
+    // The K38 rule waits for a failed food search: a hurt member a little hungry (score 350, under the shelter's 400) with
+    // berries in reach still eats before going indoors, as before K38.
+    private static void FoodInReachFirst()
+    {
+        var (world, owner, _) = Village(-6, [new ResourcePlacement(40, 20, ResourceKind.Food, 20)]);
+        RunTo(world, 3000);
+        world.SetStorageForTest(1, 0, 100, 0);
+        world.MoveForTest(owner, 37, 20);
+        world.SetHealthForTest(owner, 300_000);
+        world.SetHungerForTest(owner, 350_000);
+        var events = StepCollect(world, owner, 40);
+        Check(events.Any(e => e.Kind == EventKinds.EntityAte), $"ate the berries first ({world.ActionOf(owner)} at {world.PositionOf(owner)})");
     }
 
     // A save taken at any point while hungry members sleep, wake to search and sleep again must load and stay equal.
