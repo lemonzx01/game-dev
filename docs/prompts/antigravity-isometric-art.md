@@ -445,3 +445,37 @@ Every animal in both rows faces up-right; none faces left or toward the viewer.
 Leave at least 12 pixels of magenta between frames.
 Crisp pixel art scaled up 8x nearest-neighbor, flat solid magenta #FF00FF background, no text, no ground, no shadow.
 ```
+
+## Batch 5 (2026-12-09): the tamed wolf
+A tamed wolf is drawn exactly like a wild one, so on the map a player cannot tell a village's wolves from the pack that
+hunts it; only the inspector says "tamed by". The renderer can read `TamedTo` from the cached details (as `IsGuard`
+reads the job) and draw this sheet instead. Same size as the wolf (10 px). The owner chose it on 2026-12-09; Claude Code
+sends this message to Antigravity itself:
+
+> Generate ONE image only. Do not edit any code, docs, settings or git; do not commit; do not run builds.
+> Use prompt 21 in `docs/prompts/antigravity-isometric-art.md` (worktree `worktrees/ISO-claude`).
+> Attach as reference exactly `Assets/Source/iso-art-2026-12-08/11-wolf.png` (ours).
+> If the server reports no capacity (503), wait and retry the same prompt later; do not change the prompt.
+> Save it as PNG named exactly `21-tame-wolf.png` into `Assets/Source/iso-art-2026-12-08/`. Do not touch any other file.
+> When done, reply with the file name and the image tool/model used.
+
+The collar is drawn thick and bright on purpose: the importer shrinks the wolf to 10 px, where a thin dark collar
+disappears.
+
+### 21. `21-tame-wolf.png` (16:9)
+Attach: `11-wolf.png` (ours).
+```
+Isometric 2:1 pixel art animal sheet for a medieval fantasy village simulation, exactly the same pixel size, outline,
+palette and grey wolf as the attached wolf sheet, light from the upper left.
+The same grey wolf, now tamed by a village: it wears a thick bright red leather collar around its neck, about as wide
+as its eye, clearly visible in every frame from the front and from behind. Nothing else changes: no harness, no saddle,
+no lead, no bell, no text.
+Two rows, frames evenly spaced, feet on the same baseline in every standing frame:
+Row 1, the tamed wolf facing down-right (front three-quarter view: we see its face, chest and the collar's front):
+idle, walk 1, walk 2, walk 3, walk 4, eating with the head down, attacking (lunging forward with open jaws).
+Row 2, the tamed wolf facing up-right (back three-quarter view: we see its back, the back of its head and the
+collar's back, not its face): the same 7 frames.
+Every wolf in row 1 faces down-right and every wolf in row 2 faces up-right; none faces left.
+Leave at least 12 pixels of magenta between frames.
+Crisp pixel art scaled up 8x nearest-neighbor, flat solid magenta #FF00FF background, no text, no ground, no shadow.
+```
