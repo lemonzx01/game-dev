@@ -193,4 +193,9 @@ Task ID: ISO | agent: Claude Code (Antigravity drew the art and made a first imp
   - update `MapRenderer.Column` for the dragon and the dragon size check.
 - When `13-lying.png` arrives: import sleep and dead frames, and use them in `DrawCreature` instead of the turned frame.
 - Look gaps still open: creature contact shadows.
+- Main moved on (2026-12-09): LR, MKT, RG and PP are merged (state schema 32, Simulation.Tests 268/268, golden
+  `C33CC8E1…`). At the ISO merge `docs/DECISIONS.md` conflicts (A018 here and RG's A019 on main both follow A017; keep
+  both, A018 first), and so does the prompts doc (main's 27a4664 added a redo prompt for trees and rocks). Sheets 22-40,
+  among them 26-27, the archer and crossbow guards that RG's `EntityDetails.Weapon` needs, are still only untracked in the
+  main checkout; commit them here before the merge.
 - Then review, merge `--no-ff` to `main` and re-export the build. Ask before pushing.
