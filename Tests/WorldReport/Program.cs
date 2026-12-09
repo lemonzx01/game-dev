@@ -10,6 +10,7 @@ try
     var report = new Report(settings);
     long cursor = 0;
     var trace = settings.TraceWolves ? new WolfTrace() : null; // RP: daily wolf hunting diagnostics
+    var census = new WolfCensus(); // RG: wild/tamed wolves, who kills them, guards' shots
     for (int day = 1; day <= settings.Days; day++)
     {
         var row = new Day(day);
@@ -30,12 +31,14 @@ try
                 {
                     row.Record(e, id => world.ReadEntityDetails(new WorldId(1), new EntityId(id))?.SpeciesKey ?? 0);
                     trace?.Record(e, id => world.ReadEntityDetails(new WorldId(1), new EntityId(id))?.SpeciesKey ?? 0);
+                    census.Record(e, world);
                 }
                 cursor = page.NextCursor;
             } while (cursor < page.LatestSequence);
             if (day == 1 && t == 0) report.Opening = Day.Population(world.ReadSnapshot());
         }
         row.Alive = Day.Population(world.ReadSnapshot());
+        census.EndDay(day, world, row.Alive);
         trace?.EndDay(day, world);
         row.Towns = world.ReadSettlements().ToArray();
         Array.Sort(elapsed);
@@ -67,6 +70,10 @@ try
         harvests = report.Days.Sum(d => d.Events.GetValueOrDefault(EventKinds.Harvested)),
         food = last.Towns.ToDictionary(t => t.Name, t => t.Food),
         towns = last.Towns.ToDictionary(t => t.Name, t => new { pop = t.Population, houses = t.Houses, homeless = t.Homeless, wood = t.Wood }),
+        wolves = new { peak = census.WolfPeak, wildPeak = census.WildPeak, lastDay = census.LastWolfDay, lastWildDay = census.LastWildDay,
+            killedInGrounds = census.WolfKillsInGrounds, killers = census.WolfKillers },
+        dragonKillers = census.DragonKillers, shots = census.Shots, gone = census.GoneOnDay,
+        byDay = census.ByDay, // day, deer, sheep, rabbits, wolves, wild wolves, people, dragons
     }));
 }
 catch (Exception ex) when (ex is ArgumentException or IOException or InvalidOperationException or UnauthorizedAccessException)

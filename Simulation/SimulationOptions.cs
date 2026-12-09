@@ -38,6 +38,8 @@ public sealed record SimulationOptions
     public TamingConfig Taming { get; init; } = TamingConfig.Default;
     public BodyConfig Body { get; init; } = BodyConfig.Default;
     public DangerConfig Danger { get; init; } = DangerConfig.Default;
+    /// <summary>RG: guards' bows and crossbows (off by default; on in the realism preset).</summary>
+    public RangedConfig Ranged { get; init; } = RangedConfig.Default;
     /// <summary>Optional hand-built map; when set, MapWidth/MapHeight must equal its size and no terrain/resources are generated.</summary>
     public MapOverride? Map { get; init; }
     public ImmutableSortedDictionary<long, AuthorityGrant> Grants { get; init; } = ImmutableSortedDictionary<long, AuthorityGrant>.Empty;
@@ -77,6 +79,7 @@ public sealed record SimulationOptions
         Body.Validate();
         Body.ValidateRates(Vitals, Species.Values); // FIX-R3 #13
         Danger.Validate();
+        Ranged.Validate();
         if (Map is not null && (Map.Width != MapWidth || Map.Height != MapHeight || Map.Cells.Length != MapWidth * MapHeight))
             throw new ArgumentException("Map override size must match MapWidth/MapHeight.");
         foreach (var (issuer, grant) in Grants)

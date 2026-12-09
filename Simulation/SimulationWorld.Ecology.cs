@@ -135,6 +135,7 @@ public sealed partial class SimulationWorld
             ScheduleStep(e, e.Mind.AttackReadyTick);
             return;
         }
+        if (ShootStep(e, prey, now)) return; // RG: a guard with a bow or crossbow shoots from range and holds its ground (mana first)
         if (distance <= 1)
         {
             if (e.Mind.Kind == ActionKind.Defend) e.Mind.Path = null; // arrived
@@ -183,7 +184,7 @@ public sealed partial class SimulationWorld
         e.Mind.PathIndex = 0;
         int step = ChaseStep(e, foe);
         if (step >= 0) MoveTo(e, step);
-        else if (!CanCastFirebolt(e, foe, now)) // a caster in range stands and waits for the next bolt
+        else if (!CanCastFirebolt(e, foe, now) && !InShotRange(e, foe)) // a caster or shooter in range stands and waits
         {
             RequestPath(e, ActionKind.Defend);
             return;
@@ -191,10 +192,10 @@ public sealed partial class SimulationWorld
         ScheduleStep(e, now + MoveTicks(e));
     }
 
-    /// <summary>K18: there was no way to this foe a short while ago, and it is still out of both arm's and spell's reach.</summary>
+    /// <summary>K18: there was no way to this foe a short while ago, and it is still out of arm's, spell's and shot's reach (RG).</summary>
     private bool GivenUpOn(EntityState e, EntityState foe, long now) =>
         e.UnreachableFoe == foe.Id.Value && e.UnreachableUntil > now
-        && Math.Abs(foe.X - e.X) + Math.Abs(foe.Y - e.Y) > 1 && !CanCastFirebolt(e, foe, now);
+        && Math.Abs(foe.X - e.X) + Math.Abs(foe.Y - e.Y) > 1 && !CanCastFirebolt(e, foe, now) && !InShotRange(e, foe);
 
     // Neighbour that minimises Manhattan distance to the prey (ties: N, W, E, S); -1 if none improves.
     private int ChaseStep(EntityState e, EntityState prey)
