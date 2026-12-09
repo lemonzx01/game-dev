@@ -30,6 +30,19 @@ Task ID: ISO | agent: Claude Code (Antigravity drew the art and made a first imp
 - All 7 Godot acceptances pass.
 
 ## Next step
+- **Owner art direction (2026-12-09): keep the drawn detail.** The owner saw the tamed wolf at game size (10 px) and
+  could not make it out. They asked that in-game sprites look like the source sheets: nothing shrunk to mush, nothing
+  added, only the sizes differ between things. When ISO resumes:
+  - import every sprite at its native art grid (one art pixel = one texel). No `scale()` down to the real-size px, no
+    added `outline()`, no collar paint (at native size the collar shows clearly);
+  - keep real-size ratios by display size, not by shrinking the texture. Either draw each sprite at a scale with a
+    default camera zoom that shows a person at about 59 screen px, or raise the world pixel scale to about 35 px per
+    metre (TILE_W about 208) so people and wolves draw 1:1;
+  - native heights measured (art px): human 48-62, guard 39-50, demon 46-55, sheep 19-32, deer 35-52, rabbit 25-53,
+    wolf and tamed wolf 26-40, dragon 57-63, lamb and fawn 19-32, pup and kit 18-31. The drawn sizes do not follow real
+    size (the rabbit is drawn as tall as a person, the dragon about the same), so those still need resizing;
+  - this supersedes the "In game" px column of the real-size table in `docs/prompts/antigravity-isometric-art.md` and
+    the collar-paint fix below.
 - **Art batch 2 arrived (2026-12-09, Antigravity):** `14-carcasses.png`, `15-ruins.png`, `16-winter.png` (prompts 14-16 in
   `docs/prompts/antigravity-isometric-art.md`), saved in the main checkout's `Assets/Source/iso-art-2026-12-08/` together
   with `12c-dragon.png`. Checked: 6 / 6 / 10 items as asked, near-magenta background with faint shadows like the earlier
