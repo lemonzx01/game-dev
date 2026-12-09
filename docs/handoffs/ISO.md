@@ -43,6 +43,15 @@ Task ID: ISO | agent: Claude Code (Antigravity drew the art and made a first imp
     size (the rabbit is drawn as tall as a person, the dragon about the same), so those still need resizing;
   - this supersedes the "In game" px column of the real-size table in `docs/prompts/antigravity-isometric-art.md` and
     the collar-paint fix below.
+- **World scale decided (2026-12-09): real proportions.** The owner answered "เอาตามสัดส่วนจริงเลย":
+  - the dragon, houses, trees and ground tiles are redrawn at true size against the 58 px person: a cottage about
+    200 px wide, the dragon about 220 px tall;
+  - the world therefore goes to about 35 px per metre (TILE_W about 208), or to an equivalent draw scale with a
+    default zoom.
+
+  The owner also said animals of one kind are not all one size: there are small and large ones, and pack leaders. The
+  simulation has no body-size trait and no packs; the only inherited per-animal traits are personality traits
+  (`Simulation/SimulationWorld.Psyche.cs`). Showing size differences therefore needs a simulation task first.
 - **Art batch 6 sent (2026-12-09):** prompts 22-25 in `docs/prompts/antigravity-isometric-art.md` redraw the
   off-scale subjects at true size against the villager (rabbit and kit, human child, demon child, guard), one image per
   message, 22 first. Open for the owner: the world scale. People drawn at full detail are about 58 px, so with real
