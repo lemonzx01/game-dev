@@ -618,3 +618,25 @@ smooth shading, no gradients, no anti-aliased edges.
 A clear magenta margin around the dragon and the villager; nothing touches the canvas edge.
 Light from the upper left. Flat solid magenta #FF00FF background, no ground, no shadow, no text.
 ```
+
+Result of 28 (checked 2026-12-09): it works. The dragon is 4.1 times the villager's height (3.8 asked). Imported with
+the reference villager at 58 px (grid 481 x 271 for this sheet), the dragon is 237 px tall and 332 px wide, and the
+pixel detail holds. One pose fills one image, so the dragon's poses come one image each, with 28 attached as the
+design to keep.
+
+### 29. `29-dragon-true-size-idle-back.png` (16:9)
+Attach: `28-dragon-true-size-idle.png` (the design and size to keep exactly), `05-villager.png` (the person, for size).
+```
+Isometric pixel art, ONE large creature on a 16:9 canvas, for a medieval village simulation. The same red dragon as in
+the attached true-size dragon image, at exactly the same size and pixel scale, with the same villager beside its feet
+at the same size as there. Keep the dragon's design exactly: deep red armoured scales, gold horns and spine tips, cream
+belly plates, a crocodile-raptor head, two hind legs, the wings are its forelimbs (no separate front legs), a long tail
+tapering to a plain point.
+Pose: standing still, wings folded, now facing UP-RIGHT, away from the viewer, in three-quarter isometric view: we see
+its back, the spine ridge, the folded wings from behind and the back of the head; the tail trails toward the lower
+left. The villager stands idle beside its feet, also facing up-right (seen from behind).
+Same pixel art as the attached image: limited palette, 1-pixel dark outlines, every art pixel a sharp 3x3 square, no
+smooth shading, no gradients, no anti-aliased edges.
+A clear magenta margin around the dragon and the villager; nothing touches the canvas edge.
+Light from the upper left. Flat solid magenta #FF00FF background, no ground, no shadow, no text.
+```
