@@ -1,9 +1,37 @@
 # Handoff PP — predator–prey balance (Claude Code, 2026-12-09)
 
-State: BLOCKED on an owner decision (2026-12-09). Agent: Claude Code. Branch `feat/PP-predator-prey`, worktree
-`worktrees/PP-claude`.
+State: BLOCKED on an owner decision (2026-12-09). Option A (wolves arrive from the map edge) is built and committed
+(85dd70c); it does not meet the acceptance, nor does A with a prey check; other arrival rules were not tried.
+Recommended: take A out and close PP (report, "Decision for the owner"). Agent: Claude Code. Branch
+`feat/PP-predator-prey`, worktree `worktrees/PP-claude`.
 
-**Result: acceptance NOT MET; no simulation change kept.** Report: `docs/reports/PP-predator-prey.md`. The LR baseline and
+**Option A built (2026-12-09): acceptance NOT MET.** Report section "Option A". `BodyConfig.ArrivalSpecies` (the realism
+preset sets the wolf when the species table has a breeding, wild wolf): at the first tick of each year with no wild
+adult pair left, a female and a male arrive on one grass or forest edge tile of the main land, more than 18 tiles from
+towns and 8 from other wolves, picked by a stateless hash of (seed, year). Event `EntityArrived` (208), critical, kept in
+the history, shown in the event feed. State schema 32, golden `03C13369…`; Simulation.Tests 259/259 (11 PP groups, each
+of 10 rule mutations caught); the 7 Godot acceptance scenes pass.
+- 20 worlds × 240 days against LR: a wild pair at day 240 on 8 worlds (LR 0), but 7 of them had a pair arrive on day 224.
+  Each pair breeds once and starves within weeks; sheep −35 per world (t −3.9), rabbits gone on 8 worlds (LR 6),
+  starvation +11.8 (all wolves), predation +47.
+- Where the prey is when the arrivals come: by day 56 most surviving deer and rabbits are town herds (77–100 % of living
+  deer tamed on 8 traced worlds) and little wild prey is left outside town grounds. Traced arrivals: 8 of 17 mothers
+  starve a day after their litter, 11 of 34 wolves die in fights. Without deer and rabbit taming as many arrivals starve
+  (32 against 31 wolves per world), so taming is not the cause on its own.
+- Screens (report, "Screens"): without deer and rabbit taming the founders boom higher, eat the wild deer and rabbits
+  out on more worlds and still die out, and arrivals then eat much of the rest; a prey check (arrive only while 8 wild
+  prey live outside towns) removes most of A's sheep cost and starved wolves but not its deer or rabbit cost; on a
+  256 × 256 map with the same two towns the 29 founders reach 66–110 wild wolves (86 on average) and every wolf is dead
+  between days 70 and 133, with or without arrivals. Deer and rabbit taming does not decide whether wolves last; it
+  decides where the surviving prey lives and on how many worlds deer survive (4 with taming, 12 without).
+- Scratch tools for option A, outside the repository in the session scratchpad: `lh/runA.sh` and `lh/runBig.sh`
+  (256 map) with the `wr-A` WorldReport build; `lh/species/notame.json` (no deer and rabbit taming); the prey-check
+  build in `aprey/` (`PP_PREY_MIN`); `lh/screen.py`, `lh/mdtable.py`, `lh/course.py` and `lh/arrivals.py` for the
+  tables; `mutate.py` for the 10 rule mutations; outputs in `lh/out/` under LR, A, LT, AT, AP, L256, A256, prey and
+  traceA.
+
+**First variants (behaviour options, caps, litter limit): acceptance NOT MET; none kept.** Report:
+`docs/reports/PP-predator-prey.md`. The LR baseline and
 seven variants (wolves kept out of town grounds, roaming and pup changes, a head cap of 10, a yearly litter limit, litters
 of 3, no taming of adults, spread founder ages) ran 20 worlds × 240 days: no variant keeps a wild breeding pair to the end
 on any world, and every variant leaves fewer deer, sheep and rabbits than LR. Main findings: on LR the towns' guards are
@@ -12,9 +40,10 @@ locks the age structure (the founders and first litters fill it, then all turn e
 (2.94 against 3.56 per 100 wolf-days on LR), and the wolf's life history (70-day life, about two breeding seasons, usually
 one litter of 2 per season) leaves little room for a population this small.
 
-On this branch: `Tests/WorldReport/Program.cs` reports wild wolves (`wildWolves`, `wildWolfPeak`, `wildAdultFemales`,
-`wildAdultMales`, `wolvesTamed` in SUMMARY); the report and this handoff. Simulation is LR's (schema 30, golden
-`BE7EB41E…`, Simulation.Tests 248/248). The removed options are described in the report for a rebuild.
+On this branch: option A (schema 32, golden `03C13369…`, Simulation.Tests 259/259; LR's was schema 30, `BE7EB41E…`,
+248/248); `Tests/WorldReport/Program.cs` reports wild wolves (`wildWolves`, `wildWolfPeak`, `wildAdultFemales`,
+`wildAdultMales`, `wolvesTamed`) and arrivals (`wolfArrivals`, `wolfArrivalDays`, `arrivedAlive`, `pupsOfArrivals`)
+in SUMMARY; the report and this handoff. The removed options are described in the report for a rebuild.
 
 **Option B screened (2026-12-09): not met; nothing kept.** The owner chose B, changing the wolf's life history. About 20
 wolf variants ran on seeds 1–6 × 240 days, with no code change:
@@ -28,11 +57,15 @@ limits they starve; eating less, the towns kill them; with the options, they boo
 Scratch tools, outside the repository, in the session scratchpad: `lh/` holds the species variants, the job lists and
 `lhsum.py`; `wr-opt/` and `sim-opt/` hold the options build. Tables are in the report, section "Option B".
 
-**Owner decision needed:**
-- A. Wolves arrive from the map edge when no wild pair is left. Needs the owner's OK; one task.
-- C. Accept that wolves die out on long runs. PP closes as not met; K36 goes to KNOWN_ISSUES.
-- D. Make the prey carry a few wolves: prey breed on more days, have larger litters, or have refuges. Untested, and it
-  changes other species.
+**Owner decision (2026-12-09): option A.** Asked to choose between A, C and D with A recommended, the owner answered
+"เอาที่นายแนะนำอะ". So when a map has no wild breeding pair left, a wolf pair arrives from outside at the map edge. This
+is the owner's agreement to the acceptance exception "no immigration at the map edge unless the owner agrees". It was
+built as a realism option on this branch (85dd70c); see "Option A built" above.
+
+The options that were not chosen:
+- C. Accept that wolves die out on long runs.
+- D. Make the prey carry a few wolves.
+
 **Stacked on LR** (`feat/LR-longrun` 498eb2a, unmerged): LR changed `RoamsForNeeds` and lets hungry sheep graze outside their
 pen, both of which this task touches, and the A/B baseline is LR, not main. Merge LR first.
 
@@ -40,8 +73,8 @@ Problem (K36 at integration, see `docs/reports/LR-longrun.md` findings 3 and 7):
 every herbivore within reach and then starve; every one of 20 worlds loses its wolves by about day 60–140, and prey that
 survive do so only after the wolves are gone. Prey breed in spring and summer only; wolves hunt all year.
 
-Areas: Simulation (predation, breeding, species data), Tests/Simulation.Tests, Tests/WorldReport (if a measure is missing),
-docs/reports/PP-*.md. Not TASKS/PROGRESS/KNOWN_ISSUES (integration).
+Areas: Simulation (predation, breeding, species data, arrivals), Game/Presentation/EventFeed.cs (the EntityArrived feed
+line), Tests/Simulation.Tests, Tests/WorldReport, docs/reports/PP-*.md. Not TASKS/PROGRESS/KNOWN_ISSUES (integration).
 
 Acceptance (fixed 2026-12-09, before design; realism preset, WorldReport opening, 20 seeds × 240 days, against LR):
 - wild wolves alive at day 240 on at least 15 of 20 worlds (LR: 0 of 20); a closed 128 × 128 map with towns cut out holds
@@ -55,5 +88,5 @@ Acceptance (fixed 2026-12-09, before design; realism preset, WorldReport opening
 - Default options unchanged (golden hash moves only with the schema); save/load continues identically; step time not
   measurably worse (timed one run at a time).
 
-Schema chain: MKT 30 and LR 30 (whichever merges second goes to 31). As it stands PP changes no simulation code and needs
-no schema number; any option added after the owner's decision takes the next number after both.
+Schema chain: MKT, LR and RG each take 30. PP, stacked on LR, uses 32 here (the golden pinned to it); at integration the
+schemas are renumbered in merge order and the golden re-pinned.

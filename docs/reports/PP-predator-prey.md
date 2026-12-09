@@ -1,9 +1,14 @@
 # PP — predator–prey balance: acceptance not met (Claude Code, 2026-12-09)
 
-**Outcome: no simulation change is kept.** No variant tried keeps wild wolves alive to day 240 on a single world, and every
-variant run on 20 worlds leaves fewer deer, sheep and rabbits than LR. Kept: a wild-wolf measure in WorldReport.
-The owner chose option B on 2026-12-09 (change the wolf's life history). Its screen, about 20 wolf variants on 6
-worlds, found no wolf that lasts either (section "Option B"). The task waits on a new owner decision (last section).
+**Outcome: acceptance not met; the task waits on the owner (section "Decision for the owner").** No variant tried keeps a
+wild wolf population to day 240. The behaviour options and caps (first sections) and about 20 wolf life histories (option
+B) leave no wild pair on any world. Option A, built and tested on this branch, has a pair of wolves walk in at the map
+edge each year once none is left: a pair is alive at day 240 on 8 of 20 worlds, nearly always that year's arrival or its
+pups, and the visits cost the towns' sheep (−35 per world, t −3.9). Screens without deer and rabbit taming, with a prey
+check and on one larger map with the same towns all lose their wolves too. On most worlds the founders boom, eat the wild
+prey down within one or two breeding seasons and starve; on the rest (9 of 20 LR worlds) they never pass 13 and still die
+out while prey they do not reach is alive (22–74 deer, mostly tamed herds near the towns). Kept on the branch: option A
+(to be taken out if the owner agrees) and wild-wolf measures in WorldReport.
 
 ## Problem
 LR report findings 3 and 7 (K36 at integration): on long runs (realism preset, WorldReport opening: 128 × 128 map, 120
@@ -26,7 +31,7 @@ turn when the way ahead is blocked; their pups walk back to their mother when th
 conception that would take the wild wolves (alive plus unborn) past 10. **2 litters a year**: at most two wild wolf
 litters per world per year. Wild = not tamed to a town. Per world means averaged over the worlds.
 
-| | wild breeding pair at day 230 | wild wolf peak, mean / max | wild wolves gone by (median day) | deer / sheep / rabbits per world, day 230 | worlds without deer / sheep / rabbits | prey eaten / starved per world | wild wolf deaths per world: starved / killed by townsfolk / old age / thirst |
+| | wild breeding pair at day 230 | wild wolf peak (10-day samples), mean / max | wild wolves gone by (median day) | deer / sheep / rabbits per world, day 230 | worlds without deer / sheep / rabbits | prey eaten / starved per world | wild wolf deaths per world: starved / killed by townsfolk / old age / thirst |
 |---|---|---|---|---|---|---|---|
 | LR (options off) | 0 of 20 | 14.1 / 22 | 100 | 56 / 124 / 15 | 4 / 2 / 6 | 174 / 13.7 | 14.0 / 8.2 / 3.1 / 1.3 |
 | options, no limit | 0 of 19 | 32.3 / 46 | 100 | 12 / 7 / 3 | 15 / 15 / 15 | 221 / 1.1 | 43.2 / 2.7 / 2.5 / 1.5 |
@@ -36,6 +41,9 @@ litters per world per year. Wild = not tamed to a town. Per world means averaged
 | cap 10, adults not tamed, litter 3 | 0 of 20 | 9.1 / 10 | 90 | 46 / 62 / 8 | 2 / 6 / 9 | 193 / 12.4 | 2.8 / 1.2 / 8.6 / 0.3 |
 | cap 10, adults not tamed, founders' ages spread over 40 days | 0 of 20 | 9.8 / 10 | 130 | 25 / 36 / 7 | 7 / 10 / 12 | 206 / 8.0 | 6.0 / 2.2 / 10.2 / 0.3 |
 | 2 litters a year | 0 of 20 | 11.8 / 17 | 105 | 33 / 55 / 6 | 5 / 6 / 12 | 210 / 10.7 | 5.0 / 1.2 / 6.7 / 0.7 |
+
+The peaks above come from the harness's 10-day samples; WorldReport's daily count gives LR 16.1 / 24 on the same worlds
+(Option A tables).
 
 Screening runs on 6 worlds: caps of 6–16 and mates that follow or seek each other left no wolf alive at the end on any
 world in the 12 screens that ran 240 days. Territories of 24–40 tiles and elders exempt from the cap ran 120 days only
@@ -57,9 +65,10 @@ looked best at 120 days (4–5 of 6 worlds) and failed on 20 worlds (table).
    cap of 10, the founders and their first litters fill it by day 10 (191 wild wolves on 20 worlds); from then on the cap
    stops most conceptions (57% of the in-season days of non-pregnant wild adult females over the run; 72% when adults
    cannot be tamed, since then no wolf leaves the wild count). Between day 50 and day 60 the founders and first litters
-   turn elder (elders do not breed): wild adults on 20 worlds fall from 105 to 38 and worlds with a wild breeding pair from
-   18 to 7. The few young adults do not rebuild before the end (median day 90–135 across the capped variants). Births by
-   year on 20 worlds: LR 206, 201, 135, 25, 2; cap 10: 86, 49, 73, 43, 20, 6.
+   turn elder (elder females do not conceive; elder males can still father pups): wild adults on 20 worlds fall from 105
+   to 38 and worlds with a wild breeding pair from 18 to 7. The few young adults do not rebuild before the end (median
+   day 90–135 across the capped variants). Births by year on 20 worlds: LR 206, 201, 135, 25, 2; cap 10: 86, 49, 73, 43,
+   20, 6.
 5. **Litters of 3, no taming of adults, spread founder ages and a yearly litter limit change none of this** (table). The
    yearly limit in the harness counted only live, untamed mothers, so a mother that died or was tamed freed her place; its
    peak of 17 is higher than a saved counter would allow.
@@ -80,11 +89,13 @@ looked best at 120 days (4–5 of 6 worlds) and failed on 20 worlds (table).
 - Sheep alive and starvation not worse: **not met**, fewer sheep in every variant; prey starvation higher with cap 10
   (16.1 per world against 13.7).
 - No animals from nothing: met (nothing added).
-- Default options, save/load, step time: unchanged, because nothing in the simulation is kept.
+- Default options, save/load, step time: unchanged by these variants, none of which was kept (option A: section
+  "Acceptance (A)").
 
 ## Kept
-`Tests/WorldReport/Program.cs`: the SUMMARY line gains `wildWolves`, `wildWolfPeak`, `wildAdultFemales`, `wildAdultMales`
-and `wolvesTamed`. A wolf counts as tamed from its `AnimalTamed` event or when it is born to a tamed mother (raised tame);
+Option A (section below), on this branch until the owner decides. `Tests/WorldReport/Program.cs`: the SUMMARY line gains
+`wildWolves`, `wildWolfPeak`, `wildAdultFemales`, `wildAdultMales` and `wolvesTamed`, and for option A `wolfArrivals`,
+`wolfArrivalDays`, `arrivedAlive` and `pupsOfArrivals` (pups whose mother arrived). A wolf counts as tamed from its `AnimalTamed` event or when it is born to a tamed mother (raised tame);
 tame status never ends, so the events are exact. Its wild count matches the harness's own on seeds 4 and 6 (8 and 7 wild
 wolves at days 20 and 10, both with tamed wolves alive).
 
@@ -188,20 +199,236 @@ went on to 20 worlds. The wolves die in one of three ways:
 Even the smallest peak (14 wolves) ate the rabbits out. The prey on this map seem unable to carry that many wolves for
 long. This is an estimate: it was not tested with fewer wolves at a fixed number. Nothing from the screening is kept.
 
+## Option A: wolves arrive at the map edge (built 2026-12-09)
+The owner chose A after B failed. The rule (`Simulation/SimulationWorld.Arrivals.cs`, `BodyConfig.ArrivalSpecies`, which
+the realism preset sets to the wolf when the species table has a breeding, wild wolf):
+- When: at the first tick of each year (the start of spring and of the breeding season), if no wild adult pair of the
+  species is left: no live Adult female together with an Adult male, neither tamed nor in a town.
+- Where: one edge tile of grass or forest on the largest connected land area, more than town radius + perception (18
+  tiles) from every town centre and more than perception (8) from every live wolf. A stateless hash of (seed, year) picks
+  the tile, so nothing is saved and no random stream moves. Nothing arrives without such a tile or room for two under the
+  entity cap.
+- Who: a female and then a male, made like God spawns (fresh adults, full vitals, wild, no parents). Each emits
+  `EntityArrived` (208), critical and kept in the durable history like births; the game's event feed shows it.
+- State schema 32: the option is part of the canonical options bytes.
+
+### Results (20 worlds × 240 days, paired by seed against LR)
+| | LR | A | A − LR (t) |
+|---|---|---|---|
+| worlds with a wild breeding pair at day 240 | 0 | 8 | |
+| wild wolves at day 240, mean | 0.0 | 1.9 | +1.9 (+6.1) |
+| wild wolf peak, mean / max | 16.1 / 24 | 16.1 / 24 | |
+| deer at day 240 | 59.5 | 46.5 | −12.9 (−1.1) |
+| sheep at day 240 | 131.2 | 96.2 | −35.0 (−3.9) |
+| rabbits at day 240 | 19.2 | 12.1 | −7.1 (−1.8) |
+| worlds without deer / sheep / rabbits | 4 / 3 / 6 | 2 / 4 / 8 | |
+| starvation deaths (wolves among them) | 38.5 (19.2) | 50.3 (31.2) | +11.8 (+3.7) |
+| herbivores starved | 13.7 | 14.9 | +1.2 (+0.5) |
+| killed by predators | 173.9 | 221.2 | +47.3 (+10.1) |
+| wolves killed in fights | 8.2 | 17.2 | |
+| wolves born | 28.4 | 41.6 | |
+| people at day 240 | 258.8 | 263.2 | +4.4 (+1.8) |
+
+A pair arrived in nearly every year once the founders were gone: 3 to 7 pairs per world, the first on day 56 (3 worlds),
+84 (11), 112 (5) or 140 (1); 14 worlds had an arrival in every year after their first. Each pair breeds once in its
+first spring (about two pups). The mother usually starves within days of the birth (a litter of two costs her half of
+her hunger range); the male and the pups follow or wander alone. On seeds 1 and 3, traced wolf by wolf, the first pair
+and its pups were all dead 4 to 16 days after arriving. 7 of the 8 worlds with a pair at day 240 had a pair arrive on day
+224, 16 days before the end; the eighth, seed 18, still had a wild pair at the start of the last year, so none arrived
+(seed 2 also had no arrival on day 224 but had lost its pair by day 240). On 5 of those 7 worlds at most one arrived wolf
+is alive at day 240 (on seed 7 none), so the pair includes wolves born on the map, most likely the arrival's pups (adult
+8 days after a birth around day 227). So A keeps wolves on the map as a yearly visit, not as a population, and the
+visits cost the towns' sheep (−35 per world, t −3.9); rabbits end lower (−7, t −1.8) and are gone on 2 more worlds,
+deer on 2 fewer.
+
+### Where the prey is when the arrivals come
+A trace of 8 worlds counted the prey every week by place (inside or outside town grounds) and by tame state (tamed by a
+townsperson, from `AnimalTamed`; their young are born wild):
+
+| seed | day | deer: all / tamed / outside towns / wild outside | rabbits: same | sheep: all / outside |
+|---|---|---|---|---|
+| 1 | 7 | 30 / 12 / 20 / 18 | 82 / 20 / 62 / 62 | 36 / 4 |
+| 1 | 56 | 24 / 24 / 2 / 0 | 15 / 14 / 2 / 1 | 7 / 3 |
+| 1 | 84 | 22 / 21 / 1 / 1 | 2 / 2 / 0 / 0 | 1 / 1 |
+| 3 | 84 | 38 / 35 / 8 / 3 | 13 / 13 / 2 / 0 | 53 / 25 |
+| 6 | 84 | 30 / 27 / 11 / 3 | 35 / 26 / 18 / 9 | 98 / 71 |
+| 8 | 140 | 85 / 85 / 40 / 0 | 30 / 30 / 17 / 0 | 48 / 41 |
+
+- The towns tame deer and rabbits fast. By day 7, 4–13 of 28–35 deer and 15–38 of 58–82 rabbits are tamed. By day 56,
+  77–100 % of the living deer are tamed on all 8 worlds.
+- At the first arrival (day 56 or 84) the wild deer outside town grounds number 0–7 per world, the wild rabbits 0–18
+  (none on five of the seven worlds). Seed 5, where the founders lasted to day 140, is the one world with 9–23 wild deer
+  outside towns.
+- What is left to hunt outside town grounds are the tamed herds and the sheep that graze within 18 tiles of a town (the
+  town radius 10, plus LR's 8 for a hungry animal). An arrival lands more than 18 tiles from any town, at the map edge.
+  Seed 1's first pair arrived 53 tiles from the nearest deer, with none within 32. Neither wolf made a hunt before
+  starving, the female 4 days and the male 7 days after arriving. Pairs that reach the herds meet the towns' defenders:
+  17.2 wolves per world were killed in fights, against 8.2.
+- No arrival came before day 56 (the rule can first fire on day 28), so days 1–55 run exactly as on LR (days 1–83 on
+  the 17 worlds whose first pair came later). On LR too, then, the wild prey is mostly gone before the wolves die out.
+
+So the arrivals land far from most of the prey that is left: by then most surviving deer and rabbits are town herds, and
+the founders have eaten much of the wild rest. Most traced pairs still made a few kills (11 of the 17 that arrived on
+days 56–112), but 8 of the 17 mothers starved 4 days after arriving, a day after their litter, and 11 of the 34 arrived
+wolves died in fights. Taming is not the cause on its own: without it as many wolves starve with arrivals (32 per world,
+against 31 with A; screens below). The screens test whether a map without deer and rabbit taming, a prey check or a
+larger map would hold wolves.
+
+### Screens: no deer and rabbit taming, a prey check, a larger map
+Scratch builds (no code kept), each paired by seed against LR, t in brackets:
+- **No deer and rabbit taming**: deer and rabbits cannot be tamed (`tameTrust` 0 in a species file that differs from
+  `Data/species.json` in nothing else; a 20-day run with `Data/species.json` itself matches the built-in table
+  exactly), without arrivals and with A's. Wolves can still be tamed, and sheep stay town herds. Seeds 1–20.
+- **Prey check**: A's rule, except that a pair arrives only while at least 8 wild deer or rabbits (untamed, outside town
+  grounds) are alive. Seeds 1–20.
+- **A larger map**: 256 × 256 (four times the area) with 480 animals, the opening's overall density, and the same two
+  towns of 10, without and with arrivals. The opening places 29 wolves (15 females, 14 males), 4.8 times the small map's
+  6 against about 4 times the prey. Seeds 1–8, a screen: the outcome was plain by then.
+
+| | LR | A | no taming | no taming, arrivals | prey check |
+|---|---|---|---|---|---|
+| worlds | 20 | 20 | 20 | 20 | 20 |
+| worlds with a wild breeding pair at day 240 | 0 | 8 | 0 | 6 | 3 |
+| … of them with a pair that arrived on day 224 | 0 | 7 | 0 | 5 | 2 |
+| wild wolves at day 240, mean | 0.0 | 1.9 | 0.0 | 2.0 | 0.7 |
+| wild wolf peak, mean / max | 16.1 / 24 | 16.1 / 24 | 20.6 / 37 | 20.6 / 37 | 16.1 / 24 |
+| worlds with an arrival / pairs arrived per world | 0 / 0.0 | 20 / 5.5 | 0 / 0.0 | 20 / 5.0 | 10 / 1.7 |
+| deer / sheep / rabbits at day 240 | 59.5 / 131.2 / 19.2 | 46.5 / 96.2 / 12.1 | 61.0 / 145.8 / 23.1 | 25.2 / 105.2 / 6.0 | 45.7 / 120.1 / 13.1 |
+| worlds without deer / sheep / rabbits | 4 / 3 / 6 | 2 / 4 / 8 | 12 / 2 / 11 | 14 / 3 / 13 | 4 / 4 / 7 |
+| wolves starved | 19.2 | 31.2 | 21.2 | 32.1 | 22.7 |
+| all starvation deaths | 38.5 | 50.3 | 29.8 | 40.5 | 42.9 |
+| deer / sheep / rabbits killed by predators | 45.7 / 51.0 / 77.2 | 57.5 / 82.3 / 81.3 | 59.9 / 50.9 / 111.2 | 73.5 / 78.0 / 119.2 | 53.4 / 57.9 / 80.3 |
+| wolves killed in fights | 8.2 | 17.2 | 8.8 | 15.9 | 10.9 |
+| wolves born | 28.4 | 41.6 | 31.8 | 43.8 | 32.6 |
+| people at day 240 | 258.8 | 263.2 | 266.5 | 266.2 | 262.3 |
+
+On the 256 map (per world; four times the animals of the table above):
+
+| | 256 map | 256 map, arrivals |
+|---|---|---|
+| worlds | 8 | 8 |
+| worlds with a wild breeding pair at day 240 | 0 | 0 |
+| … of them with a pair that arrived on day 224 | 0 | 0 |
+| wild wolves at day 240, mean | 0.0 | 0.9 |
+| wild wolf peak, mean / max | 85.6 / 110 | 85.6 / 110 |
+| worlds with an arrival / pairs arrived per world | 0 / 0.0 | 8 / 5.8 |
+| deer / sheep / rabbits at day 240 | 31.8 / 120.4 / 7.4 | 25.0 / 109.0 / 4.0 |
+| worlds without deer / sheep / rabbits | 3 / 2 / 4 | 3 / 2 / 5 |
+| wolves starved | 125.6 | 144.9 |
+| all starvation deaths | 160.6 | 179.2 |
+| deer / sheep / rabbits killed by predators | 166.8 / 105.6 / 344.8 | 167.9 / 115.5 / 344.8 |
+| wolves killed in fights | 13.0 | 14.2 |
+| wolves born | 124.6 | 135.8 |
+| people at day 240 | 212.4 | 222.0 |
+
+The course of the wolves and their prey, mean of the living animals on seeds 1–8 (all wolves, tamed ones included):
+
+| day | 1 | 10 | 20 | 30 | 40 | 50 | 60 | 80 | 100 | 120 | 160 | 200 | 240 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| wolves, 128 map | 6 | 11 | 11 | 9 | 10 | 10 | 8 | 4 | 2 | 1 | 0 | 0 | 0 |
+| wolves, 256 map | 29 | 58 | 66 | 57 | 76 | 58 | 35 | 6 | 1 | 0 | 0 | 0 | 0 |
+| deer, 128 map | 27 | 30 | 34 | 28 | 36 | 40 | 35 | 33 | 36 | 34 | 40 | 50 | 60 |
+| deer, 256 map | 106 | 116 | 106 | 60 | 50 | 41 | 26 | 23 | 29 | 29 | 28 | 32 | 32 |
+| rabbits, 128 map | 57 | 78 | 79 | 68 | 77 | 46 | 29 | 25 | 26 | 19 | 21 | 18 | 22 |
+| rabbits, 256 map | 225 | 274 | 229 | 132 | 101 | 45 | 20 | 12 | 11 | 8 | 8 | 7 | 7 |
+
+1. **Taming shelters the prey; it is not what starves the wolves.** Without taming the founders peak higher (20.6 against
+   16.1 wild wolves), eat more deer and rabbits (+14 and +34 per world, t +2.5 and +5.0) and still die out on every
+   world. Deer are then gone on 12 worlds and rabbits on 11 (LR 4 and 6). On LR most of the deer that survive are tamed
+   herds near the towns (77–100 % of the living deer by day 56 on the 8 traced worlds), where wolves meet the towns'
+   defenders.
+2. **With wild prey left, the arrivals eat much of it.** Against no taming alone, deer end 36 lower per world (t −2.4),
+   sheep 41 (t −4.7) and rabbits 17 (t −2.0), and deer and rabbits are each gone on 2 more worlds (14 and 13, against 12
+   and 11); as many wolves starve as with A (32 per world). Of the 6 worlds with a pair at day 240, 5 owe it to a pair
+   that arrived on day 224.
+3. **A prey check removes most of A's sheep cost and starved wolves, but not its deer or rabbit cost.** Pairs arrive on
+   10 of 20 worlds (34 pairs, 3.4 on each of them, against 5.5 on every world with A); on the other 10 the towns had
+   tamed or the founders had eaten nearly all the wild deer and rabbits. Against A it keeps 24 more sheep per world
+   (t +3.2) and starves 9 fewer wolves (t −6.1); deer and rabbits end as with A (45.7 deer against A's 46.5; rabbits
+   gone on 7 worlds, LR 6). Against LR, deer, sheep and rabbits end lower but not clearly so (−14, −11 and −6 per
+   world, t −1.3 to −1.9), starvation is still higher (+4.4 per world, t +2.6, most of it wolves), and a pair is alive
+   at day 240 on 3 worlds, 2 of them owing it to that year's arrival.
+4. **A larger map with the same two towns also loses its wolves.** On the 256 map the 29 founders reach 66–110 wild
+   wolves (86 on average) between days 34 and 45, eat the rabbits from about 270 to 20 by day 60, and every wolf is
+   dead between days 70 and 133; arrivals bring a pair back each year and no world has a pair at day 240 (8 seeds). The
+   wolves follow the small map's course (6 founders reach 16 wild wolves on average, at most 24, and are gone between
+   days 71 and 141) at about five times the scale, but the prey crash deeper (deer end at 30 % of the opening, against
+   224 % on the 128 map). It does not test size alone: the towns, the 120 sheep on the farm rings around them and the
+   wolf share (29 founders, one per 16 prey against one per 19) did not scale.
+
+So none of the variants tried lets wolves last. On most worlds the founders and their first litters eat the wild prey
+down within one or two breeding seasons and then starve; on the rest they never pass 13 and die out with prey still
+alive but out of their reach. Deer and rabbit taming does not decide whether wolves last; it decides where the surviving
+prey lives and on how many worlds deer survive (gone on 4 worlds with taming, 12 without), though not how many deer
+there are at day 240 (59.5 and 61.0 per world). The two arrival rules tried bring wolves back but do not keep them. For
+scale: a wild wolf pack holds a territory of tens to hundreds of square kilometres, while at the art's scale (a cell is
+about 6 m) the 128 × 128 map is about 0.6 km² and the 256 map about 2.4 km². On land this size real wolves would be
+passing visitors, not residents.
+
+### Acceptance (A)
+- Wild pair at day 240 on at least 15 of 20 worlds: **not met**, 8 (7 of them with a pair arriving on day 224).
+- Peak bounded: **not met**, as on LR (mean 16.1, max 24 against the opening's 6, followed by the founders' crash);
+  arrivals do not raise it.
+- Deer and rabbits extinct on no more worlds than LR (4 and 6): deer met (2); **rabbits not met** (8).
+- Sheep alive and starvation not worse: **not met**. Sheep −35 per world (t −3.9); starvation +11.8 (t +3.7), all of it
+  wolves.
+- No animals from nothing: the exception the owner agreed to.
+- Default options unchanged: met. The golden hash moved only with the schema (32). Save and load across an arrival
+  continue identically (tested).
+- Step time: met; the rule costs nothing measurable. It runs once per in-game year (a scan of the animals and, when it
+  fires, of the map). Timed one run at a time on seed 1, whose worlds stay identical until the first arrival on day 84:
+  one build with the rule switched off and on, four rounds each in alternating order, took 0.0778 and 0.0760 ms per step
+  over days 1–83 (−2.4 %, t −1.8). Between separate builds, three rounds each: LR's ran at 0.0772 over those days and
+  A's at 0.0802 (+3.9 %), and at 0.147 and 0.156 over 120 days (+6 %, with A's extra wolves after day 84); A's code
+  built a second time ran at 0.076–0.079, so a few per cent between builds is noise here.
+
+### Code review
+A review in three lenses (determinism, behaviour, tests), with one skeptic per finding, confirmed these, all fixed:
+- the validation test used an empty species table, so two of its cases never reached the checks they named;
+- the preset made world construction fail for a species table without a breeding wolf;
+- a domestic species passed as an arrival;
+- the test spawn helper took the first command outcome of the tick, the town's, not the wolf's;
+- missing tests: the grass or forest rule apart from passability, a lone male, a juvenile pair, a second year, the seed
+  and the year as hash inputs, and the entity cap beside a live wolf.
+
+Each of 10 mutations of the rule makes a PP test fail. The mutations: the terrain check, the cap, the pair rule, the
+stage rule, the two hash inputs, three of the four validation reasons (domestic, not breeding, a people; not the
+missing species) and the preset's table check. Rejected as intended
+behaviour: elders do not count toward a pair, although an elder male can still father pups; arrivals on maps that never
+had wolves; no prey check (the approved rule has none; the screens above try one).
+
 ## Decision for the owner
-The owner chose B on 2026-12-09. It does not work on this map (section above). The remaining options are untested on
-this problem.
-- **A. Wolves arrive from outside the map.** When a map has no wild breeding pair, a pair walks in from the map edge (for
-  example once a year in spring). Needs the owner's OK: the acceptance rules out animals from nothing. Cost: one task (a
-  realism option with a saved timer, tests, a 20-world run). Wolves stay by construction, but each arrival repeats LR's
-  boom and crash on the prey unless arrivals are rare and small.
-- ~~B. Change the wolf's life history.~~ Screened above: no variant works.
-- **C. Accept that wolves die out on long runs.** Wolves stay an early threat (days 0–100) that the towns wear down (finding
-  2); PP closes as not met and K36 goes to KNOWN_ISSUES as known behaviour. Cost: none.
-- **D. Feed the wolves from the prey side.** Rabbits and deer breed on more days of the year or in larger litters, or
-  have refuges where wolves do not hunt, so the map carries a few wolves. Untested. It changes other species, which
-  option B's screening ruled out, and every herbivore's numbers with them. Cost: a screen like option B's with
-  `--species`, then a realism change.
+Option A is built on this branch (85dd70c) and does not meet the acceptance, and neither does the one variant screened,
+A with a prey check. With or without deer and rabbit taming and on one larger map with the same towns, the founders
+have no breeding pair left by the first arrival, and the arrivals starve or are killed within weeks. Rules that land
+the pair nearer the prey, at another time of year or in larger groups were not tried. The choices:
+- **C. Close PP and take A out (recommended).** Revert A on this branch; keep the WorldReport wild-wolf measures and this
+  report; at integration K36 goes to KNOWN_ISSUES as known behaviour (the founding wild wolves peak at 11–24 and are
+  all gone between about day 70 and day 140; the prey that remain are mostly the towns' tamed herds, which on some
+  worlds still die out after the wolves: on LR deer on 4 and rabbits on 5 of 20 worlds). Cost: one revert commit, which
+  also returns the state schema and the golden hash to LR's. Wolves stay an early threat that hunger and the towns wear
+  down, and no animal appears from nothing (the acceptance's rule; GAME_DESIGN §8 says the same of prey).
+- **Keep A with the prey check.** Wolves come back only to maps that still have wild prey (10 of 20 worlds, 34 pairs in
+  240 days, 3.4 on each of them) and are gone again within weeks: a pair at day 240 on 3 worlds. It keeps 24 more sheep
+  per world than A and starves 9 fewer wolves, but against LR it still misses two more acceptance bars: starvation +4.4
+  per world (t +2.6, mostly wolves) and rabbits gone on 7 worlds (LR 6). Deer and rabbits end about as low as with A
+  (−14 and −6 per world against LR, t −1.3 and −1.7), sheep 11 lower (t −1.9), and predators kill 18 more prey per
+  world (t +3.2). Keeping it means rewording the first bullet to "wolves return while wild prey remains" and waiving the
+  rabbit and starvation bars. Cost: the check in the rule, its tests and a 20-world run.
+- **Keep A as built.** Not recommended: sheep −35 per world (t −3.9), rabbits gone on 8 worlds (LR 6), 12 more starved
+  wolves per world, and the pair at day 240 is nearly always that year's arrival or its pups (on 5 of those 7 worlds at
+  most one arrived wolf is still alive; on seed 7 none).
+- **A new task: wolves in packs that hold territories.** Real wolves keep their own numbers down: a pack defends a
+  territory and usually only its leading pair breeds, so a region holds a few packs, not a boom. A model of packs, home
+  ranges and dispersing young (GAME_DESIGN §8 gives animals a habitat) might hold wolves on a large enough map. It is a
+  design task of its own, not a tuning of this one, and untested: the first screens here tried territories of 24–40
+  tiles for 120 days only. Capping numbers alone did not work here (a cap of 10 or 2 wild litters a year kept no wild
+  pair on any of 20 worlds), so a pack model would also have to keep renewing its breeders.
+- **D. Feed the wolves from the prey side** (offered last round, not chosen, still untested). Deer and rabbits breed on
+  more days or in larger litters, or have refuges, so the map carries a few wolves. It changes every herbivore's
+  numbers. Cost: a `--species` screen like option B's, then a realism change. A caution from the screens: with more
+  wild prey within reach (no taming) the founders only peaked higher (20.6 against 16.1) and still died out on all 20
+  worlds.
 
 ## Not kept: the behaviour options, for a rebuild
 Written as realism options with 13 tests, then removed when the runs above failed:
@@ -218,5 +445,7 @@ Written as realism options with 13 tests, then removed when the runs above faile
 The scratch harness's cap and limit checks scan the whole population and would not be acceptable as written.
 
 ## Tests
-Simulation.Tests 248/248 on this branch; golden hash unchanged (schema 30, `BE7EB41E…`). WorldReport builds with 0
-errors (its one warning, `WolfTrace.huntsVsPeople` unused, predates this branch).
+Simulation.Tests 259/259 on this branch, 11 of them PP groups. The golden hash moved with the schema only (schema 32,
+`03C13369…`; LR's was schema 30, `BE7EB41E…`). Each of 10 mutations of the arrival rule fails a PP test (section
+"Option A"). The 7 Godot acceptance scenes pass. WorldReport builds with 0 errors (its one warning,
+`WolfTrace.huntsVsPeople` unused, predates this branch).
