@@ -27,11 +27,19 @@ public sealed partial class SimulationWorld
         return WeatherAt(tick);
     }
 
+    /// <summary>
+    /// Animals shelter in forest; people on their own built house, or asleep in any built house (K24: a family that moves
+    /// away at midnight sleeps on where it lies, and one re-housed during the night keeps the roof over it until it wakes).
+    /// </summary>
     private bool IsSheltered(EntityState e)
     {
         if (!IsSapient(SpeciesOf(e))) return terrain[Cell(e.X, e.Y)] == Terrain.Forest;
-        return HouseOf(e) is { } h && IsBuilt(h) && h.Cell == Cell(e.X, e.Y);
+        int cell = Cell(e.X, e.Y);
+        if (HouseOf(e) is { } h && IsBuilt(h) && h.Cell == cell) return true;
+        return IsAsleep(e) && HouseOnCell(cell) is { } any && IsBuilt(any);
     }
+
+    internal bool IsShelteredForTest(long id) => IsSheltered(entities[FindLive(id)]);
 
     private void TickWeather(long now)
     {
