@@ -691,3 +691,7 @@ Same pixel art as the attached true-size dragon image: limited palette, 1-pixel 
 A clear magenta margin around the cottage and the villager; nothing touches the canvas edge.
 Light from the upper left. Flat solid magenta #FF00FF background, no shadow, no text.
 ```
+
+Prompt 30 was sent at about 14:53 on 2026-12-09 and was not drawn. Antigravity's image quota ran out (HTTP 429
+RESOURCE_EXHAUSTED; it said "your quota will reset after 2h12m44s"). Send 30 again after about 17:10. Antigravity
+offered to retry by itself with `/schedule`; that was not used.
