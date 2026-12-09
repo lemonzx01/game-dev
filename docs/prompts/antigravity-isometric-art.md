@@ -1188,3 +1188,18 @@ smooth shading, no gradients, no anti-aliased edges, no blur. Light from the upp
 Nothing else in the picture: no grass, no path, no shadow, no text, no frame. A clear magenta margin around the house
 and the villager; nothing touches the canvas edge. Flat solid magenta #FF00FF background.
 ```
+
+Result of 40 (2026-12-09, Antigravity, 756 x 1344): not usable. A good timber-framed house with a slate roof, the
+villager clear of it, house and villager on one 3 px grid; but against him (188 px) it is 3.81 villager heights tall
+(6.0 asked, 63 %) and 3.77 wide with the eaves, its walls about 1.7 at the left corner (2.8 asked) with two storeys
+lower than he is, and its door about 0.7 of his height. The footprint is not square: the gable wall spans 255 px across
+and the door wall 365 px. On its own grid the footprint is about 207 art px wide, as wanted, but the walls are about 105
+art px (162 wanted) and the door about 43 (68 wanted).
+
+**What 39-40 show.** Asked for a narrow, tall house on the 204 px cell, Antigravity draws the narrow footprint (39) but
+not the heights: against the villager its houses come out at 63-85 % of the asked height (35: 63 %, 39: 82 %, 39b: 67 %,
+40: 63 %), with walls and doors at 0.7-0.8 of his height, as if people were drawn half again too large next to
+buildings. Saying so more strongly (39b) made it worse. Gemini's 30b, a redraw asked in the same chat after its first
+try, got the door right. Next, with the owner: accept 39 as the cottage; try the slate and tile houses in Gemini (text
+only, in the chat that holds 30b); or have the importer raise a house's walls by repeating rows of its wall band (an
+edit of the drawn art, so only with the owner's agreement).
