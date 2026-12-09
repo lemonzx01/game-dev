@@ -43,6 +43,10 @@ Task ID: ISO | agent: Claude Code (Antigravity drew the art and made a first imp
   dry grass A, grass B with fallen leaves, leaf-litter forest floor, harvested farmland), magenta background, tiles with the
   same thin side edge as `01-terrain.png`. To do when ISO resumes: in autumn swap the deciduous trees and the berry bush,
   and the grass, forest-floor and farmland tiles (late autumn: the half-bare tree A).
+- **Art batch 4 requested (2026-12-09, sent to Antigravity by Claude Code with the owner's standing permission):**
+  `18-children.png`, `19-lamb-fawn.png`, `20-pup-kit.png` (prompts 18-20): children and young animals, drawn as adults
+  today. To do when they arrive: read the life stage from the cached details (as `IsGuard` does for the job) and draw
+  juveniles with these sprites; children have 5 columns (idle, walk 1-4) and their own lying frames (row 5).
 - When `12b-dragon.png` arrives (a red two-legged dragon, wings as forelimbs; it replaces the `dragon` sprites):
   - measure its grid;
   - make the dragon's CREATURES entry 6 columns (idle, walk_0..3, attack);

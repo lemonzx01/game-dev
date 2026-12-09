@@ -36,6 +36,9 @@ consistent pixel density inside one image. Scale: one map cell is about 6 m, a 6
 | storehouse | 12 m wide (2 x 2 cells) | drawn one cell (64) wide: the farm plots take the cells beside the town centre |
 | deciduous tree, pine | 10 m, 12 m | 107, 128 (imported at 1x: 59-78, 5.5-7.3 m; a non-whole enlargement makes chunky pixels) |
 | well, market stall | 3 m, 2.8 m | 32, 30 |
+| child (human, demon), about 7 years old | 1.15 m | 12 |
+| lamb, fawn | 0.6 m, 1.1 m with the head up | 7, 12 |
+| wolf pup, rabbit kit | 0.45 m with the head up, 0.15 m | 6, 4 (both drawn a little large to stay readable) |
 
 ## Rules for every image
 - Isometric pixel art, 2:1 projection (a ground tile is a diamond twice as wide as tall), light from the top-left.
@@ -343,4 +346,74 @@ Bottom row, four flat diamond floor tiles exactly like the attached terrain tile
 brown and orange leaf litter; 9) farmland after the harvest, pale straw stubble in rows.
 Leave at least 16 pixels of magenta between items.
 Flat solid magenta #FF00FF background, no text.
+```
+
+## Batch 4 (2026-12-09): children and young animals
+Every young creature is drawn as an adult today: a town of 150 looks like 150 grown-ups, and a two-day-old wolf pup looks
+like a full wolf. The renderer already reads each person's details (cached) to pick the guard sprite; it can read the life
+stage the same way and draw these young sprites until the creature grows up. Claude Code sends this message to
+Antigravity itself (the owner allows it, 2026-12-09):
+
+> Generate images only, three images, in order. Do not edit any code, docs, settings or git; do not commit; do not run builds.
+> Use prompts 18, 19 and 20 in `docs/prompts/antigravity-isometric-art.md` (worktree `worktrees/ISO-claude`), one image per prompt.
+> Attach as references exactly the images listed under each prompt (ours, in `Assets/Source/iso-art-2026-12-08/`).
+> If the server reports no capacity (503), wait and retry the same prompt later; do not change the prompt.
+> Save each image as PNG named exactly as given into `Assets/Source/iso-art-2026-12-08/`. Do not touch any other file.
+> When done, reply with the file names and the image tool/model used.
+
+The frames follow the adult sheets' column order (idle, walk 1-4, then the species' own frames), so the importer can reuse
+the adult column mapping. Children get no work or attack frames: they do neither.
+
+### 18. `18-children.png` (16:9)
+Attach: `05-villager.png`, `07-demon.png`, `13-lying.png` (ours).
+```
+Isometric 2:1 pixel art character sheet for a medieval village simulation, exactly the same pixel size, outline and
+palette as the attached villager, demon and lying sheets, light from the upper left.
+Two children about 7 years old with child proportions (a larger head, shorter arms and legs, about two thirds of an
+adult's height): a human child in a short plain tunic, and a demon child with tiny horn nubs, a short thin tail and
+faintly glowing eyes.
+Five rows, frames evenly spaced, feet on the same baseline in every standing frame:
+Row 1, the human child facing down-right (front three-quarter view): idle, walk 1, walk 2, walk 3, walk 4.
+Row 2, the human child facing up-right (back three-quarter view): idle, walk 1, walk 2, walk 3, walk 4.
+Row 3, the demon child facing down-right: idle, walk 1, walk 2, walk 3, walk 4.
+Row 4, the demon child facing up-right: idle, walk 1, walk 2, walk 3, walk 4.
+Row 5, lying flat along the isometric diagonal with the head at the upper left, like the attached lying sheet: the human
+child asleep on a small straw bedroll; the human child lying curled up on the bare ground, eyes closed; the demon child
+asleep on a small straw bedroll; the demon child lying curled up on the bare ground, eyes closed.
+Leave at least 12 pixels of magenta between frames.
+Crisp pixel art scaled up 8x nearest-neighbor, flat solid magenta #FF00FF background, no text, no ground, no shadow.
+```
+
+### 19. `19-lamb-fawn.png` (16:9)
+Attach: `08-sheep.png`, `09-deer.png` (ours).
+```
+Isometric 2:1 pixel art animal sheet for a medieval fantasy nature simulation, exactly the same pixel size, outline and
+palette as the attached sheep and deer sheets, light from the upper left.
+Two young animals with young proportions (a larger head, long thin legs, a short body, about half the adult's size):
+a lamb with soft white wool, and a brown fawn with pale spots on its back.
+Four rows, frames evenly spaced, feet on the same baseline in every standing frame:
+Row 1, the lamb facing down-right (front three-quarter view): idle, walk 1, walk 2, walk 3, walk 4, grazing head down,
+lying asleep.
+Row 2, the lamb facing up-right (back three-quarter view): the same 7 frames.
+Row 3, the fawn facing down-right: idle, walk 1, walk 2, walk 3, walk 4, grazing head down, alert head up.
+Row 4, the fawn facing up-right: the same 7 frames.
+Leave at least 12 pixels of magenta between frames.
+Crisp pixel art scaled up 8x nearest-neighbor, flat solid magenta #FF00FF background, no text, no ground, no shadow.
+```
+
+### 20. `20-pup-kit.png` (16:9)
+Attach: `11-wolf.png`, `10-rabbit.png` (ours).
+```
+Isometric 2:1 pixel art animal sheet for a medieval fantasy nature simulation, exactly the same pixel size, outline and
+palette as the attached wolf and rabbit sheets, light from the upper left.
+Two young animals with young proportions (a larger head, a short round body, about half the adult's size): a grey wolf
+pup with fluffy fur and big paws, and a tiny brown rabbit kit with big ears.
+Four rows, frames evenly spaced, feet on the same baseline in every standing frame:
+Row 1, the wolf pup facing down-right (front three-quarter view): idle, walk 1, walk 2, walk 3, walk 4, eating head
+down, a playful pounce.
+Row 2, the wolf pup facing up-right (back three-quarter view): the same 7 frames.
+Row 3, the rabbit kit facing down-right: idle, walk 1, walk 2, walk 3, walk 4, nibbling, sitting up.
+Row 4, the rabbit kit facing up-right: the same 7 frames.
+Leave at least 12 pixels of magenta between frames.
+Crisp pixel art scaled up 8x nearest-neighbor, flat solid magenta #FF00FF background, no text, no ground, no shadow.
 ```
