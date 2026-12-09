@@ -983,9 +983,39 @@ Nothing else in the picture. A clear magenta margin around the dragon and the vi
 Light from the upper left. Flat solid magenta #FF00FF background, no ground, no shadow, no text.
 ```
 
+Result of 37b (2026-12-09, Antigravity, 1344 x 756): a real walking pose (legs apart, a wing claw lifted), but not at
+28's scale: the villager came out 261 px tall (163 in 28), so the dragon is 2.70 villager heights tall and 3.40 wide
+(28: 4.07 and 5.71) and its art pixel about 4.5 image px. Imported by the villager rule it would be two thirds the size
+of the idle frame: not usable. The same size words gave 4.07 in 28: without a size reference image the tool's villager
+size varies widely.
+
+### 37c. `37c-dragon-true-size-walk-left.png` (16:9, Antigravity)
+The trick that kept 28's scale in 29b: attach 28 and ask for a view the tool cannot copy. 37c asks for the walk facing
+down-left, lit from the upper right; the importer mirrors it into a down-right walk lit from the upper left.
+Attach: `28-dragon-true-size-idle.png` (the design, size and pixel scale to keep exactly), `12c-dragon.png` (its top row
+is the walking pose wanted), `05-villager.png`.
+```
+Isometric pixel art, ONE large creature on a 16:9 canvas, for a medieval village simulation. The same red dragon as in
+the attached true-size dragon image, at exactly the same size and pixel scale, with the same villager at the same size
+as there. Keep its design exactly: deep red armoured scales, gold horns and spine tips, cream belly plates, a
+crocodile-raptor head, two hind legs, the wings are its forelimbs (no separate front legs), a long tail tapering to a
+plain point.
+Pose: WALKING, mid-stride, and now facing DOWN-LEFT toward the viewer: the mirror image of the attached true-size
+dragon's direction, with its head at the lower left and its tail trailing back toward the upper right. The legs as in
+the walking dragons in the top row of the attached 12c sheet: the near hind leg stepping forward and the far hind leg
+pushing back, one wing claw lifted off the ground, the head held forward and a little low.
+The villager stands idle, facing down-left, STANDING APART from the dragon: a clear magenta gap at least as wide as he
+is between him and every part of the dragon. He must not touch or overlap the dragon.
+This image will be mirrored, so the light comes from the UPPER RIGHT.
+Same pixel art as the attached true-size image: limited palette, 1-pixel dark outlines, every art pixel a sharp 3x3
+square, no smooth shading, no gradients, no anti-aliased edges.
+Nothing else in the picture. A clear magenta margin around the dragon and the villager; nothing touches the canvas edge.
+Flat solid magenta #FF00FF background, no ground, no shadow, no text.
+```
+
 ### 38. `38-dragon-true-size-walk-back.png` (16:9, Antigravity)
-Send after 37b is checked, rewritten in 37b's form (12c and the villager sheet attached, not 29b, which the tool would
-copy; the pose from 12c's bottom row; the villager seen from behind).
+Send after 37c is checked, rewritten in 37c's form if it works (29b attached, the walk facing up-left and lit from
+the upper right, mirrored at import).
 Attach: `12c-dragon.png` (its bottom row is the walking pose wanted), `05-villager.png`.
 ```
 Isometric pixel art, ONE large creature on a 16:9 canvas, for a medieval village simulation. The same red dragon as in
