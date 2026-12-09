@@ -43,6 +43,12 @@ Task ID: ISO | agent: Claude Code (Antigravity drew the art and made a first imp
     size (the rabbit is drawn as tall as a person, the dragon about the same), so those still need resizing;
   - this supersedes the "In game" px column of the real-size table in `docs/prompts/antigravity-isometric-art.md` and
     the collar-paint fix below.
+- **Art batch 6 sent (2026-12-09):** prompts 22-25 in `docs/prompts/antigravity-isometric-art.md` redraw the
+  off-scale subjects at true size against the villager (rabbit and kit, human child, demon child, guard), one image per
+  message, 22 first. Open for the owner: the world scale. People drawn at full detail are about 58 px, so with real
+  proportions a cottage is about 200 px wide and the dragon about 220 px tall. Either houses, trees, ground tiles and
+  the dragon are redrawn that large, or buildings stay stylised small (64 px cells) and only creatures keep real
+  ratios with each other. The dragon's redraw waits for this choice.
 - **Art sheets 12b-21 committed (2026-12-09)** in `Assets/Source/iso-art-2026-12-08/`, byte-identical to the copies
   Antigravity saved in the main checkout, where they are still untracked. Before merging ISO into main, move those
   untracked copies aside, or git refuses the merge ("untracked working tree files would be overwritten").
