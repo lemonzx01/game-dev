@@ -196,6 +196,7 @@ Task ID: ISO | agent: Claude Code (Antigravity drew the art and made a first imp
 - Main moved on (2026-12-09): LR, MKT, RG and PP are merged (state schema 32, Simulation.Tests 268/268, golden
   `C33CC8E1…`). At the ISO merge `docs/DECISIONS.md` conflicts (A018 here and RG's A019 on main both follow A017; keep
   both, A018 first), and so does the prompts doc (main's 27a4664 added a redo prompt for trees and rocks). Sheets 22-40,
-  among them 26-27, the archer and crossbow guards that RG's `EntityDetails.Weapon` needs, are still only untracked in the
-  main checkout; commit them here before the merge.
+  among them 26-27, the archer and crossbow guards that RG's `EntityDetails.Weapon` needs, were committed here on
+  2026-12-10, byte-identical to the untracked copies in the main checkout; as with 12b-21, move those copies aside before
+  the merge.
 - Then review, merge `--no-ff` to `main` and re-export the build. Ask before pushing.
