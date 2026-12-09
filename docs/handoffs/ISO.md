@@ -52,6 +52,13 @@ Task ID: ISO | agent: Claude Code (Antigravity drew the art and made a first imp
   The owner also said animals of one kind are not all one size: there are small and large ones, and pack leaders. The
   simulation has no body-size trait and no packs; the only inherited per-animal traits are personality traits
   (`Simulation/SimulationWorld.Psyche.cs`). Showing size differences therefore needs a simulation task first.
+  - Batch 8 (prompt 28 onward) draws the big things at true size. Each big sheet has a reference villager in the image,
+    and the importer gives the sheet its own grid so that he comes out 58 px tall.
+  - `28-dragon-true-size-idle.png` (2026-12-09) worked: with grid 481 x 271 the dragon is 237 px tall and 332 px wide,
+    4.1 villager heights (3.8 asked), and its pixel detail holds. One pose fills one image.
+  - Antigravity's image tool returns 1344 x 756 JPEG, saved as PNG.
+  - 29, the back view, was sent next. A read-only workflow is planning the rest: houses, trees, ground, and how to show
+    size differences within a species.
 - **Art batch 6 sent (2026-12-09):** prompts 22-25 in `docs/prompts/antigravity-isometric-art.md` redraw the
   off-scale subjects at true size against the villager (rabbit and kit, human child, demon child, guard), one image per
   message, 22 first. Open for the owner: the world scale. People drawn at full detail are about 58 px, so with real

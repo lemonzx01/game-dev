@@ -640,3 +640,27 @@ smooth shading, no gradients, no anti-aliased edges.
 A clear magenta margin around the dragon and the villager; nothing touches the canvas edge.
 Light from the upper left. Flat solid magenta #FF00FF background, no ground, no shadow, no text.
 ```
+
+Result of 29 (2026-12-09): the dragon is right, at the same size as in 28, and faces up-right. But the villager stands
+against the dragon's wing claw and covers part of it. The importer cannot cut him out without leaving a hole, so 29b
+redraws it with the villager standing apart.
+
+### 29b. `29b-dragon-true-size-idle-back.png` (16:9)
+Attach: `28-dragon-true-size-idle.png` (the design and size to keep exactly), `12c-dragon.png` (its bottom row is the
+back view wanted), `05-villager.png` (the person, for size).
+```
+Isometric pixel art, ONE large creature on a 16:9 canvas, for a medieval village simulation. The same red dragon as in
+the attached true-size dragon image, at exactly the same size and pixel scale. Keep its design exactly: deep red
+armoured scales, gold horns and spine tips, cream belly plates, a crocodile-raptor head, two hind legs, the wings are
+its forelimbs (no separate front legs), a long tail tapering to a plain point.
+Pose: standing still, wings folded, facing UP-RIGHT, away from the viewer, like the bottom row of the attached 12c
+sheet: its body runs diagonally from the tail at the lower left to the head at the upper right; we see its back, the
+spine ridge and the folded wings from behind; no belly plates show.
+The villager from the attached villager sheet stands idle, seen from behind (facing up-right), at the same size as in
+the attached true-size dragon image, STANDING APART from the dragon: a clear magenta gap at least as wide as he is
+between him and every part of the dragon. He must not touch or overlap the dragon.
+Same pixel art as the attached true-size image: limited palette, 1-pixel dark outlines, every art pixel a sharp 3x3
+square, no smooth shading, no gradients, no anti-aliased edges.
+A clear magenta margin around the dragon and the villager; nothing touches the canvas edge.
+Light from the upper left. Flat solid magenta #FF00FF background, no ground, no shadow, no text.
+```
