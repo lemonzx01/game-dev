@@ -1154,8 +1154,15 @@ Nothing else in the picture: no grass, no path, no shadow, no text, no frame. A 
 cottage and the villager; nothing touches the canvas edge. Flat solid magenta #FF00FF background.
 ```
 
+Result of 39b (2026-12-09, Antigravity, 756 x 1344): worse than 39, not usable. The thatch became wooden shingles,
+the villager came out bigger (219 px) on a coarser grid than the house (4 image px against 3), and against him the
+cottage is 3.22 villager heights wide and 3.00 tall (39: 3.32 and 3.70). Saying the house is "BIG next to him" did not
+help. **39 is kept as the cottage:** on its own grid, against the game's 58 px people, its footprint is 3.19 villager
+heights (185 art px, 91 % of the cell), its walls about 1.07 and its door 0.83 of a person, a low cottage door. A later
+redo can try Gemini, whose 30b got the door right.
+
 ### 40. `40-house-slate-204-cell.png` (9:16, Antigravity)
-Send after 39b is checked, in the wording that worked best for the cottage.
+Sent after 39b, in 39's wording (39b's did worse), with 39b's sentence placing the villager clear of the house.
 Attach: `03-houses.png` (the design: top middle), `05-villager.png`. Not 35.
 Target: 3.5 villager heights wide and 6.0 tall in the picture (204 x 350 px); eaves 2.8, ridge 4.7.
 ```
@@ -1163,8 +1170,9 @@ Isometric 2:1 pixel art, ONE building on a TALL 9:16 canvas, for a medieval vill
 with the grey slate roof from the top middle of the attached houses sheet, keeping its design: a low stone plinth,
 cream plaster walls between dark oak beams, a ground floor and an upper floor, small dark windows, a dark wooden door,
 a steep grey slate roof with a straight ridge.
-The villager from the attached villager sheet stands in front of the house's right corner, idle, facing down-right,
-with a clear magenta gap between him and the house. He sets the scale. Measured in his height:
+The villager from the attached villager sheet stands well in front of the house's right corner, idle, facing
+down-right, with a clear magenta gap between him and the house: no part of him overlaps it. He sets the scale. Measured
+in his height:
 - the house is NARROW and TALL: from its left corner to its right corner it is 3.5 times his height wide, and from the
   bottom of its front corner to the top of the roof it is 6 times his height tall;
 - its walls reach 2.8 times his height at the eaves (two storeys), and the roof ridge is 4.7 times his height above
