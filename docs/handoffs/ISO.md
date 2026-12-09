@@ -53,7 +53,9 @@ Task ID: ISO | agent: Claude Code (Antigravity drew the art and made a first imp
   - 19 front: lamb row 1 (columns 3-7 left), fawn row 3 (columns 3-6 left). The lamb's row 2 also has down-right walk
     2-4 (columns 3-5) and rest (column 7), unmirrored. Back: not usable (the lamb's row 2 shows the face in every frame;
     the fawn's row 4 shows the rump only in walk 1-4, columns 2-5), so `19b-lamb-fawn-back.png` (prompt 19b, 2 rows x 7)
-    was requested the same day for both back rows.
+    was requested the same day for both back rows. It arrived the same day and is right: row 1 lamb, row 2 fawn, all 7
+    frames facing up-right from behind (idle, walk 1-4, graze, then rest for the lamb and alert for the fawn). Use 19's
+    front rows with 19b's back rows.
   - 20: as asked. Pup row 1 front, row 2 back; kit row 3 front, row 4 back in the adult rabbit's style (eye visible at
     the side, as in `10-rabbit.png`'s back row).
 - When `12b-dragon.png` arrives (a red two-legged dragon, wings as forelimbs; it replaces the `dragon` sprites):
