@@ -15,40 +15,54 @@ never happen. GAME_DESIGN §9: towns arise from real population and resources; t
 **Trigger chosen from this:** grounds full — the town has adults who want housing and no house site left. It would fire
 around days 90–150.
 
-**PAUSED (2026-12-08).** Colonies would remove the only brake on population in a world that is already collapsing by then,
-and the result could not be measured fairly (never fires in 60 days; at 240 days the baseline itself fails). The long-run
-collapse is investigated first (see KNOWN_ISSUES K36); COL resumes on top of that fix. (2026-12-09: PP was closed without a
-fix, so K36 stays as known behaviour; the owner sets the new resume condition, see `docs/handoffs/COL.md`.)
+**PAUSED (2026-12-08), RESUMED (2026-12-10).** Colonies would remove the only brake on population in a world that was
+collapsing by then, and the result could not be measured fairly. LR (merged 2026-12-09) fixed the herd starvation behind
+most of that collapse; PP was closed without a fix, so wolves still die out on long runs (K36, known behaviour). The owner
+said to continue, so COL is measured against main with K36 as it is.
 
-## Rule (ColonyConfig, off by default, on in the realism preset)
-Once a day (TickEconomy), for each lived-in town in id order:
-1. **Ready:** members ≥ `MinMembers`; food ≥ `FoodPerSettler` × settlers + the parent's own keep (FoodKeepPerMember × the
-   members left, at least FoodTarget); wood ≥ `WoodCarried` + HouseCost (it can still build); not alarmed; its last colony
-   (or its own founding) at least `CooldownDays` ago; live towns on the map fewer than `MaxTowns`.
-2. **Site:** a deterministic, bounded search around the parent: distances 2R, 2R+R/2, 3R (R = TownCfg.Radius) × 16 compass
-   directions, nearest first then clockwise from north; at most `SiteChecksPerDay` path checks a town a day. A site must be:
-   grass in bounds with a margin; at least 2R (Chebyshev) from every settlement, ruins included (same rule as Found); at
-   least FarmPlots free grass plot tiles within 3; water and trees within PerceptionRadius walking (FirstWalkable); and a path
-   from the parent centre within RouteNodeBudget (CanReach-like).
-3. **Settlers:** `Settlers` grown members chosen in id order among those who can emigrate (CanEmigrate, not pregnant), at least
-   one of each sex (otherwise no colony); their young children go with them (Emigrate's rule). They move with MoveTo
-   (event Migrated) and walk to the new centre as migrants do.
-4. **Founding:** the colony is created with the shared site/plot code from Found, but nothing comes from nothing: crops start
-   at 0 (not CropMax/2), coins = the parent's coins × settlers / members (rounded down), food = FoodPerSettler × settlers,
-   wood = WoodCarried — all moved from the parent's store (one event, ColonyFounded, with the amounts; a durable milestone).
-   Name: generated deterministically from the faction and a counter (e.g. "New Ashford", "Ashford II").
+## Rule (ColonyConfig, off by default, on in the realism preset; revised 2026-12-10 when resumed)
+Needs houses (R3) on: the trigger is about house sites. Once a day (TickEconomy, after migration), for each lived-in town in
+id order:
+1. **Ready:** fewer than `MaxTowns` lived-in towns on the map; spring or summer (settlers need the warm half of the year to
+   build before winter: a homeless person is not sheltered); not alarmed; members ≥ `MinMembers`; food ≥ `FoodPerSettler` ×
+   members (so the store a head of those who stay does not fall); wood ≥ `WoodCarried`; its last colony attempt (or its own
+   founding) at least `CooldownDays` ago; **grounds full** — unsettled adults at the last household pass, no unfinished
+   house and no house site left.
+2. **Settlers:** the unsettled grown members (homeless, or grown and still living with a parent) who can leave (alive, not
+   played, not on a trade trip, carrying or building, not pregnant), paired female and male in id order, at most `Couples`
+   pairs; no pair, no colony (the town tries again the next day). Their young children go with them (R5's rule: with the
+   mother, or with the father if the mother is not in the town). They move with MoveTo (event Migrated) and walk to the new
+   centre as migrants do.
+3. **Site:** 48 candidates on three square rings around the parent (Chebyshev distance 2R, 2R+R/2, 3R; R = TownCfg.Radius),
+   16 a ring clockwise from north, nearest ring first. One flood fill from the parent centre over the box of radius 3R+1
+   marks what can be walked to. The first candidate that is walkable grass, at least 2R (Chebyshev) from every settlement
+   (ruins included, as Found requires), has at least FarmPlots free plot tiles within 3 (Found's rule) and water and a tree
+   within PerceptionRadius walking, and that a long-route path check from the parent centre reaches (the budget the walk
+   uses; at most `SiteChecksPerDay` checks) is the site. No site: the attempt counts for the cooldown.
+4. **Founding:** the colony is made with Found's plot code, but nothing comes from nothing: crops start at 0 (not
+   CropMax/2), food = `FoodPerSettler` × people moving (grown and children), wood = `WoodCarried`, coins = the parent's
+   coins × people moving / members (rounded down) — all moved from the parent. Name: the root town's name and the next
+   number of its line in Roman numerals ("Ashford II", "Ashford III", a colony of a colony continues the root's count), cut
+   to the 32 characters a god-founded name may have.
 5. **No ping-pong:** a colony counts as founded at its founding tick, so it cannot send settlers for CooldownDays; migration
    (R5) may still move hungry colonists back to a better-fed town — that is a failed colony, and it becomes a ruin (K22 stays
    the owner's question).
 
 ## State and contracts
-- Settlement: `ParentId` (0 for god-founded), `LastColonyTick`. Map: colony name counter. State schema 33 (31 when drafted; main is at 32 since the 2026-12-09 integration).
-- ColonyConfig canonical-hashed; `SimulationOptions.Colonies`; validation.
-- Event `ColonyFounded` (new id, additive, durable milestone) — DECISIONS entry like A012.
-- WorldReport: towns founded, towns alive/ruined at the end, migrations; per-town columns must cope with towns that appear.
+- Settlement: `ParentId` (0 for god-founded), `LastColonyTick` (last founding or failed site search, 0 = never);
+  `SettlementView.ParentId` (defaulted). State schema 33 (31 when drafted; main is at 32 since the 2026-12-09 integration).
+- `ColonyConfig` canonical-hashed; `SimulationOptions.Colonies`; validation (colonies need HouseCost > 0).
+- Events (additive): `ColonyFounded` (265, durable milestone; Actor = parent, Target = colony, X/Y = centre, Reason =
+  people moving, Amount = coins moved) and `ColonySupplied` (266; Actor = parent, Target = colony, Reason = ResourceKind,
+  Amount = units moved). The colony also gets the usual `SettlementFounded`. DECISIONS A020.
+- R5 behaviour that assumed people move only when migration is on (children joining a parent's house, a newcomer still on
+  the road not guarding, a tamed animal's feeder in another town) also applies with colonies on.
+- WorldReport: colonies founded, towns lived in and ruins at the end, migrations; per-town tables already cope with towns
+  that appear.
 
 ## Tests (planned)
-Ready/not-ready gates (members, food, wood, cooldown, cap, alarm); site rules (too close, ruin blocks, no water, no trees,
-unreachable, map edge); settlers both sexes, children follow, pregnant stays; conservation of food, wood and coins exactly;
-crops start at 0; a colony does not found its own colony before the cooldown; save/load mid-walk continues identically;
-preset on/off; Default options unchanged (golden hash only moves with the schema).
+Ready/not-ready gates (grounds full, members, food, wood, cooldown, cap, alarm, season); site rules (too close, ruin blocks,
+no water, no trees, unreachable, map edge); settlers paired by sex, children follow, pregnant and played stay; conservation
+of food, wood and coins exactly; crops start at 0; a colony does not found its own colony before the cooldown; save/load
+mid-walk continues identically; preset on/off; Default options unchanged (golden hash only moves with the schema); bounded
+work per pass.
