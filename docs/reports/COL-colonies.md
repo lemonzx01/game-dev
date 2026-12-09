@@ -195,6 +195,9 @@ other 10 were checked by hand and were real as well (test gaps and wording). Fix
 - **The world now grows:** 3.2 times main's people on day 240 (16,626 against 5,202). Sapient starvation is unchanged
   (127 against 131 deaths). All deaths rise by 24 a world (SE 12), and starvation deaths of all species by 7 a world
   (SE 5).
+- **Deaths from the cold almost double, with the people:** 616 exposure deaths against main's 330 over the 20 worlds (612
+  against 329 humans and demons). Per person they are unchanged: 0.544 against 0.541 per 1,000 person-days. On main they
+  come almost all from winter famine die-offs (K38); the fix for those is on its own branch (`fix/K38-famine`), not here.
 - **Wolves still die out on every world (K36)**, a little earlier on 3.
 - **Steps grow heavier with the people:** late in a run a COL world steps 3.6 times slower than main, a little faster than
   its people grow. The slowest days reach 6.4 ms a step on average and 13 ms at p99 (main 1.7 and 3.9).
