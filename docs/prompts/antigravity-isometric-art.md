@@ -856,3 +856,52 @@ villager stands apart at the lower right; nothing else in the picture. The tree 
 368 px), about 12.2 m (15 asked); the crown is 3.8 villager heights across, about 6.5 m (5 asked). The villager is drawn
 at about 6.35 file px per art pixel (about 58 art px tall), the tree at about 7.2 (1.13 times chunkier; 33's were 1.27).
 With 33 the pine has four sizes: about 1.15, 2.85, 4.7 and 12.2 m.
+
+### 35. `35-house-slate-true-size.png` (16:9, Antigravity)
+The game draws three house designs (`house_thatch`, `house_slate`, `house_tile` from `03-houses.png`); 30b redrew the
+thatched cottage at true size. 35 and 36 do the other two, one image per message, 35 first. Antigravity can attach
+files, so it gets the true-size cottage as the scale and pixel reference.
+Attach: `03-houses.png` (the design: top middle), `30b-cottage-true-size.png` (the villager's size and the art pixel
+size next to a true-size building), `05-villager.png` (the person).
+Target: two storeys on a 6 m square footprint; eaves at 4.8 m (2.8 villager heights), ridge at 8 m (4.7), door 2 m.
+```
+Isometric 2:1 pixel art, ONE building on a 16:9 canvas, for a medieval village simulation. The timber-framed house with
+the grey slate roof from the top middle of the attached houses sheet, keeping its design: a low stone plinth, cream
+plaster walls between dark oak beams, a ground floor and an upper floor, small dark windows, a dark wooden door, a steep
+grey slate roof with a straight ridge. Draw it at TRUE SIZE next to a person, at the same scale and the same art pixel
+size as the attached true-size cottage image.
+Beside it stands the villager from the attached cottage image, idle, facing down-right, STANDING APART from the house
+with a clear magenta gap.
+True size: the villager is 1.7 m tall. The house sits on a square footprint 6 m on a side, 3.5 times his height across.
+Its walls reach 2.8 times his height at the eaves (two storeys) and the roof ridge 4.7 times his height. The door is a
+little taller than he is.
+View: the same 2:1 isometric three-quarter view as the attached cottage: the front corner toward the viewer, the door
+wall facing down-right. The walls stand directly on the background, with no ground patch.
+Same pixel art as the attached true-size cottage: the same art pixel size, limited palette, 1-pixel dark outlines, no
+smooth shading, no gradients, no anti-aliased edges, no blur.
+A clear magenta margin around the house and the villager; nothing touches the canvas edge.
+Light from the upper left. Flat solid magenta #FF00FF background, no shadow, no text.
+```
+
+### 36. `36-house-tile-true-size.png` (16:9, Antigravity)
+Send after 35 is checked.
+Attach: `03-houses.png` (the design: top right), `30b-cottage-true-size.png`, `05-villager.png`.
+Target: an L-shaped stone house within an 8 m square, wings 4.5 m wide; eaves at 3 m (1.8 villager heights), ridges at
+6.5 m (3.8), door 2 m.
+```
+Isometric 2:1 pixel art, ONE building on a 16:9 canvas, for a medieval village simulation. The L-shaped stone house with
+the red clay-tile roof from the top right of the attached houses sheet, keeping its design: two wings at a right angle,
+walls of grey dressed stone, small arched windows, a red clay-tile roof with a ridge along each wing. Draw it at TRUE
+SIZE next to a person, at the same scale and the same art pixel size as the attached true-size cottage image.
+Beside it stands the villager from the attached cottage image, idle, facing down-right, STANDING APART from the house
+with a clear magenta gap.
+True size: the villager is 1.7 m tall. The whole house fits in a square 8 m on a side (4.7 times his height across);
+each wing is 4.5 m wide. Its walls reach 1.8 times his height at the eaves and the roof ridges 3.8 times his height. Add
+one wooden door, a little taller than he is, in the inner corner of the L.
+View: the same 2:1 isometric three-quarter view as the attached cottage: the front corner toward the viewer. The walls
+stand directly on the background, with no ground patch.
+Same pixel art as the attached true-size cottage: the same art pixel size, limited palette, 1-pixel dark outlines, no
+smooth shading, no gradients, no anti-aliased edges, no blur.
+A clear magenta margin around the house and the villager; nothing touches the canvas edge.
+Light from the upper left. Flat solid magenta #FF00FF background, no shadow, no text.
+```
