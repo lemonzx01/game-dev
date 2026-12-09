@@ -19,6 +19,7 @@ internal static class K38Tests
         ("K38 coming home to an empty store keeps the food-search cooldown; a stocked store still clears it", HomeKeepsCooldown),
         ("K38 a hungry member with no food in reach sleeps at home and searches again when the cooldown ends", HungrySleepsAtHome),
         ("K38 the badly hurt and hungry go indoors out of the cold", HungryHurtGoIndoors),
+        ("K38 the badly hurt and hungry go to a stocked store first, then indoors", HurtEatFirst),
         ("K38 hungry sleepers: live equals saved and loaded", HungryLiveEqualsLoaded),
     ];
 
@@ -190,6 +191,30 @@ internal static class K38Tests
         // Back out only once no longer badly hurt, as for the fed (FIX-R4); it recovered indoors meanwhile.
         Check(firstOut < 0 || firstOut >= BodyConfig.Realistic.InjuredRestHealth, $"stays in while badly hurt (out at health {firstOut})");
         Check(Of(world, owner).Health > arrived, $"recovers indoors ({arrived} -> {Of(world, owner).Health})");
+    }
+
+    // With food in store the hungry walk to it, hurt and cold as they are; only an empty store sends them straight indoors.
+    private static void HurtEatFirst()
+    {
+        var (world, owner, house) = Village(-6);
+        RunTo(world, 3000);
+        world.SetStorageForTest(1, 50, 100, 0);
+        int x = house.X < CentreX ? CentreX + 10 : CentreX - 10; // across the centre from the house, out of the store's reach
+        world.MoveForTest(owner, x, CentreY);
+        world.SetHealthForTest(owner, 300_000);
+        world.SetHungerForTest(owner, 600_000);
+        bool ate = false, homeFirst = false;
+        long cursor = world.ReadEvents(0, 1).LatestSequence;
+        for (int t = 0; t < 200 && !ate; t++)
+        {
+            world.Step();
+            var page = world.ReadEvents(cursor, 256);
+            cursor = page.NextCursor;
+            ate = page.Records.Any(e => e.Actor == owner && e.Kind == EventKinds.EntityAte && e.Target == 1);
+            if (!ate && world.PositionOf(owner) == (house.X, house.Y)) homeFirst = true;
+        }
+        Check(ate && !homeFirst, $"ate at the store before going indoors (ate {ate}, indoors first {homeFirst})");
+        Until(world, () => world.PositionOf(owner) == (house.X, house.Y), 200, "indoors after eating");
     }
 
     // A save taken at any point while hungry members sleep, wake to search and sleep again must load and stay equal.

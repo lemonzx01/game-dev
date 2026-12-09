@@ -178,14 +178,15 @@ public sealed partial class SimulationWorld
     }
 
     private bool WantsToSleep(EntityState e, VitalsView v, long now) =>
-        InSleepWindow(e, now) && (v.Hunger < MindCfg.EatStartNeed || FoodOutOfReach(e, now)) && v.Thirst < MindCfg.DrinkStartNeed
+        InSleepWindow(e, now) && (v.Hunger < MindCfg.EatStartNeed || NothingToEat(e, now)) && v.Thirst < MindCfg.DrinkStartNeed
         && !(BodyCfg.GuardsKeepWatch && e.Job == Job.Guard);
 
     /// <summary>
-    /// K38: a town member whose last food search found nothing in reach (its cooldown still runs). Hungry as it is, it may
-    /// sleep at home and go indoors in the cold rather than stand outside; it searches again when the cooldown ends.
+    /// K38: a town member with nothing to eat that it knows of: its last food search found nothing in reach (the cooldown
+    /// still runs) and its town's store is empty. Hungry as it is, it may sleep at home and go indoors in the cold rather
+    /// than stand outside; it searches again when the cooldown ends. With food in store it walks to the store instead.
     /// </summary>
-    private static bool FoodOutOfReach(EntityState e, long now) => e.SettlementId != 0 && e.Mind.NoFoodUntil > now;
+    private bool NothingToEat(EntityState e, long now) => e.Mind.NoFoodUntil > now && SettlementOf(e) is { Food: <= 0 };
 
     /// <summary>Townsfolk (not on a trade trip) walk to their house, or to their town centre, before sleeping.</summary>
     private bool SleepsAtHome(EntityState e) => SettlementOf(e) is { } s && !e.OnTrip && (e.X, e.Y) != HomeSpot(e, s);
