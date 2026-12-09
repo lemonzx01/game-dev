@@ -183,7 +183,7 @@ public sealed partial class SimulationWorld
 
     /// <summary>
     /// K38: a town member whose last food search found nothing in reach (its cooldown still runs). Hungry as it is, it may
-    /// sleep at home and go indoors in the cold rather than stand outside, and hunger wakes it only when it may search again.
+    /// sleep at home and go indoors in the cold rather than stand outside; it searches again when the cooldown ends.
     /// </summary>
     private static bool FoodOutOfReach(EntityState e, long now) => e.SettlementId != 0 && e.Mind.NoFoodUntil > now;
 
@@ -217,7 +217,7 @@ public sealed partial class SimulationWorld
     private bool NeedsUrgent(EntityState e, long now)
     {
         var v = e.Vitals.At(now, options.Vitals);
-        return (v.Hunger >= MindCfg.EatStartNeed && !FoodOutOfReach(e, now)) || v.Thirst >= MindCfg.DrinkStartNeed;
+        return v.Hunger >= MindCfg.EatStartNeed || v.Thirst >= MindCfg.DrinkStartNeed;
     }
 
     private void BeginSleep(EntityState e, long now)

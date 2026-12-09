@@ -15,9 +15,9 @@ internal static class K38Tests
 
     public static (string, Action)[] Cases =>
     [
-        ("K38 a hungry member is not sent back to an empty store it can see", NoWalkToEmptyStore),
+        ("K38 a hungry member is not sent back to an empty store", NoWalkToEmptyStore),
         ("K38 coming home to an empty store keeps the food-search cooldown; a stocked store still clears it", HomeKeepsCooldown),
-        ("K38 a hungry member with no food in reach sleeps at home and wakes when it may search again", HungrySleepsAtHome),
+        ("K38 a hungry member with no food in reach sleeps at home and searches again when the cooldown ends", HungrySleepsAtHome),
         ("K38 the badly hurt and hungry go indoors out of the cold", HungryHurtGoIndoors),
         ("K38 hungry sleepers: live equals saved and loaded", HungryLiveEqualsLoaded),
     ];
@@ -94,42 +94,48 @@ internal static class K38Tests
     private static int Started(IEnumerable<WorldEvent> events, ActionKind kind) =>
         events.Count(e => e.Kind == EventKinds.ActionStarted && e.Reason == (int)kind);
 
-    // Before K38 the walk home for food ignored the store: a member 5 tiles from an empty store was sent back to it after
-    // every failed search, about 24 times a day in a winter famine.
+    // Before K38 the walk home for food ignored the store: a member near an empty store was sent back to it after every
+    // failed search, about 24 times a day in a winter famine. From 9 tiles the centre is beyond its food search (8 tiles),
+    // but members know their own town's store.
     private static void NoWalkToEmptyStore()
     {
-        var (world, owner, _) = Village(12);
-        RunTo(world, 3000); // a mild day, outside the sleep window
-        world.SetStorageForTest(1, 0, 100, 0);
-        world.MoveForTest(owner, CentreX + 5, CentreY);
-        world.SetHungerForTest(owner, 600_000);
-        bool searched = false, walking = false;
-        int startsInSight = 0;
-        for (int t = 0; t < 400; t++)
+        foreach (int dx in new[] { 5, 9 })
         {
-            world.Step();
-            if (world.FoodSearchForTest(owner).NoFoodUntil > world.LastCompletedTick) searched = true;
-            bool now = WalkingHome(world, owner);
-            if (now && !walking && FromCentre(world.PositionOf(owner)) <= MindConfig.Default.PerceptionRadius) startsInSight++;
-            walking = now;
+            var (world, owner, _) = Village(12);
+            RunTo(world, 3000); // a mild day, outside the sleep window
+            world.SetStorageForTest(1, 0, 100, 0);
+            world.MoveForTest(owner, CentreX + dx, CentreY);
+            world.SetHungerForTest(owner, 600_000);
+            bool searched = false, walking = false;
+            int walks = 0;
+            for (int t = 0; t < 400; t++)
+            {
+                world.Step();
+                if (world.FoodSearchForTest(owner).NoFoodUntil > world.LastCompletedTick) searched = true;
+                bool now = WalkingHome(world, owner);
+                if (now && !walking) walks++;
+                walking = now;
+            }
+            Check(searched, $"{dx} tiles out: the food search failed (there is nothing to eat)");
+            Check(walks == 0, $"{dx} tiles out: not sent back to the empty store ({walks} walks home)");
         }
-        Check(searched, "the food search failed (there is nothing to eat)");
-        Check(startsInSight == 0, $"not sent back to the empty store in sight ({startsInSight} walks home)");
     }
 
     // Arriving home used to clear the food-search cooldown, so the member searched again at once from the empty store.
+    // The member 12 tiles out cannot reach the stocked store with its food search, so it walks home for food; the store
+    // is emptied on the way (or not).
     private static void HomeKeepsCooldown()
     {
         foreach (bool stocked in new[] { false, true })
         {
             var (world, owner, _) = Village(12);
             RunTo(world, 3000);
-            world.SetStorageForTest(1, 0, 100, 0);
-            world.MoveForTest(owner, CentreX + 12, CentreY); // the store is out of sight from here
+            world.SetStorageForTest(1, 50, 100, 0);
+            world.MoveForTest(owner, CentreX + 12, CentreY);
             world.SetHungerForTest(owner, 600_000);
             Until(world, () => WalkingHome(world, owner), 100, "the walk home after the failed search");
             long until = world.FoodSearchForTest(owner).NoFoodUntil;
-            if (stocked) world.SetStorageForTest(1, 50, 100, 0); // refilled while the member walks
+            if (!stocked) world.SetStorageForTest(1, 0, 100, 0); // eaten up while the member walks
             Until(world, () => !WalkingHome(world, owner), 100, "arrival");
             long arrived = world.LastCompletedTick;
             Check(FromCentre(world.PositionOf(owner)) <= 1 && arrived < until,
@@ -155,7 +161,7 @@ internal static class K38Tests
         world.SetHungerForTest(owner, 600_000);
         Until(world, () => world.IsAsleepForTest(owner), 400, "asleep though hungry");
         Check(world.PositionOf(owner) == (house.X, house.Y), $"asleep at home ({world.PositionOf(owner)} vs {house.X},{house.Y})");
-        // Asleep, it wakes only when its food search may run again (every 100 ticks), not on every think (10 ticks).
+        // Asleep, it gets up only to search again when its cooldown ends (every 100 ticks), then goes back to bed.
         var events = StepCollect(world, owner, 600);
         int sleeps = Started(events, ActionKind.Sleep), searches = Started(events, ActionKind.Eat);
         Check(sleeps is >= 3 and <= 8 && searches is >= 3 and <= 8, $"wakes to search about every 100 ticks ({searches} searches, {sleeps} sleeps in 600 ticks)");
