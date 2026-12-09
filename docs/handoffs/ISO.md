@@ -39,10 +39,9 @@ Task ID: ISO | agent: Claude Code (Antigravity drew the art and made a first imp
   - Poses: with an earlier true-size image attached the tool copies it (37) or mirrors it (37c); without one the
     villager's size drifts (37b), so a second pose of one creature at one scale has not worked. The dragon's walk and
     attack are on hold; the renderer can bob the idle frames, as `back_walk` already reuses the idle frame.
-  - This gives the open world-scale decision below a practical side. 204 px cells with true heights (the ground drawn
-    at about 0.6 of true size, as many isometric games do) let every building be drawn at one texel per art pixel; 333
-    px cells need buildings drawn at half resolution and shown at 2x. Recommended to the owner: 204 px. 30b's cottage
-    (a 334 px footprint) would then be redrawn narrower. 36 and the house redraws wait for the owner's answer.
+  - This settled the world scale: 204 px cells with true heights (the ground drawn at about 0.6 of true size, as many
+    isometric games do) let every building be drawn at one texel per art pixel, where 333 px cells would need buildings
+    drawn at half resolution and shown at 2x. The owner chose 204 px (below, "World scale decided: 204 px cells").
 - **Owner art direction (2026-12-09): keep the drawn detail.** The owner saw the tamed wolf at game size (10 px) and
   could not make it out. They asked that in-game sprites look like the source sheets: nothing shrunk to mush, nothing
   added, only the sizes differ between things. When ISO resumes:
@@ -83,8 +82,14 @@ Task ID: ISO | agent: Claude Code (Antigravity drew the art and made a first imp
     chooses between true size (uneven pixels) and crisp pixels (trees that much smaller). The renderer can give each
     forest tile its own size; trees that grow over time would need a simulation task. Next: other kinds, then buildings
     and ground, after the world scale below.
-  - **Open decision: world scale (from a read-only planning workflow, 2026-12-09).** In a true 2:1 view with the villager
-    at 58 px (34 px per vertical metre), a 6 m square cell is 333 x 167 px; the importer's "flat rule" (6 m = 204 px
+  - **World scale decided (owner, 2026-12-09 evening): 204 px cells, heights true.** Asked to choose between a 204 px
+    and a 333 px cell, with 204 recommended, the owner answered "เอาที่นายแนะนำอะ". A 6 m cell is a 204 x 102 px
+    diamond (TILE_W about 204-208, the plan of record); heights are true at 34 px per metre (the villager 58 px); ground
+    distances are drawn at about 0.6 of a true 2:1 view, so a building is drawn narrower than its true footprint and
+    fits its one cell (the thatched cottage about 204 x 263 px, the two-storey house about 204 x 350). Creatures and
+    trees keep their drawn proportions. 30b (a true 334 px footprint) is redrawn narrower first (prompt 39, batch 9 in
+    the prompts doc), then 35's slate house (40) and 36's L-house on the same footprint. The background, from the
+    read-only planning workflow: in a true 2:1 view with the villager at 58 px (34 px per vertical metre), a 6 m square cell is 333 x 167 px; the importer's "flat rule" (6 m = 204 px
     across) draws everything 1.63 times too tall for its footprint. Either tiles become 333 px wide so a 6 m house fits
     its one cell (at zoom 1 a 1920 px window then shows about 6 cells across), or tiles stay about 204 px and a cell is
     about 3.7 m, so true-size houses and big trees overhang their cell by about 1.6. The renderer study recommends one art

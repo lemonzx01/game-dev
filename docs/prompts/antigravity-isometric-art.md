@@ -934,7 +934,8 @@ asked for finer pixels, 30b moved from 213 to 267 on the short side and 35b not 
 - the dragon's walk poses fit 16:9 like 28 and 29b. An attack pose with raised wings would not (about 350 x 400), so
   the attack prompts keep the wings spread low and the fire forward.
 
-The cell size is an open decision in the ISO handoff; 36 and the house redraws wait for it.
+The owner chose the 204 px cell (2026-12-09 evening; ISO handoff, "World scale decided: 204 px cells"). Batch 9 below
+redraws the houses that way, one image per message.
 
 ### 37. `37-dragon-true-size-walk.png` (16:9, Antigravity)
 Attach: `28-dragon-true-size-idle.png` (the design, size and pixel scale to keep exactly), `12c-dragon.png` (its top row
@@ -1045,7 +1046,8 @@ Light from the upper left. Flat solid magenta #FF00FF background, no ground, no 
 ```
 
 ### 36. `36-house-tile-true-size.png` (1:1, Antigravity)
-On hold: waits for the cell size (see "What 35 and 35b show").
+Superseded by batch 9 (the 204 px cell): its footprint and picture sizes below are for the 333 px cell. Rewrite it
+there after 39 and 40 are checked.
 Attach: `03-houses.png` (the design: top right), `30b-cottage-true-size.png`, `05-villager.png`.
 Target: an L-shaped stone house on the same 6 m cell as the other two (the game picks one of the three designs for each
 house cell, so they share one footprint). Two wings 3.5 m wide at a right angle along the two back sides, leaving a
@@ -1071,4 +1073,74 @@ Pixel art like the attached true-size cottage: limited palette, 1-pixel dark out
 block, no smooth shading, no gradients, no anti-aliased edges, no blur. Light from the upper left.
 Nothing else in the picture: no ground patch, no grass, no path, no shadow, no text, no frame. A clear magenta margin
 around the house and the villager; nothing touches the canvas edge. Flat solid magenta #FF00FF background.
+```
+
+## Batch 9 (2026-12-09): houses on the 204 px cell
+The owner chose the 204 px cell ("เอาที่นายแนะนำอะ"). A 6 m cell is a 204 x 102 px diamond and heights stay true at
+34 px per metre (the villager 58 px, 1.7 m), so a building is drawn narrower than its true footprint, as if it stood on
+a square about 0.6 as wide, and fits its one cell. Targets at the 58 px villager (V = his height):
+
+| House | Eaves | Ridge | In the picture, wide x tall |
+|---|---|---|---|
+| thatched cottage (`house_thatch`, the design of 30b) | 2.55 m, 1.5 V | 5.4 m, 3.2 V | 204 x 263 px, 3.5 x 4.5 V |
+| two-storey slate house (`house_slate`, the design of 35) | 4.8 m, 2.8 V | 8 m, 4.7 V | 204 x 350 px, 3.5 x 6.0 V |
+
+The picture height runs from the front corner of the footprint to the far end of the ridge. The ridge runs from above
+the middle of the gable wall (facing down-left) to above the middle of the back wall opposite it, 76 px above the front
+corner, so the height is 76 px plus the ridge's height. Both fit a 9:16 image (about 250 x 450 art px) with the villager
+in front of the house's right corner. No earlier true-size house is attached: the tool copies an attached image it is
+asked to keep (35b), and 30b's wide footprint is the thing being changed. Measure each result against the villager
+(blob boxes) and record it here.
+
+### 39. `39-cottage-204-cell.png` (9:16, Antigravity)
+Attach: `03-houses.png` (the design: top left), `05-villager.png` (the person). Not 30b.
+Target: 3.5 villager heights wide and 4.5 tall in the picture (204 x 263 px); eaves 1.5, ridge 3.2, the door a little
+taller than he is.
+```
+Isometric 2:1 pixel art, ONE building on a TALL 9:16 canvas, for a medieval village simulation. The stone cottage with
+the brown thatched roof from the top left of the attached houses sheet, keeping its design: stone walls, a timber
+gable, a wooden door, a small window, a thick thatched roof with a straight ridge.
+The villager from the attached villager sheet stands in front of the cottage's right corner, idle, facing down-right,
+with a clear magenta gap between him and the cottage. He sets the scale. Measured in his height:
+- the cottage is NARROW and TALL: from its left corner to its right corner it is 3.5 times his height wide, and from
+  the bottom of its front corner to the top of the roof it is 4.5 times his height tall;
+- its walls reach 1.5 times his height at the eaves, and the roof ridge is 3.2 times his height above the ground: a
+  steep roof;
+- the door is a little taller than he is;
+- its footprint is a small square: the two walls we see are the same length.
+View: the same 2:1 isometric three-quarter view as the attached houses sheet: the front corner of the cottage toward the
+viewer, the door wall facing down-right, the gable end facing down-left. The walls stand directly on the background,
+with no ground patch.
+Pixel art: limited palette of about 16 colours, 1-pixel dark outlines, drawn so the villager is about 58 art pixels
+tall, then the whole image enlarged exactly 3x with nearest-neighbour so every art pixel is a sharp 3x3 square. No
+smooth shading, no gradients, no anti-aliased edges, no blur. Light from the upper left.
+Nothing else in the picture: no grass, no path, no shadow, no text, no frame. A clear magenta margin around the
+cottage and the villager; nothing touches the canvas edge. Flat solid magenta #FF00FF background.
+```
+
+### 40. `40-house-slate-204-cell.png` (9:16, Antigravity)
+Send after 39 is checked; adjust the wording from 39's result first.
+Attach: `03-houses.png` (the design: top middle), `05-villager.png`. Not 35.
+Target: 3.5 villager heights wide and 6.0 tall in the picture (204 x 350 px); eaves 2.8, ridge 4.7.
+```
+Isometric 2:1 pixel art, ONE building on a TALL 9:16 canvas, for a medieval village simulation. The timber-framed house
+with the grey slate roof from the top middle of the attached houses sheet, keeping its design: a low stone plinth,
+cream plaster walls between dark oak beams, a ground floor and an upper floor, small dark windows, a dark wooden door,
+a steep grey slate roof with a straight ridge.
+The villager from the attached villager sheet stands in front of the house's right corner, idle, facing down-right,
+with a clear magenta gap between him and the house. He sets the scale. Measured in his height:
+- the house is NARROW and TALL: from its left corner to its right corner it is 3.5 times his height wide, and from the
+  bottom of its front corner to the top of the roof it is 6 times his height tall;
+- its walls reach 2.8 times his height at the eaves (two storeys), and the roof ridge is 4.7 times his height above
+  the ground: a steep roof;
+- the door is a little taller than he is;
+- its footprint is a small square: the two walls we see are the same length.
+View: the same 2:1 isometric three-quarter view as the attached houses sheet: the front corner of the house toward the
+viewer, the door wall facing down-right, the gable end facing down-left. The walls stand directly on the background,
+with no ground patch.
+Pixel art: limited palette of about 16 colours, 1-pixel dark outlines, drawn so the villager is about 58 art pixels
+tall, then the whole image enlarged exactly 3x with nearest-neighbour so every art pixel is a sharp 3x3 square. No
+smooth shading, no gradients, no anti-aliased edges, no blur. Light from the upper left.
+Nothing else in the picture: no grass, no path, no shadow, no text, no frame. A clear magenta margin around the house
+and the villager; nothing touches the canvas edge. Flat solid magenta #FF00FF background.
 ```
