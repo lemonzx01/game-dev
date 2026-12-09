@@ -5,8 +5,8 @@
 | Task | RG |
 | Agent | Claude Code (side session of the main Claude Code session); reviewed by a separate reviewer agent |
 | Branch | `feat/RG-ranged-guards` (worktree `F:\Code\game-dev\.claude\worktrees\upbeat-taussig-506f77`), from `27a4664` |
-| State | REVIEW: built and measured; not merged or pushed (owner approval needed) |
-| Schema | 30 (golden re-pinned). Unmerged COL, LR, MKT and PP also take 30: each branch merged after the first moves up one and re-pins. No other branch uses event 226 or touches the RG lines (checked 2026-12-09). |
+| State | DONE: merged to main 2026-12-09 (4a49b73), not pushed |
+| Schema | 30 on the branch; 32 on main after LR (30) and MKT (31) merged first, golden re-pinned (`C33CC8E1…`). PP (stacked on LR) and COL (stacked on MKT) add no schema change of their own. No other branch uses event 226 or touches the RG lines (checked 2026-12-09). |
 
 ## Result
 About a third of guards shoot a bow and a third a crossbow in the realism preset; the rest keep the spear. Design,
@@ -48,7 +48,7 @@ measurements and limits: `docs/reports/RG-ranged-guards.md`.
 - `Tests/Benchmarks ... 1000 --ticks 3000 --body`, in turn with main: p50 1.68-1.76 ms against 1.70-1.82 ms.
 
 ## Next steps
-- Owner: review, then merge and push (not done here).
+- Merged to main 2026-12-09 (owner's approval); push awaits the owner. Limits are K41 and P5 in KNOWN_ISSUES.
 - ISO / presentation: archer and crossbow sprites from `EntityDetails.Weapon` (art on `feat/ISO-isometric`); draw an
   arrow or bolt for `Shot`; a possession key for `Shoot` in `PossessionController.cs`; a line for `Shot` in the event feed.
 - Later design: arrows as a resource, misses and line of sight, wolves fleeing archers.

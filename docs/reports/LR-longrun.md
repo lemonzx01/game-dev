@@ -100,7 +100,9 @@ the tamed hunger gate, `RoamsForNeeds` and the `Enabled` gate. All fixed in eea8
 roaming for thirst (bounded by the same leash, intended), lambs' homes drifting (unchanged by this branch).
 
 ## Not done here (for KNOWN_ISSUES at integration)
-- **Wolves still die out on every long run** (days 60–100): predator–prey has no stable balance (finding 3). Next task.
-- **Taming volume** (finding 6): about 100 animals tamed per world in 60 days. Owner's call whether that is intended.
-- Seed 1: 71–96 human exposure deaths over 240 days (seen on main and MKT; not investigated).
+- **Wolves still die out on every long run** (finding 3): predator–prey has no stable balance. With this fix every wolf
+  is gone between day 71 and day 141 on 20 worlds. PP took this up and was closed without a fix (owner decision C,
+  2026-12-09); K36 in KNOWN_ISSUES, from `docs/reports/PP-predator-prey.md`.
+- **Taming volume** (finding 6): about 100 animals tamed per world in 60 days. Owner's call whether that is intended (K37).
+- Seed 1: 71–96 human exposure deaths over 240 days (seen on main and MKT; not investigated; K38).
 - Towns grow until their grounds are full (COL, paused).

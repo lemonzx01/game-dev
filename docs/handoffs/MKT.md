@@ -1,6 +1,7 @@
 # Handoff MKT — need-driven trade (Claude Code, 2026-12-08)
 
-State: READY FOR OWNER REVIEW (not merged, not pushed). Branch `feat/MKT-markets`, worktree `worktrees/MKT-claude`.
+State: DONE, merged to main 2026-12-09 (374adce), not pushed. At integration the state schema became 31 (LR merged
+first with 30) and the golden hash was re-pinned; K10 and K13 were updated and K40 added. Branch `feat/MKT-markets`, worktree `worktrees/MKT-claude`.
 
 Report: `docs/reports/MKT-trade.md`. Rules in `Simulation/SimulationWorld.Trade.cs` (BuyLevel, KeepLevel, CanSell, CutForSale,
 UpdateNoTimber), PlanWork in `SimulationWorld.Settlements.cs`, preset in `SimulationWorld.Sleep.cs`; tests

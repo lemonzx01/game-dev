@@ -6,6 +6,21 @@ T001–T014 DONE and merged to main (2026-11-24; T003–T014 merged by owner ins
 
 ## Handoff log
 
+### 2026-12-09 | Claude Code | LR, MKT, RG and PP integrated on main (not pushed)
+- Merged in the order LR, MKT, RG, PP; state schemas renumbered LR 30, MKT 31, RG 32 (golden `C33CC8E1…`). After the last merge: Simulation.Tests 268/268, Game build 0 warnings, 7 Godot acceptances pass, WorldReport builds (one old warning) and reports both RG's and PP's wolf counts. COL (paused, stacked on MKT) and ISO (in progress) are not merged.
+
+### 2026-12-09 | Claude Code | PP predator-prey closed (acceptance not met) and merged
+- Owner decision C: nothing kept wild wolves to day 240 (behaviour options, caps, about 20 wolf life histories, map-edge arrivals A, reverted). Merged: the report and the WorldReport wild-wolf measures; K36. COL waited for a K36 fix and needs a new resume condition from the owner.
+
+### 2026-12-09 | Claude Code | RG ranged guards merged
+- About a third of guards shoot a bow and a third a crossbow (realism preset); event `Shot` (226), possession verb `Shoot`. 20 worlds x 240 days against main: rabbits +7 a world at day 120; deer, sheep and people level; wolves still die out. K41, P5. No archer sprites or arrows on screen yet.
+
+### 2026-12-09 | Claude Code | MKT need-driven trade merged
+- Towns buy and sell food by size, restock wood, and a town with no trees buys its wood (K13 partly fixed). 100 worlds x 60 days: sales 282 to 613; starvation, towns and species level. K10 and K13 updated, K40. Not seen on screen.
+
+### 2026-12-09 | Claude Code | LR long-run collapse merged (done partial)
+- Hungry tamed and farm animals graze up to 8 tiles beyond their leash (realism preset). 20 worlds x 240 days: starvation −67%, worlds without rabbits 17 to 6, without deer 8 to 4; wolves still die out (K36). K37–K39. Not seen on screen.
+
 ### 2026-12-08 | Claude Code | K34 livestock fear merged
 - Sheep and tamed animals do not flee a tamed hunter (unless a player holds it or it fights). 238/238 tests, sweep and 7 acceptances pass. 100 worlds: sheep 4186 to 5044, flights from tamed wolves 2.0M to 0, wolves and starvation unchanged within noise. Not watched on screen.
 

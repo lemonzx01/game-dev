@@ -1,7 +1,7 @@
 # Handoff LR — long-run collapse (Claude Code, 2026-12-08)
 
-State: **READY FOR OWNER REVIEW.** Branch `feat/LR-longrun`, worktree `worktrees/LR-claude`, from main 27a4664 (independent
-of MKT). Not merged, not pushed.
+State: **DONE partial, merged to main 2026-12-09 (b339c28), not pushed.** Branch `feat/LR-longrun`, worktree
+`worktrees/LR-claude`, from main 27a4664 (independent of MKT).
 
 Problem (new, K36 at integration): over 240 days every world loses all its wolves and most lose rabbits and deer, on main
 and on MKT alike. Diagnosis and numbers: `docs/reports/LR-longrun.md`.
@@ -18,8 +18,8 @@ Checks: Simulation.Tests 248/248 (new `LRTests.cs`, 10 cases, mutation-checked);
 acceptances pass.
 
 **Merge notes**
-- State schema 29 → 30 here. MKT also takes 30: whichever merges second bumps to 31 and regenerates the golden hash
-  (`dotnet <Tests bin>/Headless.dll 42 100 | head -1`).
-- Not edited in this branch (integration): TASKS, PROGRESS, KNOWN_ISSUES. Add K36 (wolves die out on long runs, predator–
-  prey balance), the taming volume question (about 100 tamed per world in 60 days), seed 1 human exposure deaths, and the
-  sheep trade-off (more sheep eaten while grazing outside; flocks lost in 3 of 20 worlds vs 1; more wolves survive and eat a hungry flock grazing outside; seed 1 is borderline on both builds).
+- State schema 29 → 30 here. MKT and RG also took 30; at integration (2026-12-09) LR merged first and kept 30, MKT
+  became 31 and RG 32, and the golden hash was regenerated each time (`dotnet <Tests bin>/Headless.dll 42 100 | head -1`).
+- Not edited in this branch (integration): TASKS, PROGRESS, KNOWN_ISSUES. Done at integration: K36 (wolves die out on long
+  runs; PP's row, PP was closed without a fix), K37 the taming volume question (about 100 tamed per world in 60 days), K38
+  seed 1 human exposure deaths, and K39 the sheep trade-off (more sheep eaten while grazing outside; flocks lost in 3 of 20 worlds vs 1; more wolves survive and eat a hungry flock grazing outside; seed 1 is borderline on both builds).

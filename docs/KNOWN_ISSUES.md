@@ -13,7 +13,7 @@ Done: FIX-R1 (12/12), FIX-R2 (14 of 15; #13 open), FIX-R2-visuals, R1, R2, FIX-R
 ## Gameplay / simulation
 | ID | Sev | Issue | Notes |
 |---|---|---|---|
-| K10 | M | IMPROVED by RB + RP + RD: townsfolk thirst deaths fixed (0 in 20 runs). 10 seeds x 30 days: starvation avg 17.0% (7/10 under 25%); 60 days: wolves and all species alive 10/10, starvation <25% on 9/10. Still: winter herbivore die-offs where wolves are few, predator-prey swings on a small map, 0 trades (R5 added spoilage and prices; trade is still rare, 0–5 sales in 60 days). Was: rabbits 282 of 348 creatures, deer down to 2, starvation 58% of deaths, 0 trades. | `docs/reports/example-world-1-30d.md`. Needs a balance task (reproduction vs food regrowth vs predation) measured with WorldReport over several seeds. |
+| K10 | M | IMPROVED by RB + RP + RD + LR + MKT: townsfolk thirst deaths fixed (0 in 20 runs). 10 seeds x 30 days: starvation avg 17.0% (7/10 under 25%); 60 days: wolves and all species alive 10/10, starvation <25% on 9/10. LR: tamed and farm herds no longer starve on grounds they have grazed bare (starvation −67% over 20 worlds x 240 days). MKT: towns trade by need (613 sales over 100 worlds x 60 days, 282 before). Still: predator-prey swings on a small map, and wolves die out on long runs (K36). Was: rabbits 282 of 348 creatures, deer down to 2, starvation 58% of deaths, 0 trades. | `docs/reports/example-world-1-30d.md`, `docs/reports/LR-longrun.md`, `docs/reports/MKT-trade.md`. |
 | K11 | L | FIXED by FIX-R3 except #4 (dense-crowd noise budget, partly) and #15 (animals sleep in place). Was: R1 review: 17 findings (3 High: sleep→rest healing differs live vs loaded; noise lost when the event log is full; arriving home at dawn sleeps a whole day). | `docs/reviews/2026-11-codex-review-R1.md`; fix as FIX-R3 after R2 merges (same files). |
 | K1 | — | FIXED by R2 (2026-11-25): guards retreat and raise the alarm when outmatched. Previously: guards never retreat. Against a dragon, each new guard volunteers and fights to the death one after another; a town can lose most adults. | Observed in the T019 visual run (Ashford 10 → 7 people in ~20 s). Needs a "too strong" check (compare power and health) and retreat or group defence. |
 | K2 | — | FIXED by K2: a very brave person (950/970 of 1000) stays with the animal they court. Wolf taming had been rare (56 in 100 worlds), not impossible. | K2. |
@@ -25,7 +25,7 @@ Done: FIX-R1 (12/12), FIX-R2 (14 of 15; #13 open), FIX-R2-visuals, R1, R2, FIX-R
 | K8 | — | FIXED by R5: prices follow each town's stock. A town still buys only when under its target. | R5. |
 | K9 | L | Old saves are rejected after every schema bump (currently 29); there is no migration code. | T013 open item; fine before the first release. |
 | K12 | L | Fixed by FIX-R4 within the 2,000-node long search: a member far from home now walks there to sleep. A very winding way can still fail. | FIX-R4. |
-| K13 | L | A town with no reachable timber cannot build, so it has no births. | R3; R5 migration does not respond to a lack of timber. |
+| K13 | L | PARTLY FIXED by MKT: a town with no reachable timber now buys its wood and builds, but only until its coins run out (250 pay for one or two houses' wood at the price ceiling); after that it earns only by selling food to a lean neighbour, which is rare. Was: such a town could not build, so it had no births. | R3; MKT, `docs/reports/MKT-trade.md`. R5 migration does not respond to a lack of timber. |
 | K14 | L | Mostly fixed by R7: parents take food to hungry children. A child with no house still feeds itself, and a parent on guard duty runs no errand. | R7. |
 | K15 | L | House-site and refuge searches are outside the per-tick path budget; only opening-sized towns are timed. | docs/reports/R3-houses.md |
 | K16 | L | Partly fixed (FIX-R4): the badly hurt go indoors. Others stay out in the cold, mostly idle or wandering, and guards on watch. Measured 2026-12-08 over 20 worlds x 60 days: cold takes health but never pushed any townsperson from above half health to below it, so no change was made. | R4, FIX-R4. |
@@ -48,6 +48,12 @@ Done: FIX-R1 (12/12), FIX-R2 (14 of 15; #13 open), FIX-R2-visuals, R1, R2, FIX-R
 | K33 | L | A defender remembers one unreachable foe (two can alternate), ignores it for 300 ticks even if a way opens, and allies that cannot reach a foe are still counted. | FIX-K18. |
 | K34 | — | FIXED by K34: livestock and tamed animals no longer flee a tamed hunter that spares them (sheep 4186 back to 5044 over 100 worlds). | K34. |
 | K35 | L | Timid feeders do not look past a feared nearest tame candidate; a crowded or late-tick look for other beasts counts as danger; courting has no path search. | K2. |
+| K36 | M | Wild wolves die out on long runs (realism preset): the founding wild wolves peak at 11–24, and every wolf, tamed ones included, is gone between about day 70 and day 140 on all 20 measured worlds; the prey that remain are mostly the towns' tamed herds, which on some worlds still die out later (by day 240 deer on 4 and rabbits on 6 of 20 worlds, all but one of them after the last wolf). Wolves stay an early threat that hunger and the towns wear down; no animal appears from nothing. | PP closed without meeting its acceptance (owner decision C, 2026-12-09): behaviour options, caps, about 20 wolf life histories (B) and edge arrivals (A, reverted) all failed; `docs/reports/PP-predator-prey.md`. Untried: packs that hold territories; feeding the wolves from the prey side (D). |
+| K37 | L | Towns tame about 100 animals per world in 60 days (100 worlds: median 95, max 157), close to the herbivores at the start; by day 56 most surviving deer and rabbits are town herds. Owner's call whether that is intended. | LR report finding 6; PP report (where the prey is). |
+| K38 | M | Seed 1 (WorldReport opening, realism preset) has 71–96 human deaths from exposure over 240 days, seen on main and on MKT. Not investigated. | LR report, "Not done here". |
+| K39 | L | With LR, hungry sheep graze outside their pen, where wolves eat more of them: flocks lost on 3 of 20 worlds against 1 on main over 240 days (seed 1 borderline on both builds). | LR. |
+| K40 | L | Trade: two sellers can each send a load to the same buyer before it arrives (one load more than it lacked); a town trades only with its nearest buyer; no return cargo or barter, and coins still move between treasuries by themselves. | MKT, "Not done". |
+| K41 | L | A ranged guard's strength counts one blow, not the pace: a crossbowman counts 450,000 (a spearman 350,000) though it shoots six times slower, and three unhurt bowmen fall back from a dragon where three spearmen would stand. Arrows never miss and fly over rock and trees, ammunition is unlimited (owner's choice for now), and wolves neither flee nor fight back when shot. | RG report, "Limits". |
 
 ## Presentation
 | ID | Sev | Issue | Notes |
@@ -56,6 +62,7 @@ Done: FIX-R1 (12/12), FIX-R2 (14 of 15; #13 open), FIX-R2-visuals, R1, R2, FIX-R
 | P2 | L | Carcasses are not drawn (no read model). | T008/T009 open item. |
 | P3 | L | Houses exist since R3 as plain shapes; they have not been checked on screen. | Playtest; art later. |
 | P4 | L | The warm lighting, lamps and tilt-shift requested by the owner are not done yet. | ChatGPT/Codex, prompt 4 (T018-mood). |
+| P5 | L | Ranged guards are not drawn as archers or crossbowmen, no arrow or bolt is drawn for `Shot`, the event feed has no `Shot` line and the possession controls have no key for `Shoot`. Not watched on screen. | RG; archer sprites on `feat/ISO-isometric`. |
 
 ## Process
 | ID | Sev | Issue | Notes |

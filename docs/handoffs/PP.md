@@ -1,6 +1,7 @@
 # Handoff PP — predator–prey balance (Claude Code, 2026-12-09)
 
-State: REVIEW (2026-12-09): closed by the owner's decision C; acceptance not met. Option A (wolves arrive from the map
+State: CLOSED (2026-12-09) by the owner's decision C; acceptance not met. Merged to main 2026-12-09 (e750dd3, the report,
+this handoff and the WorldReport measures), not pushed; K36 is in KNOWN_ISSUES. History before the merge: Option A (wolves arrive from the map
 edge) is taken out (revert e33afad). The branch now carries the report, this handoff and the WorldReport wild-wolf
 measures; its code is otherwise LR's. Not merged, not pushed: merge after LR, with the owner's approval. At
 integration: K36 into KNOWN_ISSUES (the row is in the report, section "Decision"; it is the K36 that LR's handoff asks
