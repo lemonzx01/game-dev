@@ -178,8 +178,14 @@ public sealed partial class SimulationWorld
     }
 
     private bool WantsToSleep(EntityState e, VitalsView v, long now) =>
-        InSleepWindow(e, now) && v.Hunger < MindCfg.EatStartNeed && v.Thirst < MindCfg.DrinkStartNeed
+        InSleepWindow(e, now) && (v.Hunger < MindCfg.EatStartNeed || FoodOutOfReach(e, now)) && v.Thirst < MindCfg.DrinkStartNeed
         && !(BodyCfg.GuardsKeepWatch && e.Job == Job.Guard);
+
+    /// <summary>
+    /// K38: a town member whose last food search found nothing in reach (its cooldown still runs). Hungry as it is, it may
+    /// sleep at home and go indoors in the cold rather than stand outside, and hunger wakes it only when it may search again.
+    /// </summary>
+    private static bool FoodOutOfReach(EntityState e, long now) => e.SettlementId != 0 && e.Mind.NoFoodUntil > now;
 
     /// <summary>Townsfolk (not on a trade trip) walk to their house, or to their town centre, before sleeping.</summary>
     private bool SleepsAtHome(EntityState e) => SettlementOf(e) is { } s && !e.OnTrip && (e.X, e.Y) != HomeSpot(e, s);
@@ -211,7 +217,7 @@ public sealed partial class SimulationWorld
     private bool NeedsUrgent(EntityState e, long now)
     {
         var v = e.Vitals.At(now, options.Vitals);
-        return v.Hunger >= MindCfg.EatStartNeed || v.Thirst >= MindCfg.DrinkStartNeed;
+        return (v.Hunger >= MindCfg.EatStartNeed && !FoodOutOfReach(e, now)) || v.Thirst >= MindCfg.DrinkStartNeed;
     }
 
     private void BeginSleep(EntityState e, long now)
@@ -266,6 +272,8 @@ public sealed partial class SimulationWorld
     }
 
     internal bool IsAsleepForTest(long id) => FindLive(id) is int i and >= 0 && IsAsleep(entities[i]);
+
+    internal (WorkGoal Goal, long NoFoodUntil) FoodSearchForTest(long id) => entities[FindLive(id)] is var e ? (e.WorkGoal, e.Mind.NoFoodUntil) : default;
 
     internal bool ForceStartForTest(long id, ActionKind kind) =>
         TryStart(entities[FindLive(id)], kind, null, null, null, null, tick, out _);

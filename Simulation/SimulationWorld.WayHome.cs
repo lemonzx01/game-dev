@@ -78,7 +78,8 @@ public sealed partial class SimulationWorld
         if (HouseOf(e) is not { } house || !IsBuilt(house) || house.Cell == Cell(e.X, e.Y)) return false;
         if (SpeciesOf(e) is not { } species || TemperatureAt(Cell(e.X, e.Y), now) >= species.ColdLimit) return false;
         var v = e.Vitals.At(now, options.Vitals);
-        return v.Health < BodyCfg.InjuredRestHealth && v.Hunger < MindCfg.EatStartNeed && v.Thirst < MindCfg.DrinkStartNeed;
+        return v.Health < BodyCfg.InjuredRestHealth && (v.Hunger < MindCfg.EatStartNeed || FoodOutOfReach(e, now))
+            && v.Thirst < MindCfg.DrinkStartNeed; // K38: hungry with no food in reach, indoors all the same
     }
 
     /// <summary>A walk to bed that needs the long search: home is out of sight, or there is danger to go round.</summary>

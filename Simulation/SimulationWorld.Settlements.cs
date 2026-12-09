@@ -210,6 +210,8 @@ public sealed partial class SimulationWorld
     /// found nothing within perception (towns are founded by water and keep food in store). The gate is distance from the
     /// centre, not the grounds: water search reaches 8 tiles but the grounds reach 10, and members died of thirst inside them.
     /// Kept while already heading home and still in need. Traders on a trip are left to the trade rules. 0 when not applicable.
+    /// K38: not for food when the member can see that the store is empty (the centre within its food search's reach), which
+    /// used to keep starving townsfolk walking between an empty store and a failed search, out in the cold.
     /// </summary>
     private int HomeForNeedsScore(EntityState e, long thirst, long hunger, ActionKind current, long now)
     {
@@ -218,11 +220,16 @@ public sealed partial class SimulationWorld
         bool goingHome = current == ActionKind.Work && e.WorkGoal == WorkGoal.ReturnHome;
         int score = 0;
         if (thirst >= MindCfg.DrinkStartNeed && (e.Mind.NoWaterUntil > now || goingHome)) score = (int)(thirst * 12 / 10_000);
-        if (hunger >= MindCfg.EatStartNeed && (e.Mind.NoFoodUntil > now || goingHome)) score = Math.Max(score, (int)(hunger / 1_000));
+        if (hunger >= MindCfg.EatStartNeed && (e.Mind.NoFoodUntil > now || goingHome) && !SeesEmptyStore(e, home))
+            score = Math.Max(score, (int)(hunger / 1_000));
         return score;
     }
 
     private const int AtTownCentre = 1;
+
+    /// <summary>K38: the town centre is within the member's food search's reach and its store holds no food.</summary>
+    private bool SeesEmptyStore(EntityState e, Settlement home) =>
+        home.Food <= 0 && Math.Max(Math.Abs(e.X - home.X), Math.Abs(e.Y - home.Y)) <= MindCfg.PerceptionRadius;
 
     /// <summary>What the settlement needs from this member now (deterministic priority), or None.</summary>
     private WorkGoal PlanWork(EntityState e)
@@ -321,7 +328,11 @@ public sealed partial class SimulationWorld
                 break;
             case WorkGoal.ReturnHome:
                 EndTrip(e, s, now);
-                if (BodyCfg.Enabled) e.Mind.NoWaterUntil = e.Mind.NoFoodUntil = 0; // RD: home again, look for water and food at once
+                if (BodyCfg.Enabled)
+                {
+                    e.Mind.NoWaterUntil = 0; // RD: home again, look for water at once
+                    if (s.Food > 0) e.Mind.NoFoodUntil = 0; // and for food, unless the store is empty (K38)
+                }
                 break;
             case WorkGoal.GatherFood:
             case WorkGoal.GatherWood:
