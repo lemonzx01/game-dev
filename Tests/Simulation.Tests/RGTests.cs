@@ -19,12 +19,14 @@ internal static class RGTests
         ("RG a crossbow bolt strikes harder and reloads slower", CrossbowHarderSlower),
         ("RG out of range a shooter closes in, then shoots from six tiles", ClosesIn),
         ("RG at arm's length a shooter draws a short blade", BladeUpClose),
+        ("RG the blade does not wait for the crossbow to load, nor does the next bolt come sooner", BladeBetweenShots),
         ("RG spear guards fight as before, with ranged weapons off or by aptitude", SpearsUnchanged),
         ("RG shots spare townmates and the town's own tamed beast; a hurt dragon turns on the shooter", ValidTargets),
         ("RG a shooter keeps shooting at a foe it cannot walk to", OverTheRock),
         ("RG a lone shooter takes on a wolf but falls back from a dragon, as a spear guard does", Strength),
         ("RG a possessed shooter shoots with the Shoot verb at its weapon's pace, never at arm's length", Possessed),
         ("RG a shooter's reload carries over to its next foe and past the player's hand-back", ReloadCarriesOver),
+        ("RG a guard who knows magic spends its mana on Firebolt first, then shoots", MagicFirst),
         ("RG save and load on every tick of a shooting fight continue identically", SaveLoad),
     ];
 
@@ -212,6 +214,36 @@ internal static class RGTests
         Check(f.Shots(guard).Count == 0, "and does not shoot at arm's length");
     }
 
+    private static void BladeBetweenShots()
+    {
+        var f = Make(Crossbows);
+        long guard = f.Guard(12, 12), wolf = f.Spawn(15, 12, Wolf);
+        for (int t = 0; t < 60 && f.Shots(guard).Count == 0; t++)
+        {
+            f.World.MoveForTest(wolf, 15, 12);
+            f.Run(1);
+        }
+        Check(f.Shots(guard).Count == 1, "a first bolt");
+        long shotAt = f.Shots(guard)[0].Tick;
+        var (gx, gy) = f.World.PositionOf(guard);
+        long bladeAt = -1;
+        for (int t = 0; t < 30 && bladeAt < 0; t++)
+        {
+            f.World.MoveForTest(wolf, gx + 1, gy); // the wolf comes right up
+            f.Run(1);
+            var shotTicks = f.Shots(guard).Select(s => s.Tick).ToHashSet();
+            bladeAt = f.Hits(guard).Where(h => !shotTicks.Contains(h.Tick)).Select(h => h.Tick).DefaultIfEmpty(-1).First();
+        }
+        Check(bladeAt > 0 && bladeAt - shotAt < 24, $"the blade is out before the crossbow is loaded ({bladeAt - shotAt})");
+        for (int t = 0; t < 60 && f.Shots(guard).Count < 2 && !f.Dead(wolf); t++)
+        {
+            f.World.MoveForTest(wolf, 15, 12); // and backs off again
+            f.Run(1);
+        }
+        var shots = f.Shots(guard);
+        Check(shots.Count == 2 && shots[1].Tick - shotAt >= 24, $"the next bolt still waits for the load ({(shots.Count == 2 ? shots[1].Tick - shotAt : -1)})");
+    }
+
     private static void SpearsUnchanged()
     {
         foreach (var ranged in new[] { RangedConfig.Default, Spears })
@@ -290,7 +322,13 @@ internal static class RGTests
         Check(Do(f, Act(PlayerVerb.Shoot, wolf)) == CommandReason.None, "a bolt");
         Check(f.Shots(guard).Count == 1 && f.Hits(guard)[0].Amount == 450_000, "struck with the crossbow's weight");
         long shotAt = f.Shots(guard)[0].Tick;
-        f.Run(22);
+        f.World.MoveForTest(near, 13, 12);
+        Check(Do(f, Act(PlayerVerb.Attack, near)) == CommandReason.TooSoon, "a moment to draw the blade");
+        f.Run(2);
+        f.World.MoveForTest(near, 13, 12);
+        Check(Do(f, Act(PlayerVerb.Attack, near)) == CommandReason.None && f.Hits(guard)[^1].Tick == shotAt + 4,
+            "the blade strikes four ticks after the bolt, long before the crossbow is loaded");
+        f.Run(18);
         f.World.MoveForTest(wolf, 15, 12);
         Check(Do(f, Act(PlayerVerb.Shoot, wolf)) == CommandReason.TooSoon && f.World.LastCompletedTick == shotAt + 23, "still reloading");
         f.World.MoveForTest(wolf, 15, 12);
@@ -333,6 +371,21 @@ internal static class RGTests
         }
         var own = f.Shots(guard).Where(s => s.Tick > playerShot).ToList();
         Check(own.Count > 0 && own[0].Tick - playerShot >= 24, $"the guard's own next bolt waits for that reload ({(own.Count > 0 ? own[0].Tick - playerShot : -1)})");
+    }
+
+    private static void MagicFirst()
+    {
+        var f = Make(Bows);
+        long guard = f.Guard(12, 12), wolf = f.Spawn(15, 12, Wolf);
+        f.World.SetSkillForTest(guard, Skill.Scholarship, 10_000);
+        f.World.SetManaForTest(guard, 80); // two bolts' worth; the next 40 takes 800 ticks to come back
+        Fight(f, guard, wolf, 15, 12, 300);
+        var mine = f.Events.Where(e => e.Actor == guard && (e.Kind == EventKinds.Shot
+            || e.Kind == EventKinds.SpellCast && e.Reason == (int)Spell.Firebolt)).ToList();
+        Check(f.Dead(wolf), "the wolf is dead");
+        Check(mine.Count(e => e.Kind == EventKinds.SpellCast) == 2, "both bolts' worth of mana spent on Firebolt");
+        Check(mine.Take(2).All(e => e.Kind == EventKinds.SpellCast), "Firebolt first, while the mana lasts");
+        Check(mine.Skip(2).Any() && mine.Skip(2).All(e => e.Kind == EventKinds.Shot), "then arrows");
     }
 
     private static void SaveLoad()

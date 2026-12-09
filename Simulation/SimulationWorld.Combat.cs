@@ -208,7 +208,7 @@ public sealed partial class SimulationWorld
         e.Mind.PathIndex = 0;
         e.Mind.TargetEntity = foe.Id.Value;
         e.Mind.HuntUntil = now + options.Ecology.HuntGiveUpTicks;
-        e.Mind.AttackReadyTick = FirstStrikeTick(e, now + 1); // RG: a shooter's pending reload carries over
+        e.Mind.AttackReadyTick = now + 1;
         e.Mind.FleeStepsDone = 0;
         e.Mind.Replans = 0;
         e.Mind.AwaitingPath = false;

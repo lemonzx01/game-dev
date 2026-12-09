@@ -36,6 +36,7 @@ internal sealed class EntityState
     public long SickFrom, SickUntil, ImmuneUntil;           // R6 fever (SickUntil 0 = not infected)
     public long PossessedBy, NextMoveTick, NextActTick;                // T020: issuer playing this body (0 = the AI)
     public long UnreachableFoe, UnreachableUntil;                       // K18: a foe there was no way to, and until when to leave it
+    public long ReloadReadyTick;                                        // RG: tick its bow or crossbow is loaded again (0 = loaded)
     public int HungerPct = 100, ThirstPct = 100, RegenPct = 100; // R1 body rates (species, rest/sleep), see ApplyBodyRates
     private VitalsAnchor vitals;
     /// <summary>Vitals anchor; every assignment carries this entity's current rate percentages.</summary>
@@ -286,6 +287,7 @@ public sealed partial class SimulationWorld
             writer.Write(e.NextActTick);
             writer.Write(e.UnreachableFoe);
             writer.Write(e.UnreachableUntil);
+            writer.Write(e.ReloadReadyTick); // RG (schema 30)
         }
         writer.Write((uint)deaths.Count);
         foreach (var r in deaths)

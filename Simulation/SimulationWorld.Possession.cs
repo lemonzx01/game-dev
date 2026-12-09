@@ -91,11 +91,11 @@ public sealed partial class SimulationWorld
             return CommandReason.InvalidTarget;
         var target = entities[i];
         if (verb != PlayerVerb.Feed && now < e.Mind.AttackReadyTick) return CommandReason.TooSoon; // the AI had just struck or cast
+        if (verb == PlayerVerb.Shoot && now < e.ReloadReadyTick) return CommandReason.TooSoon;    // RG: the bow or crossbow is still loading
         if (verb == PlayerVerb.Feed && now < e.Mind.NoWorkUntil) return CommandReason.TooSoon; // the AI waits too
         if (!ValidTarget(e, target, verb, now)) return CommandReason.InvalidTarget; // nothing is spent
         if (e.Mind.Kind != ActionKind.Idle) StartIdle(e, now);
-        e.NextActTick = now + (verb is PlayerVerb.Firebolt or PlayerVerb.Heal ? MagicCfg.CastIntervalTicks
-            : verb == PlayerVerb.Shoot ? ReloadTicks(WeaponOf(e)) : options.Ecology.AttackIntervalTicks);
+        e.NextActTick = now + (verb is PlayerVerb.Firebolt or PlayerVerb.Heal ? MagicCfg.CastIntervalTicks : options.Ecology.AttackIntervalTicks);
         switch (verb)
         {
             case PlayerVerb.Attack: Attack(e, target, now); break;

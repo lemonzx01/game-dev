@@ -678,7 +678,7 @@ public sealed partial class SimulationWorld
         e.Mind.PathIndex = 0;
         e.Mind.TargetEntity = kind is ActionKind.Hunt or ActionKind.Mate or ActionKind.Defend or ActionKind.Tame or ActionKind.Gather ? huntTarget : threat?.Id.Value ?? 0;
         e.Mind.HuntUntil = now + (kind switch { ActionKind.Mate => options.Ecology.MateGiveUpTicks, ActionKind.Tame => TameCfg.GiveUpTicks, _ => options.Ecology.HuntGiveUpTicks });
-        e.Mind.AttackReadyTick = FirstStrikeTick(e, now); // RG: a shooter's pending reload carries over
+        e.Mind.AttackReadyTick = now;
         e.Mind.FleeStepsDone = 0;
         e.Mind.Replans = 0;
         e.Mind.AwaitingPath = false;

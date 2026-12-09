@@ -128,7 +128,6 @@ public sealed partial class SimulationWorld
             return;
         }
         int distance = Math.Abs(prey.X - e.X) + Math.Abs(prey.Y - e.Y);
-        if (ShootStep(e, prey, now)) return; // RG: a guard with a bow or crossbow shoots from range and holds its ground
         // Casters defending keep their distance and spend mana on Firebolt while it lasts (T019).
         if (distance > 1 && e.Mind.Kind == ActionKind.Defend && now >= e.Mind.AttackReadyTick && CastFirebolt(e, prey, now))
         {
@@ -136,6 +135,7 @@ public sealed partial class SimulationWorld
             ScheduleStep(e, e.Mind.AttackReadyTick);
             return;
         }
+        if (ShootStep(e, prey, now)) return; // RG: a guard with a bow or crossbow shoots from range and holds its ground (mana first)
         if (distance <= 1)
         {
             if (e.Mind.Kind == ActionKind.Defend) e.Mind.Path = null; // arrived

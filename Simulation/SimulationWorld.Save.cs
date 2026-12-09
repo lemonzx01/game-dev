@@ -157,6 +157,7 @@ public sealed partial class SimulationWorld
         w.Write(e.SickFrom); w.Write(e.SickUntil); w.Write(e.ImmuneUntil);
         w.Write(e.PossessedBy); w.Write(e.NextMoveTick); w.Write(e.NextActTick);
         w.Write(e.UnreachableFoe); w.Write(e.UnreachableUntil);
+        w.Write(e.ReloadReadyTick); // RG
     }
 
     // ---- Load ----------------------------------------------------------------------------------
@@ -549,6 +550,8 @@ public sealed partial class SimulationWorld
         e.PossessedBy = r.ReadInt64(); e.NextMoveTick = r.ReadInt64(); e.NextActTick = r.ReadInt64();
         e.UnreachableFoe = r.ReadInt64(); e.UnreachableUntil = r.ReadInt64();
         Require(e.UnreachableFoe >= 0 && e.UnreachableUntil >= 0, "Unreachable foe invalid.");
+        e.ReloadReadyTick = r.ReadInt64(); // RG
+        Require(e.ReloadReadyTick >= 0, "Reload invalid.");
         ApplyBodyRates(e); // R1: rates follow from species and the restored rest state
         if (BodyStateError(e) is { } bodyError) Require(false, bodyError); // FIX-R3 #12
         Require(e.CarryAmount >= 0 && e.SettlementId >= 0, "Carried amount or settlement invalid.");

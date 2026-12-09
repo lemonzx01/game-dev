@@ -45,7 +45,8 @@ public sealed record RangedConfig(bool Enabled = false, int BowPercent = 33, int
 /// their id (stable, not stored, like the magic aptitude); as a guard they carry that weapon. A shooter defending looses at a
 /// valid foe within range, then holds its ground while it reloads, looking again at walking pace in case the foe moves off;
 /// out of range it closes in like any guard, and at arm's length (4-neighbour) it fights with a short blade. Shots always
-/// hit, like Firebolt, and need no line of sight.
+/// hit, like Firebolt, and need no line of sight. The reload is the weapon's own (EntityState.ReloadReadyTick, saved): it
+/// carries over to the next foe and past a player's hand-back, while the blade keeps the usual attack pace.
 /// </summary>
 public sealed partial class SimulationWorld
 {
@@ -99,11 +100,12 @@ public sealed partial class SimulationWorld
 
     private bool CanShoot(EntityState shooter, EntityState target) => CanHarm(shooter, target) && InShotRange(shooter, target);
 
-    /// <summary>One shot at a valid foe in range; the caller keeps the reload. Costs fatigue and trains Combat, as Firebolt.</summary>
+    /// <summary>One shot at a valid foe in range; starts the weapon's reload. Costs fatigue and trains Combat, as Firebolt.</summary>
     private bool Shoot(EntityState shooter, EntityState target, long now)
     {
         if (!CanShoot(shooter, target)) return false;
         var w = WeaponOf(shooter);
+        shooter.ReloadReadyTick = now + ReloadTicks(w);
         AddFatigue(shooter, CombatCfg.FatiguePerAttack, now);
         GainXp(shooter, Skill.Combat, SkillCfg.XpPerHit, now);
         long damage = Damage(shooter, target, ShotDamage(w), now);
@@ -114,25 +116,18 @@ public sealed partial class SimulationWorld
     }
 
     /// <summary>
-    /// The first tick a newly started action may strike. Every action used to start ready at once, which let a
-    /// shooter loose at its next foe straight after a kill, or right after the player's own shot on hand-back.
-    /// A shooter keeps its pending reload (the AI's, or the player's last act); anyone else starts ready as before.
-    /// </summary>
-    private long FirstStrikeTick(EntityState e, long readyAt) =>
-        IsRanged(WeaponOf(e)) ? Math.Max(readyAt, Math.Max(e.Mind.AttackReadyTick, e.NextActTick)) : readyAt;
-
-    /// <summary>
     /// Defend step for a shooter whose foe is in range: shoot when ready, otherwise hold. False when the foe is not in range
     /// (or e carries no bow or crossbow), so the caller closes in or strikes at arm's length as before.
     /// </summary>
     private bool ShootStep(EntityState e, EntityState foe, long now)
     {
         if (e.Mind.Kind != ActionKind.Defend || !InShotRange(e, foe)) return false;
-        if (now >= e.Mind.AttackReadyTick && Shoot(e, foe, now))
-            e.Mind.AttackReadyTick = now + ReloadTicks(WeaponOf(e));
+        if (now >= e.ReloadReadyTick && now >= e.Mind.AttackReadyTick && Shoot(e, foe, now))
+            e.Mind.AttackReadyTick = now + options.Ecology.AttackIntervalTicks; // the blade is out by then, should the foe come close
         e.Mind.Path = null; // in range: no more walking
         e.Mind.PathIndex = 0;
-        ScheduleStep(e, Math.Max(now + 1, Math.Min(e.Mind.AttackReadyTick, now + MoveTicks(e))));
+        long ready = Math.Max(e.ReloadReadyTick, e.Mind.AttackReadyTick);
+        ScheduleStep(e, Math.Max(now + 1, Math.Min(ready, now + MoveTicks(e))));
         return true;
     }
 
