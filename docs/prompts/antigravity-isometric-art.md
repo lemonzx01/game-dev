@@ -831,3 +831,28 @@ with the oaks, the bigger trees come out smaller than asked. The villager is dra
 about 58 art px tall as asked; the pines are drawn coarser, at about 11.4 file px per art pixel (1.27 times chunkier).
 Defect: a small oak sprig floats on its own above the seedling (x 207-343, y 957-1117). It is a separate shape, so the
 cut drops it; no redo is needed for it.
+
+### 34. `34-pine-mature-true-size.png` (9:16, Gemini)
+Sent in the same chat with the image tool and the 9:16 aspect: the tall mature pine the line-up 33 leaves out. It also
+asks for one art pixel size for tree and villager and for nothing else in the picture, after 33's mixed sizes and stray
+sprig.
+```
+Create a NEW, separate image on a tall portrait 9:16 canvas (taller than wide). Same pixel art style and the same
+villager at the same size as the pine line-up image above. Draw ONE tall mature Scots pine at TRUE SIZE beside the
+villager: 15 m tall, about 9 times his height, a straight reddish-brown trunk bare for its lower half with a few broken
+branch stubs, and a flat-topped crown of layered needle tufts in its upper third, about 5 m across. The villager stands
+apart to the lower right of the trunk with a clear magenta gap, idle, facing down-right: the same peasant man as before,
+1.7 m tall, short brown hair, brown belted tunic, light grey trousers, brown shoes. Both stand on one baseline. View:
+classic 2:1 isometric three-quarter view from above, the same as before. The tree stands directly on the background: no
+ground patch, no grass, no soil, no shadow. Draw the pine and the villager with the same art pixel size: every art pixel
+one small sharp square of the same size. Needles drawn as chunky clumps of pixels lit from the upper left, deep
+blue-green with lighter tips, 1-pixel dark outlines, limited palette, no smooth shading, no gradients, no anti-aliased
+edges, no blur. Background: flat solid magenta #FF00FF with a clear magenta margin so nothing touches the canvas edge.
+Nothing else in the picture: no extra leaves or sprigs. No text, no frame.
+```
+Result of 34 (2026-12-09), `34-pine-mature-true-size.png` (from `Gemini_Generated_Image_iybpzhiybpzhiybp.jpeg`, 1536 x 2752).
+A tall pine with a flat-topped crown of layered tufts and a long bare reddish trunk with broken stubs and roots; the
+villager stands apart at the lower right; nothing else in the picture. The tree is 7.2 villager heights (2645 px against
+368 px), about 12.2 m (15 asked); the crown is 3.8 villager heights across, about 6.5 m (5 asked). The villager is drawn
+at about 6.35 file px per art pixel (about 58 art px tall), the tree at about 7.2 (1.13 times chunkier; 33's were 1.27).
+With 33 the pine has four sizes: about 1.15, 2.85, 4.7 and 12.2 m.
