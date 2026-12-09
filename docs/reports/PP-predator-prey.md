@@ -2,7 +2,8 @@
 
 **Outcome: no simulation change is kept.** No variant tried keeps wild wolves alive to day 240 on a single world, and every
 variant run on 20 worlds leaves fewer deer, sheep and rabbits than LR. Kept: a wild-wolf measure in WorldReport.
-The task waits on an owner decision (last section).
+The owner chose option B on 2026-12-09 (change the wolf's life history). Its screen, about 20 wolf variants on 6
+worlds, found no wolf that lasts either (section "Option B"). The task waits on a new owner decision (last section).
 
 ## Problem
 LR report findings 3 and 7 (K36 at integration): on long runs (realism preset, WorldReport opening: 128 × 128 map, 120
@@ -87,19 +88,120 @@ and `wolvesTamed`. A wolf counts as tamed from its `AnimalTamed` event or when i
 tame status never ends, so the events are exact. Its wild count matches the harness's own on seeds 4 and 6 (8 and 7 wild
 wolves at days 20 and 10, both with tamed wolves alive).
 
+## Option B: the wolf's life history (screened 2026-12-09)
+The owner chose B. It was screened with no simulation change:
+- WorldReport on this branch's build with `--species`, a copy of the species table with only the wolf changed;
+- realism preset, seeds 1–6 × 240 days, compared with LR on the same seeds;
+- carcass life changed through a scratch switch (the preset's carcasses last 4800 ticks, two days);
+- the last screen rebuilt the behaviour options ("Not kept" below) from their saved patch.
+
+The wolf today:
+
+| Life | Adult at | Wait between litters | Litter | Appetite |
+|---|---|---|---|---|
+| 70 days | 8 days | 10 days | 2 | 50 % (hunger rises at half the base rate) |
+
+Limits set before screening:
+
+| Setting | Allowed |
+|---|---|
+| Life | at most 140 days |
+| Adult at | 6–11 days |
+| Wait between litters | 10–25 days |
+| Litter | 2–3 |
+| Appetite | at least 46 %, never below 35 % |
+
+Appetite at or below the dragon's 30 % would make a wolf eat as rarely as a dragon. Variants outside the limits were run to see what it would take. "Killed" counts wolf deaths in fights.
+
+**With LR's behaviour** (wolves walk into town grounds):
+
+| Wolf (changes only) | Worlds | Wild breeding pair, day 240 | Wild peak, mean / max | Deer / sheep / rabbits per world, day 240 | Worlds without deer / sheep / rabbits | Wolf deaths per world: starved / killed / old age |
+|---|---|---|---|---|---|---|
+| none (LR) | 6 | 0 | 13.3 / 20 | 61 / 119 / 17 | 1 / 2 / 2 | 13.3 / 5.0 / 3.5 |
+| life 140 | 6 | 0 | 15.8 / 23 | 40 / 145 / 10 | 1 / 1 / 2 | 17.3 / 7.0 / 0.0 |
+| life 100, adult 11, wait 11 | 6 | 0 | 13.0 / 16 | 49 / 180 / 14 | 1 / 1 / 3 | 13.2 / 4.3 / 2.0 |
+| life 120, adult 11, wait 11 | 6 | 0 | 13.0 / 16 | 55 / 161 / 13 | 2 / 1 / 3 | 13.8 / 4.3 / 1.0 |
+| life 140, adult 11, wait 11 | 6 | 0 | 13.0 / 16 | 58 / 160 / 14 | 2 / 1 / 2 | 14.5 / 5.2 / 0.2 |
+| life 120, wait 11 | 5 | 0 | 14.4 / 22 | 40 / 179 / 6 | 1 / 1 / 3 | 18.2 / 4.2 / 0.0 |
+| litter 1 | 6 | 0 | 10.7 / 17 | 70 / 222 / 17 | 1 / 0 / 3 | 5.0 / 2.5 / 3.5 |
+| appetite 25 % | 6 | 0 | 39.7 / 65 | 27 / 76 / 0 | 3 / 2 / 6 | 49.2 / 24.8 / 16.2 |
+| life 120, litter 1, wait 11, appetite 35 % | 6 | 0 | 10.8 / 14 | 31 / 170 / 3 | 2 / 0 / 3 | 7.7 / 5.8 / 1.2 |
+| life 140, litter 1, wait 11, appetite 30 % | 6 | 0 | 12.3 / 18 | 40 / 120 / 9 | 2 / 1 / 2 | 9.8 / 9.3 / 0.3 |
+| life 140, litter 1, wait 11, appetite 25 % | 6 | 0 | 12.7 / 21 | 68 / 149 / 7 | 1 / 1 / 4 | 5.8 / 11.2 / 1.8 |
+| life 140, litter 1, wait 11, appetite 20 % | 6 | 0 | 11.8 / 23 | 79 / 206 / 22 | 0 / 1 / 2 | 4.8 / 9.8 / 3.8 |
+| life 168, litter 1, wait 11, appetite 20 % | 6 | 0 | 12.2 / 23 | 87 / 162 / 12 | 1 / 1 / 4 | 6.3 / 11.3 / 2.3 |
+| life 140, wait 39, appetite 25 % | 6 | 0 | 21.8 / 38 | 38 / 88 / 7 | 1 / 2 / 4 | 21.8 / 13.8 / 0.8 |
+| carcasses last 4 days | 2 | 0 | 22.0 / 32 | 14 / 53 / 0 | 0 / 1 / 2 | 26.5 / 9.0 / 4.0 |
+| carcasses last 6 days | 2 | 0 | 25.0 / 27 | 25 / 53 / 10 | 0 / 1 / 1 | 24.0 / 10.0 / 7.0 |
+| carcasses 4 days; life 140, litter 1, wait 11 | 2 | 0 | 12.0 / 14 | 31 / 134 / 0 | 1 / 0 / 2 | 6.0 / 9.5 / 0.0 |
+| carcasses 6 days; life 140, litter 1, wait 11 | 2 | 0 | 13.5 / 17 | 13 / 95 / 0 | 0 / 1 / 2 | 6.5 / 6.0 / 0.0 |
+
+The carcass runs on 2 worlds were cut short when the screen moved to the behaviour options.
+
+**With the behaviour options:** wolves stay out of town grounds, roam with new headings, and pups follow their mother.
+These were rebuilt from the saved patch (realism preset; no yearly litter limit):
+
+| Wolf (changes only) | Worlds | Wild breeding pair, day 240 | Wild peak, mean / max | Deer / sheep / rabbits per world, day 240 | Worlds without deer / sheep / rabbits | Wolf deaths per world: starved / killed / old age |
+|---|---|---|---|---|---|---|
+| none | 6 | 0 | 35.2 / 48 | 5 / 6 / 0 | 5 / 5 / 6 | 44.3 / 1.2 / 3.7 |
+| life 140, litter 1, wait 11 | 6 | 0 | 13.8 / 20 | 18 / 41 / 0.3 | 2 / 3 / 5 | 18.0 / 1.8 / 0.0 |
+| carcasses last 4 days | 6 | 0 | 42.0 / 53 | 7 / 13 / 0 | 5 / 5 / 6 | 58.3 / 1.7 / 4.2 |
+| carcasses 4 days; life 140, litter 1, wait 11 | 6 | 0 | 18.3 / 27 | 16 / 42 / 0 | 3 / 3 / 6 | 21.0 / 3.5 / 1.3 |
+| life 140, litter 1, wait 11, appetite 25 % | 6 | 0 | 21.7 / 37 | 14 / 26 / 4 | 4 / 3 / 4 | 22.3 / 12.8 / 2.7 |
+| life 140, litter 1, wait 11, appetite 20 % | 6 | 0 | 24.2 / 52 | 17 / 43 / 7 | 3 / 4 / 4 | 20.8 / 12.5 / 4.0 |
+
+No wild wolf is alive at day 240 in any of these 36 runs.
+
+1. **No wolf lasts.** No variant has a wild breeding pair at day 240 on any world. The only wild wolves left at the end are
+   lone females, on 2 of 6 worlds, with life 168 and appetite 20 %. On other worlds the wolves still alive are tamed town
+   wolves, which do not count.
+2. **Inside the limits little changes.** Longer lives, later adulthood and longer waits leave the peak at 13–16 and the
+   wolves still starve (13–18 per world) once the prey near them are eaten.
+3. **Eating less moves the deaths to the towns.** At appetite 20–25 % with single pups, starvation falls from 13.3 to 5–6
+   per world, but fights kill 10–11 wolves per world instead of 5. The wolves live long enough to keep walking into town
+   grounds, where the guards kill them (finding 2). Appetite 25 % with litters of 2 booms (peak 40, at most 65) and
+   leaves no rabbits on any of the 6 worlds.
+4. **Longer-lasting carcasses feed more wolves; they do not cut kills.** Nothing ties a wolf to its kill: it remembers
+   the meal, but no rule reads that memory, so it drifts away and the next hungry wolf that passes eats the rest. A
+   code read with a count over 3 worlds × 120 days found:
+   - kills per wolf-year fall 27 % at 4 days and 33 % at 6 days;
+   - but wolf-days rise 50–64 % and total kills rise 10 %.
+
+   Over 240 days (2 worlds each) the peak rises to 22–25 and more wolves starve. Longer-lasting carcasses also stay
+   rotting longer near herbivores, which can catch fever from them.
+5. **The behaviour options make it worse.** With wolves kept out of town grounds, fights kill only 1–2 wolves per world
+   instead of 5. Nothing else holds the wolves back:
+   - The unchanged wolf peaks at 35 (at most 48). It leaves no rabbits on any world and no deer or sheep on 5 of 6, and
+     44 wolves starve per world.
+   - Single pups with a 140-day life keep the peak at 14 (at most 20). The wolves still eat the rabbits out on 5 of 6
+     worlds and then starve (18 per world).
+   - Longer-lasting carcasses raise the peak again: 42, or 18 with single pups.
+   - Eating less (20–25 %) gives peaks of 22–24 (at most 52), and 12–13 wolves per world die in fights.
+
+**Option B does not meet the acceptance on this map.** That holds inside the limits and outside them, with LR's
+behaviour and with the behaviour options. No variant keeps a wild breeding pair to day 240 on any of 6 worlds, so none
+went on to 20 worlds. The wolves die in one of three ways:
+- inside the limits, they starve once the prey near them are eaten;
+- when they eat less, the towns kill them;
+- with the options, they boom and empty the map.
+
+Even the smallest peak (14 wolves) ate the rabbits out. The prey on this map seem unable to carry that many wolves for
+long. This is an estimate: it was not tested with fewer wolves at a fixed number. Nothing from the screening is kept.
+
 ## Decision for the owner
-Each option is untested on this problem.
+The owner chose B on 2026-12-09. It does not work on this map (section above). The remaining options are untested on
+this problem.
 - **A. Wolves arrive from outside the map.** When a map has no wild breeding pair, a pair walks in from the map edge (for
   example once a year in spring). Needs the owner's OK: the acceptance rules out animals from nothing. Cost: one task (a
   realism option with a saved timer, tests, a 20-world run). Wolves stay by construction, but each arrival repeats LR's
   boom and crash on the prey unless arrivals are rare and small.
-- **B. Change the wolf's life history.** For example a longer life (wolves live 70 days, deer 60, people 200), so each wolf
-  gets more breeding seasons, or a smaller appetite, so fewer kills feed it; aimed at fewer wolves that last longer
-  (finding 6: births run below deaths). Cost: a screening run first, with no code: WorldReport loads a species
-  table with `--species <json>` (about an hour of machine time per variant at 20 worlds × 240 days); then a small change to
-  the realism preset. It may not be enough on a map this size, and it changes how dangerous wolves are.
+- ~~B. Change the wolf's life history.~~ Screened above: no variant works.
 - **C. Accept that wolves die out on long runs.** Wolves stay an early threat (days 0–100) that the towns wear down (finding
   2); PP closes as not met and K36 goes to KNOWN_ISSUES as known behaviour. Cost: none.
+- **D. Feed the wolves from the prey side.** Rabbits and deer breed on more days of the year or in larger litters, or
+  have refuges where wolves do not hunt, so the map carries a few wolves. Untested. It changes other species, which
+  option B's screening ruled out, and every herbivore's numbers with them. Cost: a screen like option B's with
+  `--species`, then a realism change.
 
 ## Not kept: the behaviour options, for a rebuild
 Written as realism options with 13 tests, then removed when the runs above failed:

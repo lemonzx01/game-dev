@@ -16,9 +16,23 @@ On this branch: `Tests/WorldReport/Program.cs` reports wild wolves (`wildWolves`
 `wildAdultMales`, `wolvesTamed` in SUMMARY); the report and this handoff. Simulation is LR's (schema 30, golden
 `BE7EB41E…`, Simulation.Tests 248/248). The removed options are described in the report for a rebuild.
 
-**Owner decision needed (one of, each untested):** A. wolves arrive from the map edge when no wild pair is left (needs the
-owner's OK, one task); B. change the wolf's life history (longer life or smaller appetite; screen first with WorldReport
-`--species`, no code); C. accept that wolves die out on long runs (PP closes as not met, K36 to KNOWN_ISSUES).
+**Option B screened (2026-12-09): not met; nothing kept.** The owner chose B, changing the wolf's life history. About 20
+wolf variants ran on seeds 1–6 × 240 days, with no code change:
+- life 100–168 days, adult at 8–11, a 10–39 day wait between litters, litters of 1–2, appetite 20–50 %;
+- carcasses lasting 2, 4 or 6 days;
+- both on LR's behaviour and with the behaviour options rebuilt from the saved patch.
+
+None keeps a wild breeding pair to day 240 on any world. The wolves die in one of three ways: inside the gameplay
+limits they starve; eating less, the towns kill them; with the options, they boom and eat the rabbits out.
+
+Scratch tools, outside the repository, in the session scratchpad: `lh/` holds the species variants, the job lists and
+`lhsum.py`; `wr-opt/` and `sim-opt/` hold the options build. Tables are in the report, section "Option B".
+
+**Owner decision needed:**
+- A. Wolves arrive from the map edge when no wild pair is left. Needs the owner's OK; one task.
+- C. Accept that wolves die out on long runs. PP closes as not met; K36 goes to KNOWN_ISSUES.
+- D. Make the prey carry a few wolves: prey breed on more days, have larger litters, or have refuges. Untested, and it
+  changes other species.
 **Stacked on LR** (`feat/LR-longrun` 498eb2a, unmerged): LR changed `RoamsForNeeds` and lets hungry sheep graze outside their
 pen, both of which this task touches, and the A/B baseline is LR, not main. Merge LR first.
 
