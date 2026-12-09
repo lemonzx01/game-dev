@@ -287,7 +287,7 @@ public sealed partial class SimulationWorld
             writer.Write(e.NextActTick);
             writer.Write(e.UnreachableFoe);
             writer.Write(e.UnreachableUntil);
-            writer.Write(e.ReloadReadyTick); // RG (schema 30)
+            writer.Write(e.ReloadReadyTick); // RG (schema 32)
         }
         writer.Write((uint)deaths.Count);
         foreach (var r in deaths)

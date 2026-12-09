@@ -77,8 +77,8 @@ The options not chosen then (C was chosen in the second decision, above):
 - C. Accept that wolves die out on long runs.
 - D. Make the prey carry a few wolves.
 
-**Stacked on LR** (`feat/LR-longrun` 498eb2a, unmerged): LR changed `RoamsForNeeds` and lets hungry sheep graze outside their
-pen, both of which this task touches, and the A/B baseline is LR, not main. Merge LR first.
+**Stacked on LR** (`feat/LR-longrun` 498eb2a, merged first in b339c28): LR changed `RoamsForNeeds` and lets hungry sheep graze
+outside their pen, both of which this task touches, and the A/B baseline is LR, not main.
 
 Problem (K36 at integration, see `docs/reports/LR-longrun.md` findings 3 and 7): on long runs (realism preset) wolves eat
 every herbivore within reach and then starve; every one of 20 worlds loses its wolves by about day 70–140 (every wolf,

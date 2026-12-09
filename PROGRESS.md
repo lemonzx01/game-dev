@@ -7,10 +7,10 @@ T001–T014 DONE and merged to main (2026-11-24; T003–T014 merged by owner ins
 ## Handoff log
 
 ### 2026-12-09 | Claude Code | LR, MKT, RG and PP integrated on main (not pushed)
-- Merged in the order LR, MKT, RG, PP; state schemas renumbered LR 30, MKT 31, RG 32 (golden `C33CC8E1…`). After the last merge: Simulation.Tests 268/268, Game build 0 warnings, 7 Godot acceptances pass, WorldReport builds (one old warning) and reports both RG's and PP's wolf counts. COL (paused, stacked on MKT) and ISO (in progress) are not merged.
+- Merged in the order LR, MKT, RG, PP; state schemas renumbered LR 30, MKT 31, RG 32 (golden `C33CC8E1…`). After the last merge: Simulation.Tests 268/268, Game build 0 warnings, 7 Godot acceptances pass, WorldReport builds (one old warning) and reports both RG's and PP's wolf counts. COL (paused, stacked on MKT) and ISO (in progress) are not merged. Review (7 agents): comment and doc fixes only; with default options, and with the realism preset's new features off, runs are identical to main (6 worlds x 60 days, daily digests); each feature alone is identical to its own branch; a save/load sweep of the full preset (6 worlds x 60 days, reload every 97 ticks) stayed identical. 10 worlds x 60 days on the full preset: wolves alive on all, towns 2/2, starvation 4.5% of deaths, 56 sales, 104 shots.
 
 ### 2026-12-09 | Claude Code | PP predator-prey closed (acceptance not met) and merged
-- Owner decision C: nothing kept wild wolves to day 240 (behaviour options, caps, about 20 wolf life histories, map-edge arrivals A, reverted). Merged: the report and the WorldReport wild-wolf measures; K36. COL waited for a K36 fix and needs a new resume condition from the owner.
+- Owner decision C: no variant kept a wild wolf population to day 240 (behaviour options, caps, about 20 wolf life histories, map-edge arrivals A, reverted; A's pairs alive at day 240, on 8 of 20 worlds, were mostly that year's arrivals or their pups). Merged: the report and the WorldReport wild-wolf measures; K36. COL waited for a K36 fix and needs a new resume condition from the owner.
 
 ### 2026-12-09 | Claude Code | RG ranged guards merged
 - About a third of guards shoot a bow and a third a crossbow (realism preset); event `Shot` (226), possession verb `Shoot`. 20 worlds x 240 days against main: rabbits +7 a world at day 120; deer, sheep and people level; wolves still die out. K41, P5. No archer sprites or arrows on screen yet.

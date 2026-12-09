@@ -25,7 +25,7 @@
 - Strength (R2): a guard is reckoned by one blow of its weapon (bow 200,000, crossbow 450,000, spear 350,000). A lone
   archer still takes on a wolf; every lone guard still falls back from a dragon and raises the alarm (see Limits).
 - Possession: new verb `Shoot` (8), only for a bow or crossbow guard, at the weapon's reload pace; `Attack` is the blade.
-- Schema 30: the new config and the reload are in the state hash, the reload is saved, and the golden hash is re-pinned.
+- Schema 30 on the branch (32 on main, after LR and MKT): the new config and the reload are in the state hash, the reload is saved, and the golden hash is re-pinned.
   Options are saved as JSON, so saves carry the setting.
 
 ## Evidence

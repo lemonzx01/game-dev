@@ -21,7 +21,7 @@ all wood: 312 wood units against 48 food).
   such a town kept its members on failing wood trips while below WoodTarget and could not send a trader until bought wood
   lifted it there.
 - Starting coins are 250 in the preset (was 100), enough for a treeless town to buy a house's wood at the 300% price ceiling.
-- Prices, events and the Default options are unchanged. State schema 30 (`Settlement.NoTimber`; older saves are rejected,
+- Prices, events and the Default options are unchanged. State schema 30 on the branch, 31 on main (`Settlement.NoTimber`; older saves are rejected,
   as before).
 
 ## Measured (Tests/WorldReport, realism preset, 60 days)

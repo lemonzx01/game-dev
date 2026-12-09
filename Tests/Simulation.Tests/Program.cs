@@ -38,6 +38,11 @@ using System.Reflection.PortableExecutable;
     .. RGTests.Cases
 ];
 if (args.Length > 0) cases = cases.Where(c => c.Name.StartsWith(args[0], StringComparison.Ordinal)).ToArray(); // e.g. "MKT" runs one task's groups
+if (args.Length > 0 && cases.Length == 0)
+{
+    Console.Error.WriteLine($"No test group starts with '{args[0]}' (case-sensitive)");
+    return 1;
+}
 int failures = 0;
 foreach (var test in cases)
 {

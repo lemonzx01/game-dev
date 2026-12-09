@@ -49,6 +49,6 @@ measurements and limits: `docs/reports/RG-ranged-guards.md`.
 
 ## Next steps
 - Merged to main 2026-12-09 (owner's approval); push awaits the owner. Limits are K41 and P5 in KNOWN_ISSUES.
-- ISO / presentation: archer and crossbow sprites from `EntityDetails.Weapon` (art on `feat/ISO-isometric`); draw an
+- ISO / presentation: archer and crossbow sprites from `EntityDetails.Weapon` (sheets 26–27, prompts on `feat/ISO-isometric`; the images are untracked in the main checkout's `Assets/Source/iso-art-2026-12-08/`, not yet committed); draw an
   arrow or bolt for `Shot`; a possession key for `Shoot` in `PossessionController.cs`; a line for `Shot` in the event feed.
 - Later design: arrows as a resource, misses and line of sight, wolves fleeing archers.
