@@ -918,8 +918,68 @@ patch, no shadow, no text, no frame. Flat solid magenta #FF00FF background with 
 the canvas edge.
 ```
 
+Result of 35b (2026-12-09, Antigravity, 1024 x 1024): not usable. The house is the same image as 35 (0.4 % of its
+pixels differ); only the villager was redrawn, smaller (129 px) and blurred rather than in clean pixels. Against him the
+house is now 7.0 x 7.65 villager heights (121 % and 111 % of true size), but its art pixel is still about 3.9 image px
+and his about 2.2, so the two do not share a grid.
+
+**What 35 and 35b show, with 28-34.** The generators draw pixel art about 240-270 art pixels along the short side of an
+image whatever its aspect (16:9: 28 271, 30b 267; 9:16: 34 242; 1:1: 35 262) and about 430-480 along the long side;
+asked for finer pixels, 30b moved from 213 to 267 on the short side and 35b not at all. With the villager at 58 art px:
+- a two-storey house on a true 2:1 cell (6 m = 334 px wide) is about 334 x 400 art px: over the limit on both sides,
+  so it cannot be drawn at one texel per art pixel in one image. Even the one-storey cottage (about 334 x 314) was
+  squeezed to 81 % of its height in 30b;
+- on a 204 px cell (the handoff's 35 px per metre plan: the ground at about 0.6 of true size, heights true) the same
+  house is about 204 x 350 and fits a 9:16 image, with the villager in the empty corner below the house's right side;
+- the dragon's walk poses fit 16:9 like 28 and 29b. An attack pose with raised wings would not (about 350 x 400), so
+  the attack prompts keep the wings spread low and the fire forward.
+
+The cell size is an open decision in the ISO handoff; 36 and the house redraws wait for it.
+
+### 37. `37-dragon-true-size-walk.png` (16:9, Antigravity)
+Attach: `28-dragon-true-size-idle.png` (the design, size and pixel scale to keep exactly), `12c-dragon.png` (its top row
+is the walking pose wanted), `05-villager.png` (the person, for size).
+```
+Isometric pixel art, ONE large creature on a 16:9 canvas, for a medieval village simulation. The same red dragon as in
+the attached true-size dragon image, at exactly the same size and pixel scale, with the same villager at the same size
+as there. Keep its design exactly: deep red armoured scales, gold horns and spine tips, cream belly plates, a
+crocodile-raptor head, two hind legs, the wings are its forelimbs (no separate front legs), a long tail tapering to a
+plain point.
+Pose: WALKING, mid-stride, facing DOWN-RIGHT toward the viewer, like the walking dragons in the top row of the attached
+12c sheet: one hind leg stepping forward and the other pushing back, the folded wings used as front legs with the wing
+claws on the ground, the head held forward and a little low, the tail trailing back toward the upper left.
+The villager stands idle, facing down-right, STANDING APART from the dragon: a clear magenta gap at least as wide as he
+is between him and every part of the dragon. He must not touch or overlap the dragon.
+Same pixel art as the attached true-size image: limited palette, 1-pixel dark outlines, every art pixel a sharp 3x3
+square, no smooth shading, no gradients, no anti-aliased edges.
+Nothing else in the picture. A clear magenta margin around the dragon and the villager; nothing touches the canvas edge.
+Light from the upper left. Flat solid magenta #FF00FF background, no ground, no shadow, no text.
+```
+
+### 38. `38-dragon-true-size-walk-back.png` (16:9, Antigravity)
+Send after 37 is checked.
+Attach: `29b-dragon-true-size-idle-back.png` (the back view, size and pixel scale to keep exactly), `12c-dragon.png`
+(its bottom row is the walking pose wanted), `05-villager.png`.
+```
+Isometric pixel art, ONE large creature on a 16:9 canvas, for a medieval village simulation. The same red dragon as in
+the attached true-size dragon image, at exactly the same size and pixel scale, with the same villager at the same size
+as there. Keep its design exactly: deep red armoured scales, gold horns and spine tips, cream belly plates, a
+crocodile-raptor head, two hind legs, the wings are its forelimbs (no separate front legs), a long tail tapering to a
+plain point.
+Pose: WALKING, mid-stride, facing UP-RIGHT, away from the viewer, like the walking dragons in the bottom row of the
+attached 12c sheet: its body runs diagonally from the tail at the lower left to the head at the upper right; we see its
+back, the spine ridge and the folded wings from behind, one hind leg stepping forward and the other pushing back, the
+wing claws on the ground; no belly plates show.
+The villager stands idle, seen from behind (facing up-right), STANDING APART from the dragon: a clear magenta gap at
+least as wide as he is between him and every part of the dragon. He must not touch or overlap the dragon.
+Same pixel art as the attached true-size image: limited palette, 1-pixel dark outlines, every art pixel a sharp 3x3
+square, no smooth shading, no gradients, no anti-aliased edges.
+Nothing else in the picture. A clear magenta margin around the dragon and the villager; nothing touches the canvas edge.
+Light from the upper left. Flat solid magenta #FF00FF background, no ground, no shadow, no text.
+```
+
 ### 36. `36-house-tile-true-size.png` (1:1, Antigravity)
-Send after 35 is checked.
+On hold: waits for the cell size (see "What 35 and 35b show").
 Attach: `03-houses.png` (the design: top right), `30b-cottage-true-size.png`, `05-villager.png`.
 Target: an L-shaped stone house on the same 6 m cell as the other two (the game picks one of the three designs for each
 house cell, so they share one footprint). Two wings 3.5 m wide at a right angle along the two back sides, leaving a
