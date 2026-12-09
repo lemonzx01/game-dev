@@ -42,6 +42,12 @@ Task ID: ISO | agent: Claude Code (Antigravity drew the art and made a first imp
   - This settled the world scale: 204 px cells with true heights (the ground drawn at about 0.6 of true size, as many
     isometric games do) let every building be drawn at one texel per art pixel, where 333 px cells would need buildings
     drawn at half resolution and shown at 2x. The owner chose 204 px (below, "World scale decided: 204 px cells").
+  - Houses on the 204 px cell (prompts 39-40, batch 9): 39, the thatched cottage, has the narrow, tall shape and is kept
+    (on its own grid its footprint is 185 art px, 91 % of the cell; its door 0.83 of a 58 px person). 39b (worded more
+    strongly) and 40 (the two-storey slate house, 63 % of the asked height, storeys lower than a person) are not
+    usable. Antigravity draws houses at 63-85 % of the asked height against the villager however it is asked. Open with
+    the owner: the slate and tile houses in Gemini (whose 30b got the door right), or raising walls in the importer by
+    repeating rows of the wall band (an edit of the drawn art). Nothing is imported yet.
 - **Owner art direction (2026-12-09): keep the drawn detail.** The owner saw the tamed wolf at game size (10 px) and
   could not make it out. They asked that in-game sprites look like the source sheets: nothing shrunk to mush, nothing
   added, only the sizes differ between things. When ISO resumes:
