@@ -67,15 +67,27 @@ public sealed partial class SimulationWorld
 
     internal long TradeDealScans { get; private set; }
 
-    private (bool NeedFood, bool NeedWood, bool CanPayFood, bool CanPayWood) BuyerSignature(Settlement s) =>
+    /// <summary>
+    /// What cached trade plans read from a town: whether it needs each good, can pay for it, and (K40) whether goods on the road
+    /// already cover the need. A change to any of it moves the market revision, so cached deals never act on a stale view.
+    /// </summary>
+    private (bool NeedFood, bool NeedWood, bool CanPayFood, bool CanPayWood, bool FoodCovered, bool WoodCovered) BuyerSignature(Settlement s) =>
         (s.Food < BuyLevel(s, ResourceKind.Food), s.Wood < BuyLevel(s, ResourceKind.Wood),
-         s.Coins >= Price(s, ResourceKind.Food), s.Coins >= Price(s, ResourceKind.Wood));
+         s.Coins >= Price(s, ResourceKind.Food), s.Coins >= Price(s, ResourceKind.Wood),
+         Covered(s, ResourceKind.Food), Covered(s, ResourceKind.Wood));
 
     private static long Stock(Settlement s, ResourceKind kind) => kind == ResourceKind.Wood ? s.Wood : s.Food;
 
     /// <summary>
-    /// K40: goods booked for a town and still on the road (a trader with this partner and cargo). Derived from the traders and
-    /// never saved; recounted when the market revision moves, which every booking, sale and failed trip bumps (NeedTrade).
+    /// K40, need-driven trade: the goods on the road to a town already bring it up to its buy level, so no seller sends it more.
+    /// With nothing on the road it is simply "does not need it".
+    /// </summary>
+    private bool Covered(Settlement p, ResourceKind kind) => TradeCfg.NeedTrade && Stock(p, kind) + Inbound(p, kind) >= BuyLevel(p, kind);
+
+    /// <summary>
+    /// K40: goods booked for a town and still on the road (a living trader with this partner and cargo). Derived from the traders
+    /// and never saved; recounted when the market revision moves, which every booking, sale, failed trip and death of a member
+    /// bumps (NeedTrade).
     /// </summary>
     private long Inbound(Settlement p, ResourceKind kind)
     {
@@ -121,7 +133,7 @@ public sealed partial class SimulationWorld
         ? Stock(s, kind) >= KeepLevel(s, kind) + TradeCfg.LoadUnits
         : Stock(s, kind) >= (long)TradeCfg.SurplusFactor * Math.Max(1, kind == ResourceKind.Wood ? TownCfg.WoodTarget : TownCfg.FoodTarget);
 
-    private void InvalidateSettlementEconomy(Settlement s, (bool, bool, bool, bool) before)
+    private void InvalidateSettlementEconomy(Settlement s, (bool, bool, bool, bool, bool, bool) before)
     {
         s.CachedDealRevision = -1;
         settlementViews = null;
@@ -156,7 +168,7 @@ public sealed partial class SimulationWorld
             foreach (var p in buyers)
             {
                 if (p == s || s.BlockedBuyers.ContainsKey(p.Id)) continue;
-                if (TradeCfg.NeedTrade && Stock(p, kind) + Inbound(p, kind) >= BuyLevel(p, kind)) continue; // K40: covered by loads on the road
+                if (Covered(p, kind)) continue; // K40: the goods on the road to it already cover its need
                 int d = Math.Max(Math.Abs(p.X - s.X), Math.Abs(p.Y - s.Y));
                 if (d < bestDistance) { best = p; bestDistance = d; }
             }
