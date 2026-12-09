@@ -584,3 +584,37 @@ after the shot, reloading (foot in the stirrup, pulling the string back).
 Feet on the same baseline in every frame, frames evenly spaced with magenta gaps, no frame borders or grid lines.
 Crisp pixel art scaled up 8x nearest-neighbor, flat magenta #FF00FF background, no text.
 ```
+
+## Batch 8 (2026-12-09): real proportions for big things
+The owner chose real proportions for everything ("เอาตามสัดส่วนจริงเลย"). The dragon, houses, trees and ground are
+drawn at true size against the ~58 px person (about 34 px per metre). Targets from the real-size table above: dragon
+221 px tall and 544 px nose to tail; cottage 204 px wide; storehouse 408 px; deciduous tree 340 px tall; pine 408 px;
+well 102 px; ground cell 204 x 102 px.
+
+Antigravity's image tool returns 1344 x 756 images; it saves JPEG output converted to PNG. One true-size dragon
+therefore fills a whole image. Each big sheet carries a small reference villager at true scale, and the importer
+samples the sheet so that he comes out 58 px tall. The pixel art is enlarged 3x, so one art pixel lands at about
+1.5 px, like the villager sheet.
+
+Prompt 28 is a single-pose test: can the tool draw a big creature at true size with fine pixels? The rest of the
+batch follows from its result.
+
+### 28. `28-dragon-true-size-idle.png` (16:9)
+Attach: `12c-dragon.png` (the dragon's design), `05-villager.png` (the person, for size).
+```
+Isometric pixel art, ONE large creature on a 16:9 canvas, for a medieval village simulation. The red dragon from the
+attached dragon sheet, keeping its design exactly: deep red armoured scales, gold horns and spine tips, cream belly
+plates, a crocodile-raptor head, two hind legs, the wings are its forelimbs (no separate front legs), a long tail
+tapering to a plain point.
+TRUE SIZE: beside its feet stands the villager from the attached villager sheet, idle, facing down-right, as a size
+reference. The dragon stands 3.8 times as tall as the villager (6.5 m against 1.7 m) and is 9.4 times his height from
+nose to tail tip (16 m). The dragon is huge next to him: do not shrink it to make room; it fills most of the canvas
+width.
+Pose: standing still, wings folded, facing DOWN-RIGHT toward the viewer in the same three-quarter isometric view as
+the attached sheets: we see its face, chest and right side; the tail trails back toward the upper left.
+Pixel art: limited palette of about 16 colours, 1-pixel dark outlines, drawn so the villager is about 40 art pixels
+tall, then the whole image enlarged exactly 3x with nearest-neighbour so every art pixel is a sharp 3x3 square. No
+smooth shading, no gradients, no anti-aliased edges.
+A clear magenta margin around the dragon and the villager; nothing touches the canvas edge.
+Light from the upper left. Flat solid magenta #FF00FF background, no ground, no shadow, no text.
+```
