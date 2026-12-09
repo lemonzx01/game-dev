@@ -1,16 +1,23 @@
 # Handoff PP — predator–prey balance (Claude Code, 2026-12-09)
 
-State: BLOCKED on an owner decision (2026-12-09). Option A (wolves arrive from the map edge) is built and committed
-(85dd70c); it does not meet the acceptance, nor does A with a prey check; other arrival rules were not tried.
-Recommended: take A out and close PP (report, "Decision for the owner"). Agent: Claude Code. Branch
-`feat/PP-predator-prey`, worktree `worktrees/PP-claude`.
+State: REVIEW (2026-12-09): closed by the owner's decision C; acceptance not met. Option A (wolves arrive from the map
+edge) is taken out (revert e33afad). The branch now carries the report, this handoff and the WorldReport wild-wolf
+measures; its code is otherwise LR's. Not merged, not pushed: merge after LR, with the owner's approval. At
+integration: K36 into KNOWN_ISSUES (the row is in the report, section "Decision") and a PP row in TASKS.md (closed,
+acceptance not met). Agent: Claude Code. Branch `feat/PP-predator-prey`, worktree `worktrees/PP-claude`.
 
-**Option A built (2026-12-09): acceptance NOT MET.** Report section "Option A". `BodyConfig.ArrivalSpecies` (the realism
+**Owner decision (2026-12-09, second): C.** Asked to choose between C (recommended), A with a prey check, A as built, a
+pack-model task and D, the owner answered "เอาที่นายแนะนำอะ". A is reverted (e33afad): Simulation, Game and
+Simulation.Tests are identical to `feat/LR-longrun` 498eb2a again, the state schema is LR's 30 and the golden hash LR's
+`BE7EB41E…`. Checks after the revert: Simulation.Tests 248/248; `Headless 42 100` prints the pinned line; the Game
+solution builds with 0 warnings; the 7 Godot acceptance scenes pass; WorldReport builds (one old warning).
+
+**Option A built (2026-12-09), then taken out (e33afad): acceptance NOT MET.** Report section "Option A". `BodyConfig.ArrivalSpecies` (the realism
 preset sets the wolf when the species table has a breeding, wild wolf): at the first tick of each year with no wild
 adult pair left, a female and a male arrive on one grass or forest edge tile of the main land, more than 18 tiles from
 towns and 8 from other wolves, picked by a stateless hash of (seed, year). Event `EntityArrived` (208), critical, kept in
 the history, shown in the event feed. State schema 32, golden `03C13369…`; Simulation.Tests 259/259 (11 PP groups, each
-of 10 rule mutations caught); the 7 Godot acceptance scenes pass.
+of 10 rule mutations caught); the 7 Godot acceptance scenes passed.
 - 20 worlds × 240 days against LR: a wild pair at day 240 on 8 worlds (LR 0), but 7 of them had a pair arrive on day 224.
   Each pair breeds once and starves within weeks; sheep −35 per world (t −3.9), rabbits gone on 8 worlds (LR 6),
   starvation +11.8 (all wolves), predation +47.
@@ -40,10 +47,10 @@ locks the age structure (the founders and first litters fill it, then all turn e
 (2.94 against 3.56 per 100 wolf-days on LR), and the wolf's life history (70-day life, about two breeding seasons, usually
 one litter of 2 per season) leaves little room for a population this small.
 
-On this branch: option A (schema 32, golden `03C13369…`, Simulation.Tests 259/259; LR's was schema 30, `BE7EB41E…`,
-248/248); `Tests/WorldReport/Program.cs` reports wild wolves (`wildWolves`, `wildWolfPeak`, `wildAdultFemales`,
-`wildAdultMales`, `wolvesTamed`) and arrivals (`wolfArrivals`, `wolfArrivalDays`, `arrivedAlive`, `pupsOfArrivals`)
-in SUMMARY; the report and this handoff. The removed options are described in the report for a rebuild.
+On this branch: `Tests/WorldReport/Program.cs` reports wild wolves (`wildWolves`, `wildWolfPeak`, `wildAdultFemales`,
+`wildAdultMales`, `wolvesTamed`) in SUMMARY; the report and this handoff. Option A (schema 32, golden `03C13369…`,
+Simulation.Tests 259/259) and its arrival fields in SUMMARY were reverted (e33afad); `git show 85dd70c` has them. The
+removed behaviour options are described in the report for a rebuild.
 
 **Option B screened (2026-12-09): not met; nothing kept.** The owner chose B, changing the wolf's life history. About 20
 wolf variants ran on seeds 1–6 × 240 days, with no code change:
@@ -57,7 +64,7 @@ limits they starve; eating less, the towns kill them; with the options, they boo
 Scratch tools, outside the repository, in the session scratchpad: `lh/` holds the species variants, the job lists and
 `lhsum.py`; `wr-opt/` and `sim-opt/` hold the options build. Tables are in the report, section "Option B".
 
-**Owner decision (2026-12-09): option A.** Asked to choose between A, C and D with A recommended, the owner answered
+**Owner decision (2026-12-09, first): option A.** Asked to choose between A, C and D with A recommended, the owner answered
 "เอาที่นายแนะนำอะ". So when a map has no wild breeding pair left, a wolf pair arrives from outside at the map edge. This
 is the owner's agreement to the acceptance exception "no immigration at the map edge unless the owner agrees". It was
 built as a realism option on this branch (85dd70c); see "Option A built" above.
@@ -73,8 +80,9 @@ Problem (K36 at integration, see `docs/reports/LR-longrun.md` findings 3 and 7):
 every herbivore within reach and then starve; every one of 20 worlds loses its wolves by about day 60–140, and prey that
 survive do so only after the wolves are gone. Prey breed in spring and summer only; wolves hunt all year.
 
-Areas: Simulation (predation, breeding, species data, arrivals), Game/Presentation/EventFeed.cs (the EntityArrived feed
-line), Tests/Simulation.Tests, Tests/WorldReport, docs/reports/PP-*.md. Not TASKS/PROGRESS/KNOWN_ISSUES (integration).
+Areas, net of the revert: Tests/WorldReport, docs/reports/PP-predator-prey.md, docs/handoffs/PP.md (option A had also
+touched Simulation, Game/Presentation/EventFeed.cs and Tests/Simulation.Tests). Not TASKS/PROGRESS/KNOWN_ISSUES
+(integration).
 
 Acceptance (fixed 2026-12-09, before design; realism preset, WorldReport opening, 20 seeds × 240 days, against LR):
 - wild wolves alive at day 240 on at least 15 of 20 worlds (LR: 0 of 20); a closed 128 × 128 map with towns cut out holds
@@ -88,5 +96,6 @@ Acceptance (fixed 2026-12-09, before design; realism preset, WorldReport opening
 - Default options unchanged (golden hash moves only with the schema); save/load continues identically; step time not
   measurably worse (timed one run at a time).
 
-Schema chain: MKT, LR and RG each take 30. PP, stacked on LR, uses 32 here (the golden pinned to it); at integration the
-schemas are renumbered in merge order and the golden re-pinned.
+Schema chain: MKT, LR and RG each take 30; at integration the schemas are renumbered in merge order and the golden
+re-pinned. PP has no schema change of its own now (A, which used 32, is reverted), so merging it after LR needs no
+re-pin.

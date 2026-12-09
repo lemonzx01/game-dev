@@ -1,14 +1,15 @@
 # PP — predator–prey balance: acceptance not met (Claude Code, 2026-12-09)
 
-**Outcome: acceptance not met; the task waits on the owner (section "Decision for the owner").** No variant tried keeps a
-wild wolf population to day 240. The behaviour options and caps (first sections) and about 20 wolf life histories (option
-B) leave no wild pair on any world. Option A, built and tested on this branch, has a pair of wolves walk in at the map
-edge each year once none is left: a pair is alive at day 240 on 8 of 20 worlds, nearly always that year's arrival or its
-pups, and the visits cost the towns' sheep (−35 per world, t −3.9). Screens without deer and rabbit taming, with a prey
-check and on one larger map with the same towns all lose their wolves too. On most worlds the founders boom, eat the wild
-prey down within one or two breeding seasons and starve; on the rest (9 of 20 LR worlds) they never pass 13 and still die
-out while prey they do not reach is alive (22–74 deer, mostly tamed herds near the towns). Kept on the branch: option A
-(to be taken out if the owner agrees) and wild-wolf measures in WorldReport.
+**Outcome: acceptance not met; closed by the owner's decision C (2026-12-09, section "Decision"): option A taken out
+and the wolves' die-out recorded as known behaviour (K36 at integration).** No variant tried keeps a wild wolf
+population to day 240. The behaviour options and caps (first sections) and about 20 wolf life histories (option B) leave
+no wild pair on any world. Option A, built and tested on this branch and then reverted, had a pair of wolves walk in at
+the map edge each year once none was left: a pair was alive at day 240 on 8 of 20 worlds, nearly always that year's
+arrival or its pups, and the visits cost the towns' sheep (−35 per world, t −3.9). Screens without deer and rabbit
+taming, with a prey check and on one larger map with the same towns all lose their wolves too. On most worlds the
+founders boom, eat the wild prey down within one or two breeding seasons and starve; on the rest (9 of 20 LR worlds) they
+never pass 13 and still die out while prey they do not reach is alive (22–74 deer, mostly tamed herds near the towns).
+Kept on the branch: the wild-wolf measures in WorldReport and this report.
 
 ## Problem
 LR report findings 3 and 7 (K36 at integration): on long runs (realism preset, WorldReport opening: 128 × 128 map, 120
@@ -93,11 +94,11 @@ looked best at 120 days (4–5 of 6 worlds) and failed on 20 worlds (table).
   "Acceptance (A)").
 
 ## Kept
-Option A (section below), on this branch until the owner decides. `Tests/WorldReport/Program.cs`: the SUMMARY line gains
-`wildWolves`, `wildWolfPeak`, `wildAdultFemales`, `wildAdultMales` and `wolvesTamed`, and for option A `wolfArrivals`,
-`wolfArrivalDays`, `arrivedAlive` and `pupsOfArrivals` (pups whose mother arrived). A wolf counts as tamed from its `AnimalTamed` event or when it is born to a tamed mother (raised tame);
-tame status never ends, so the events are exact. Its wild count matches the harness's own on seeds 4 and 6 (8 and 7 wild
-wolves at days 20 and 10, both with tamed wolves alive).
+`Tests/WorldReport/Program.cs`: the SUMMARY line gains `wildWolves`, `wildWolfPeak`, `wildAdultFemales`,
+`wildAdultMales` and `wolvesTamed`. A wolf counts as tamed from its `AnimalTamed` event or when it is born to a tamed
+mother (raised tame); tame status never ends, so the events are exact. Its wild count matches the harness's own on seeds
+4 and 6 (8 and 7 wild wolves at days 20 and 10, both with tamed wolves alive). Option A's own SUMMARY fields
+(`wolfArrivals`, `wolfArrivalDays`, `arrivedAlive`, `pupsOfArrivals`) went out with it.
 
 ## Option B: the wolf's life history (screened 2026-12-09)
 The owner chose B. It was screened with no simulation change:
@@ -199,8 +200,9 @@ went on to 20 worlds. The wolves die in one of three ways:
 Even the smallest peak (14 wolves) ate the rabbits out. The prey on this map seem unable to carry that many wolves for
 long. This is an estimate: it was not tested with fewer wolves at a fixed number. Nothing from the screening is kept.
 
-## Option A: wolves arrive at the map edge (built 2026-12-09)
-The owner chose A after B failed. The rule (`Simulation/SimulationWorld.Arrivals.cs`, `BodyConfig.ArrivalSpecies`, which
+## Option A: wolves arrive at the map edge (built 2026-12-09, then taken out)
+The owner chose A after B failed. It was built in 85dd70c and reverted in e33afad when the owner chose C (section
+"Decision"); `git show 85dd70c` has the code and its tests. The rule as built (`Simulation/SimulationWorld.Arrivals.cs`, `BodyConfig.ArrivalSpecies`, which
 the realism preset sets to the wolf when the species table has a breeding, wild wolf):
 - When: at the first tick of each year (the start of spring and of the breeding season), if no wild adult pair of the
   species is left: no live Adult female together with an Adult male, neither tamed nor in a town.
@@ -397,17 +399,22 @@ missing species) and the preset's table check. Rejected as intended
 behaviour: elders do not count toward a pair, although an elder male can still father pups; arrivals on maps that never
 had wolves; no prey check (the approved rule has none; the screens above try one).
 
-## Decision for the owner
-Option A is built on this branch (85dd70c) and does not meet the acceptance, and neither does the one variant screened,
-A with a prey check. With or without deer and rabbit taming and on one larger map with the same towns, the founders
-have no breeding pair left by the first arrival, and the arrivals starve or are killed within weeks. Rules that land
-the pair nearer the prey, at another time of year or in larger groups were not tried. The choices:
-- **C. Close PP and take A out (recommended).** Revert A on this branch; keep the WorldReport wild-wolf measures and this
-  report; at integration K36 goes to KNOWN_ISSUES as known behaviour (the founding wild wolves peak at 11–24 and are
-  all gone between about day 70 and day 140; the prey that remain are mostly the towns' tamed herds, which on some
-  worlds still die out after the wolves: on LR deer on 4 and rabbits on 5 of 20 worlds). Cost: one revert commit, which
-  also returns the state schema and the golden hash to LR's. Wolves stay an early threat that hunger and the towns wear
-  down, and no animal appears from nothing (the acceptance's rule; GAME_DESIGN §8 says the same of prey).
+## Decision
+**The owner chose C (2026-12-09)**, answering "เอาที่นายแนะนำอะ" (go with what you recommend). Option A was reverted
+on this branch (e33afad): Simulation, Game and Simulation.Tests are again identical to LR (`feat/LR-longrun` 498eb2a),
+the state schema is LR's 30 and the golden hash LR's `BE7EB41E…`. K36 (below) goes to KNOWN_ISSUES at integration.
+
+The question as it was put: option A was built on this branch (85dd70c) and does not meet the acceptance, and neither
+does the one variant screened, A with a prey check. With or without deer and rabbit taming and on one larger map with
+the same towns, the founders have no breeding pair left by the first arrival, and the arrivals starve or are killed
+within weeks. Rules that land the pair nearer the prey, at another time of year or in larger groups were not tried. The
+choices:
+- **C. Close PP and take A out (recommended; chosen).** Revert A on this branch; keep the WorldReport wild-wolf measures
+  and this report; at integration K36 goes to KNOWN_ISSUES as known behaviour (the founding wild wolves peak at 11–24
+  and are all gone between about day 70 and day 140; the prey that remain are mostly the towns' tamed herds, which on
+  some worlds still die out after the wolves: on LR deer on 4 and rabbits on 5 of 20 worlds). Cost: one revert commit,
+  which also returns the state schema and the golden hash to LR's. Wolves stay an early threat that hunger and the towns
+  wear down, and no animal appears from nothing (the acceptance's rule; GAME_DESIGN §8 says the same of prey).
 - **Keep A with the prey check.** Wolves come back only to maps that still have wild prey (10 of 20 worlds, 34 pairs in
   240 days, 3.4 on each of them) and are gone again within weeks: a pair at day 240 on 3 worlds. It keeps 24 more sheep
   per world than A and starves 9 fewer wolves, but against LR it still misses two more acceptance bars: starvation +4.4
@@ -430,6 +437,11 @@ the pair nearer the prey, at another time of year or in larger groups were not t
   wild prey within reach (no taming) the founders only peaked higher (20.6 against 16.1) and still died out on all 20
   worlds.
 
+K36 for `docs/KNOWN_ISSUES.md`, section "Gameplay / simulation", at integration (one table row):
+```
+| K36 | M | Wild wolves die out on long runs (realism preset): the founding wild wolves peak at 11–24 and are all gone between about day 70 and day 140 on all 20 measured worlds; the prey that remain are mostly the towns' tamed herds, which on some worlds still die out after the wolves (deer on 4 and rabbits on 5 of 20). Wolves stay an early threat that hunger and the towns wear down; no animal appears from nothing. | PP closed without meeting its acceptance (owner decision C, 2026-12-09): behaviour options, caps, about 20 wolf life histories (B) and edge arrivals (A, reverted) all failed; `docs/reports/PP-predator-prey.md`. Untried: packs that hold territories; feeding the wolves from the prey side (D). |
+```
+
 ## Not kept: the behaviour options, for a rebuild
 Written as realism options with 13 tests, then removed when the runs above failed:
 - `PredatorsStayOutOfTowns`: a wild predator outside town grounds does not path into them to eat or drink (path filter
@@ -445,7 +457,8 @@ Written as realism options with 13 tests, then removed when the runs above faile
 The scratch harness's cap and limit checks scan the whole population and would not be acceptable as written.
 
 ## Tests
-Simulation.Tests 259/259 on this branch, 11 of them PP groups. The golden hash moved with the schema only (schema 32,
-`03C13369…`; LR's was schema 30, `BE7EB41E…`). Each of 10 mutations of the arrival rule fails a PP test (section
-"Option A"). The 7 Godot acceptance scenes pass. WorldReport builds with 0 errors (its one warning,
-`WolfTrace.huntsVsPeople` unused, predates this branch).
+After the revert (e33afad): Simulation.Tests 248/248, as on LR; the golden hash is LR's (schema 30, `BE7EB41E…`, and
+`Headless 42 100` prints the pinned line); the Game solution builds with 0 warnings; the 7 Godot acceptance scenes pass;
+WorldReport builds with 0 errors (its one warning, `WolfTrace.huntsVsPeople` unused, predates this branch).
+With option A in (85dd70c): Simulation.Tests 259/259, 11 of them PP groups; schema 32, golden `03C13369…`; each of 10
+mutations of the arrival rule failed a PP test (section "Option A"); the 7 Godot acceptance scenes passed.
