@@ -19,7 +19,7 @@ internal static class K40Tests
     [
         ("K40 two sellers, one buyer short of 4 food or 4 wood: it is sent and buys exactly 4", Covered),
         ("K40 short of 12: loads of 8 and 4 from both sellers, exactly 12", Split),
-        ("K40 a sold load stops counting: one seller fills a shortfall of 20 with 8, 8 and 4", OneSeller),
+        ("K40 a sold load stops counting: one seller fills the shortfall with full loads, then the rest", OneSeller),
         ("K40 the second seller serves another short town at once instead of the covered one", Elsewhere),
         ("K40 a covered buyer that uses food is sent the rest at once; a copy loaded then lives the same life", UsesFood),
         ("K40 a trip that cannot reach the buyer uncovers it, and the other seller serves it", TripFails),
@@ -150,12 +150,17 @@ internal static class K40Tests
     private static void OneSeller()
     {
         // The seller already has coins, so selling changes nothing else the market watches: only the sale itself may uncount the
-        // load. A load still counted after it was sold would cap the second load at 4.
+        // load. While the first load is on the road a member brings 1 food home (stores change all the time in a real world), so
+        // the buyer then lacks 19 with 8 on the road. A load still counted after it was sold would cap the second load at 3.
         var (world, seen) = Market(Need, [new(6, 8, false, 300, Coins: 100), new(26, 8, true, 20)]);
+        Run(world, 2 * Day, seen, () => Loads(seen) > 0);
+        Run(world, 5, seen);
+        var t = Town(world, 2);
+        world.SetStorageForTest(2, 21, t.Wood, t.Coins);
         Run(world, 15 * Day, seen);
         var sold = Sales(seen, 2);
-        Check(sold.SequenceEqual([8, 8, 4]) && Town(world, 2).Food == 40, $"8, 8 and 4 ([{string.Join(",", sold)}]; food {Town(world, 2).Food})");
-        Check(Town(world, 1).Food == 280 && Coins(world) == 350, $"food and coins add up ({Town(world, 1).Food}, {Coins(world)})");
+        Check(sold.SequenceEqual([8, 8, 3]) && Town(world, 2).Food == 40, $"8, 8 and 3 ([{string.Join(",", sold)}]; food {Town(world, 2).Food})");
+        Check(Town(world, 1).Food == 281 && Coins(world) == 350, $"food and coins add up ({Town(world, 1).Food}, {Coins(world)})");
     }
 
     private static void Elsewhere()
