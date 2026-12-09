@@ -895,6 +895,29 @@ Nothing else in the picture: no ground patch, no grass, no path, no shadow, no t
 around the house and the villager; nothing touches the canvas edge. Flat solid magenta #FF00FF background.
 ```
 
+Result of 35 (2026-12-09, Antigravity, 1024 x 1024): the design is right (stone plinth, two timber-framed storeys,
+slate roof, the villager apart on the right, clean magenta), but the house is too small for the villager. Against him
+(226 px) it is 904 x 987 px: 4.00 villager heights wide (5.8 asked, 69 %) and 4.37 tall (6.9 asked, 63 %), and the door
+is about 0.85 of his height. The villager is 22 % of the canvas height, as in 30b: the generators seem to keep him
+there and fit the building into the rest, and the house's height matches the ridge's 4.7 heights, as if read as the
+picture height. 35b asks again with picture sizes only and a smaller villager.
+
+### 35b. `35b-house-slate-true-size.png` (1:1, Antigravity)
+Attach: `35-house-slate-true-size.png` (the design to keep).
+```
+Redraw the attached image as a NEW image: exactly the same timber-framed house with the grey slate roof and the same
+villager, in the same style and the same view, on a SQUARE 1:1 canvas, but at TRUE SIZE. In the attached image the
+villager is far too big for the house: the house is only 4.4 times his height and its door is shorter than he is. At
+true size the house in the picture is 7 times his height tall, from the bottom of its front corner to the top of the
+roof, and 6 times his height wide, and the door is a little taller than he is. So the house fills almost the whole
+canvas and the villager is SMALL: only about one seventh of the image height. Keep the detail by drawing finer pixels:
+every art pixel a sharp 2x2 block of screen pixels, the villager about 58 art pixels tall. He stands apart to the right
+of the house with a clear magenta gap, idle, facing down-right. 1-pixel dark outlines, limited palette, no smooth
+shading, no gradients, no anti-aliased edges, no blur, light from the upper left. Nothing else in the picture: no ground
+patch, no shadow, no text, no frame. Flat solid magenta #FF00FF background with a clear magenta margin so nothing touches
+the canvas edge.
+```
+
 ### 36. `36-house-tile-true-size.png` (1:1, Antigravity)
 Send after 35 is checked.
 Attach: `03-houses.png` (the design: top right), `30b-cottage-true-size.png`, `05-villager.png`.
