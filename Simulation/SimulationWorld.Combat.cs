@@ -84,10 +84,17 @@ public sealed partial class SimulationWorld
 
     // ---- Damage --------------------------------------------------------------------------------
 
-    /// <summary>Base damage: guards fight armed, other sapients unarmed, animals with their species' attack.</summary>
+    /// <summary>
+    /// Base damage of its best blow: guards fight armed (spear, or one shot of a bow or crossbow, RG), other sapients
+    /// unarmed, animals with their species' attack. Also what others reckon a fighter's strength by (R2).
+    /// </summary>
     private long AttackPower(EntityState attacker)
     {
-        if (attacker.Job == Job.Guard) return TradeCfg.GuardDamage;
+        if (attacker.Job == Job.Guard)
+        {
+            var w = WeaponOf(attacker);
+            return IsRanged(w) ? ShotDamage(w) : TradeCfg.GuardDamage;
+        }
         var d = SpeciesOf(attacker);
         if (d is { AttackDamage: > 0 }) return d.AttackDamage;
         return IsSapient(d) ? CombatCfg.UnarmedDamage : 0;
@@ -155,7 +162,7 @@ public sealed partial class SimulationWorld
     private void Attack(EntityState attacker, EntityState prey, long now)
     {
         if (!CanHarm(attacker, prey) || Math.Abs(prey.X - attacker.X) + Math.Abs(prey.Y - attacker.Y) > 1) return; // invalid target: no cost
-        long power = AttackPower(attacker);
+        long power = MeleePower(attacker); // RG: a shooter at arm's length draws its short blade
         if (power <= 0) return;
         AddFatigue(attacker, CombatCfg.FatiguePerAttack, now);
         GainXp(attacker, Skill.Combat, SkillCfg.XpPerHit, now);
@@ -201,7 +208,7 @@ public sealed partial class SimulationWorld
         e.Mind.PathIndex = 0;
         e.Mind.TargetEntity = foe.Id.Value;
         e.Mind.HuntUntil = now + options.Ecology.HuntGiveUpTicks;
-        e.Mind.AttackReadyTick = now + 1;
+        e.Mind.AttackReadyTick = FirstStrikeTick(e, now + 1); // RG: a shooter's pending reload carries over
         e.Mind.FleeStepsDone = 0;
         e.Mind.Replans = 0;
         e.Mind.AwaitingPath = false;

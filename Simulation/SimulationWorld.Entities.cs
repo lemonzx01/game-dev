@@ -208,7 +208,8 @@ public sealed partial class SimulationWorld
                 var v = e.Vitals.At(tick, options.Vitals);
                 return new EntityDetails(worldId, entityId, tick, e.LifeState, e.Species, e.X, e.Y, e.BirthTick,
                     v.Hunger, v.Thirst, v.Health, null, DeathCause.None, e.Sex, e.MotherId, e.FatherId,
-                    tick - e.BirthTick, StageOf(e, tick), e.PregnantUntil, e.SettlementId, e.Job, e.CarryKind, e.CarryAmount, IllnessOf(e, tick));
+                    tick - e.BirthTick, StageOf(e, tick), e.PregnantUntil, e.SettlementId, e.Job, e.CarryKind, e.CarryAmount, IllnessOf(e, tick),
+                    WeaponOf(e));
             }
         }
         if (deathIndex.TryGetValue(entityId.Value, out int d))
