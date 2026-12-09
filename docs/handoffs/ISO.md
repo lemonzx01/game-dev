@@ -58,6 +58,14 @@ Task ID: ISO | agent: Claude Code (Antigravity drew the art and made a first imp
     front rows with 19b's back rows.
   - 20: as asked. Pup row 1 front, row 2 back; kit row 3 front, row 4 back in the adult rabbit's style (eye visible at
     the side, as in `10-rabbit.png`'s back row).
+- **Art batch 5 arrived (2026-12-09, the owner chose it; sent by Claude Code):** `21-tame-wolf.png` (prompt 21, 1344x756):
+  the grey wolf with a thick red collar, to draw tamed wolves (`TamedTo` from the cached details, as `IsGuard` reads the
+  job). Checked at 2x: row 1 has 7 frames facing down-right (idle, walk 1-4, eat, attack with open jaws); row 2 shows the
+  wolf from behind with the collar, facing up-left in columns 1 and 3-7 (mirror them, as the adult wolf's back row) and
+  up-right in column 2. The collar shows in every frame.
+- Frame cut checked for batches 4 and 5 with the importer's own `subjects`/`frames` on a simple background key: 18 splits
+  into rows of 5, 5, 5, 5, 4; 19, 19b, 20 and 21 into rows of 7 (21's gaps are tight but wider than `11-wolf.png`'s).
+  These 1344x756 sheets need their art-pixel grids measured and added to `GRIDS` (the default is for 1376x768).
 - When `12b-dragon.png` arrives (a red two-legged dragon, wings as forelimbs; it replaces the `dragon` sprites):
   - measure its grid;
   - make the dragon's CREATURES entry 6 columns (idle, walk_0..3, attack);
