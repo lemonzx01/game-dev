@@ -417,3 +417,31 @@ Row 4, the rabbit kit facing up-right: the same 7 frames.
 Leave at least 12 pixels of magenta between frames.
 Crisp pixel art scaled up 8x nearest-neighbor, flat solid magenta #FF00FF background, no text, no ground, no shadow.
 ```
+
+### 19b. `19b-lamb-fawn-back.png` (redo of 19's back rows, 2026-12-09)
+Batch 4 arrived on 2026-12-09. 18 and 20 are as asked. In 19 the front rows are good (some frames face down-left; the
+importer mirrors those), but the lamb's "back" row shows its face in every frame, and the fawn's back row faces the
+viewer in its idle, grazing and alert frames. Neither has a usable view from behind, and a front frame cannot be
+mirrored into one. 19b redraws only the two back rows. Claude Code sends this message to Antigravity itself:
+
+> Generate ONE image only. Do not edit any code, docs, settings or git; do not commit; do not run builds.
+> Use prompt 19b in `docs/prompts/antigravity-isometric-art.md` (worktree `worktrees/ISO-claude`).
+> Attach 3 references from `Assets/Source/iso-art-2026-12-08/`: `19-lamb-fawn.png` (the lamb and fawn to keep),
+> `08-sheep.png` and `09-deer.png` (what a view from behind looks like).
+> If the server reports no capacity (503), wait and retry the same prompt later; do not change the prompt.
+> Save it as PNG named exactly `19b-lamb-fawn-back.png` into `Assets/Source/iso-art-2026-12-08/`. Do not touch any other file.
+> When done, reply with the file name and the image tool/model used.
+
+```
+Redraw only the BACK views of the attached lamb and fawn (19-lamb-fawn): the same pixel size, outline, palette and
+young proportions, light from the upper left. Both animals face UP-RIGHT, AWAY from the viewer, in a three-quarter
+isometric view from behind, like the back rows of the attached adult sheep and deer sheets: the rump and the short tail
+are nearest to us at the lower left, then the back, then the back of the head and the ears at the upper right. The face,
+eyes and nose are hidden behind the head: no frame shows the face.
+Two rows, frames evenly spaced, feet on the same baseline in every standing frame:
+Row 1, the lamb from behind: idle, walk 1, walk 2, walk 3, walk 4, grazing with the head down, lying asleep.
+Row 2, the fawn from behind: idle, walk 1, walk 2, walk 3, walk 4, grazing with the head down, alert with the head up.
+Every animal in both rows faces up-right; none faces left or toward the viewer.
+Leave at least 12 pixels of magenta between frames.
+Crisp pixel art scaled up 8x nearest-neighbor, flat solid magenta #FF00FF background, no text, no ground, no shadow.
+```

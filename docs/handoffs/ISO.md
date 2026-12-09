@@ -43,10 +43,19 @@ Task ID: ISO | agent: Claude Code (Antigravity drew the art and made a first imp
   dry grass A, grass B with fallen leaves, leaf-litter forest floor, harvested farmland), magenta background, tiles with the
   same thin side edge as `01-terrain.png`. To do when ISO resumes: in autumn swap the deciduous trees and the berry bush,
   and the grass, forest-floor and farmland tiles (late autumn: the half-bare tree A).
-- **Art batch 4 requested (2026-12-09, sent to Antigravity by Claude Code with the owner's standing permission):**
-  `18-children.png`, `19-lamb-fawn.png`, `20-pup-kit.png` (prompts 18-20): children and young animals, drawn as adults
-  today. To do when they arrive: read the life stage from the cached details (as `IsGuard` does for the job) and draw
-  juveniles with these sprites; children have 5 columns (idle, walk 1-4) and their own lying frames (row 5).
+- **Art batch 4 arrived (2026-12-09, requested from Antigravity by Claude Code with the owner's standing permission):**
+  `18-children.png`, `19-lamb-fawn.png`, `20-pup-kit.png` (prompts 18-20, 1344x756 each): children and young animals,
+  drawn as adults today. Import: read the life stage from the cached details (as `IsGuard` does for the job) and draw
+  juveniles with these sprites. Picks, checked frame by frame at 2x (row, column from 1; "left" = faces down-left, mirror
+  it):
+  - 18: rows 1-4 have 5 columns (idle, walk 1-4): human front, human back, demon front, demon back. Row 5 has 4 lying
+    frames in 4 equal cells: human on a bedroll, human curled up, demon on a bedroll, demon curled up.
+  - 19 front: lamb row 1 (columns 3-7 left), fawn row 3 (columns 3-6 left). The lamb's row 2 also has down-right walk
+    2-4 (columns 3-5) and rest (column 7), unmirrored. Back: not usable (the lamb's row 2 shows the face in every frame;
+    the fawn's row 4 shows the rump only in walk 1-4, columns 2-5), so `19b-lamb-fawn-back.png` (prompt 19b, 2 rows x 7)
+    was requested the same day for both back rows.
+  - 20: as asked. Pup row 1 front, row 2 back; kit row 3 front, row 4 back in the adult rabbit's style (eye visible at
+    the side, as in `10-rabbit.png`'s back row).
 - When `12b-dragon.png` arrives (a red two-legged dragon, wings as forelimbs; it replaces the `dragon` sprites):
   - measure its grid;
   - make the dragon's CREATURES entry 6 columns (idle, walk_0..3, attack);
