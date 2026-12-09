@@ -1118,8 +1118,44 @@ Nothing else in the picture: no grass, no path, no shadow, no text, no frame. A 
 cottage and the villager; nothing touches the canvas edge. Flat solid magenta #FF00FF background.
 ```
 
+Result of 39 (2026-12-09, Antigravity, 756 x 1344): the shape is right for the 204 px cell, a narrow, tall cottage
+with a steep thatch (footprint 555 px wide, picture 696 px tall: 0.80 wide per tall, 0.78 asked), and the house and the
+villager share one art grid of 3 image px, as asked. But the house is still too small for the villager (188 px, 63 art
+px): footprint 2.95 villager heights (3.5 asked, 84 %), picture 3.70 tall (4.5, 82 %), stone walls about 1.0 at the
+left corner (1.5, 66 %), gable peak about 2.5 above the middle of its wall (3.2, 77 %), and the door 0.77 of his height
+(asked a little taller than him). On its own grid, as the game would import it, the footprint is 185 art px (204, 91 %)
+and the door 48 art px against the people's 58. He also stands against the wall's bottom edge, with no gap. Kept as a
+fallback; 39b asks for the same cottage larger against him.
+
+### 39b. `39b-cottage-204-cell.png` (9:16, Antigravity)
+Attach: `03-houses.png` (the design: top left), `05-villager.png`. Not 39 (the tool copies an attached image of the same
+subject) and not 30b.
+```
+Isometric 2:1 pixel art, ONE building on a TALL 9:16 canvas, for a medieval village simulation. The stone cottage with
+the brown thatched roof from the top left of the attached houses sheet, keeping its design: stone walls, a timber
+gable, a wooden door, a small window, a thick thatched roof with a straight ridge.
+The villager from the attached villager sheet stands well in front of the cottage's right corner, idle, facing
+down-right, with a clear magenta gap between him and the cottage: no part of him overlaps it.
+The cottage is BIG next to him and he is small beside it. Measured in his height:
+- the door is TALLER than he is: its top is clearly above his head;
+- the stone walls are 1.5 times his height at the eaves: he reaches only two thirds of the way up the wall;
+- the roof ridge is 3.2 times his height above the ground: a steep roof;
+- from its left corner to its right corner the cottage is 3.5 times his height wide, and from the bottom of its front
+  corner to the top of the roof 4.5 times his height tall: narrow and tall, on a small square footprint whose two
+  visible walls are the same length.
+The cottage spans about nine tenths of the canvas width; the villager is about one eighth of the canvas height.
+View: the same 2:1 isometric three-quarter view as the attached houses sheet: the front corner of the cottage toward the
+viewer, the door wall facing down-right, the gable end facing down-left. The walls stand directly on the background,
+with no ground patch.
+Pixel art: limited palette of about 16 colours, 1-pixel dark outlines, drawn so the villager is about 56 art pixels
+tall, then the whole image enlarged exactly 3x with nearest-neighbour so every art pixel is a sharp 3x3 square. No
+smooth shading, no gradients, no anti-aliased edges, no blur. Light from the upper left.
+Nothing else in the picture: no grass, no path, no shadow, no text, no frame. A clear magenta margin around the
+cottage and the villager; nothing touches the canvas edge. Flat solid magenta #FF00FF background.
+```
+
 ### 40. `40-house-slate-204-cell.png` (9:16, Antigravity)
-Send after 39 is checked; adjust the wording from 39's result first.
+Send after 39b is checked, in the wording that worked best for the cottage.
 Attach: `03-houses.png` (the design: top middle), `05-villager.png`. Not 35.
 Target: 3.5 villager heights wide and 6.0 tall in the picture (204 x 350 px); eaves 2.8, ridge 4.7.
 ```
