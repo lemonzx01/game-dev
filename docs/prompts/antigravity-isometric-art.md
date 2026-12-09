@@ -23,6 +23,11 @@ The reference images are style reference only (unknown licence): never copy them
 Image tools draw every subject at a similar size, so Claude Code rescales each sprite to real size. Antigravity only needs
 consistent pixel density inside one image. Scale: one map cell is about 6 m, a 64 x 32 px ground diamond; 1 m is about 10.7 px.
 
+Superseded in part (owner, 2026-12-09): sprites are kept at their native art grid, not rescaled (batch 6), and the cell
+becomes a 204 x 102 px diamond with heights at 34 px per metre, with buildings drawn narrow to fit one cell (batch 9; ISO
+handoff, "World scale decided: 204 px cells"). The "Real size" column still applies; the 64 x 32 cell, 10.7 px per metre
+and the "In game" column are the old plan.
+
 | Thing | Real size | In game (px tall unless noted) |
 |---|---|---|
 | ground cell | 6 m | 64 x 32 diamond |
@@ -1047,7 +1052,8 @@ Light from the upper left. Flat solid magenta #FF00FF background, no ground, no 
 
 ### 36. `36-house-tile-true-size.png` (1:1, Antigravity)
 Superseded by batch 9 (the 204 px cell): its footprint and picture sizes below are for the 333 px cell. Rewrite it
-there after 39 and 40 are checked.
+there, placing the villager with 40's sentence (well in front of the house's right corner, no part of him overlapping it;
+his feet lower than the house's front corner).
 Attach: `03-houses.png` (the design: top right), `30b-cottage-true-size.png`, `05-villager.png`.
 Target: an L-shaped stone house on the same 6 m cell as the other two (the game picks one of the three designs for each
 house cell, so they share one footprint). Two wings 3.5 m wide at a right angle along the two back sides, leaving a
@@ -1082,7 +1088,7 @@ a square about 0.6 as wide, and fits its one cell. Targets at the 58 px villager
 
 | House | Eaves | Ridge | In the picture, wide x tall |
 |---|---|---|---|
-| thatched cottage (`house_thatch`, the design of 30b) | 2.55 m, 1.5 V | 5.4 m, 3.2 V | 204 x 263 px, 3.5 x 4.5 V |
+| thatched cottage (`house_thatch`, the design of 30b) | 2.55 m, 1.5 V | 5.5 m, 3.2 V | 204 x 263 px, 3.5 x 4.5 V |
 | two-storey slate house (`house_slate`, the design of 35) | 4.8 m, 2.8 V | 8 m, 4.7 V | 204 x 350 px, 3.5 x 6.0 V |
 
 The picture height runs from the front corner of the footprint to the far end of the ridge. The ridge runs from above
@@ -1124,7 +1130,7 @@ villager share one art grid of 3 image px, as asked. But the house is still too 
 px): footprint 2.95 villager heights (3.5 asked, 84 %), picture 3.70 tall (4.5, 82 %), stone walls about 1.0 at the
 left corner (1.5, 66 %), gable peak about 2.5 above the middle of its wall (3.2, 77 %), and the door 0.77 of his height
 (asked a little taller than him). On its own grid, as the game would import it, the footprint is 185 art px (204, 91 %)
-and the door 48 art px against the people's 58. He also stands against the wall's bottom edge, with no gap. Kept as a
+and the door 48 art px against the people's 58. He also stands with no gap: his head is drawn over the bottom edge of the door wall, so the house and he key out as one blob. Kept as a
 fallback; 39b asks for the same cottage larger against him.
 
 ### 39b. `39b-cottage-204-cell.png` (9:16, Antigravity)
@@ -1158,8 +1164,10 @@ Result of 39b (2026-12-09, Antigravity, 756 x 1344): worse than 39, not usable. 
 the villager came out bigger (219 px) on a coarser grid than the house (4 image px against 3), and against him the
 cottage is 3.22 villager heights wide and 3.00 tall (39: 3.32 and 3.70). Saying the house is "BIG next to him" did not
 help. **39 is kept as the cottage:** on its own grid, against the game's 58 px people, its footprint is 3.19 villager
-heights (185 art px, 91 % of the cell), its walls about 1.07 and its door 0.83 of a person, a low cottage door. A later
-redo can try Gemini, whose 30b got the door right.
+heights (185 art px, 91 % of the cell), its walls about 1.07 and its door 0.83 of a person, a low cottage door. To import it,
+cut the villager off along the wall's bottom edge and repaint the few wall pixels his head hides (about 11 art px along
+the edge). This edits the drawn art, so it needs the owner's agreement (29 was redrawn as 29b for the same kind of
+overlap). A later redo can try Gemini, whose 30b got the door right, placing the villager as in 40.
 
 ### 40. `40-house-slate-204-cell.png` (9:16, Antigravity)
 Sent after 39b, in 39's wording (39b's did worse), with 39b's sentence placing the villager clear of the house.

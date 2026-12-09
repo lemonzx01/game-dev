@@ -73,3 +73,8 @@ The owner chose an isometric look (2026-12-08). Every presentation node goes thr
 64 x 32 diamond, cell (x, y) maps to ((x-y)*32, (x+y)*16) and things stand at the cell centre. The ground is a TileMapLayer
 that an acceptance proves lines up with Iso. Art is scaled to real size (1 m about 10.7 px), so small animals are small.
 Sprites come in two facings (front down-right, back up-right) and are mirrored for the other two. The simulation is unchanged.
+Revised 2026-12-09 (owner; ISO handoff, "Owner art direction" and "World scale decided: 204 px cells"): sprites are imported
+at their native art grid, not scaled to 10.7 px per metre. The cell becomes a 204 x 102 diamond (TILE_W about 204-208) with
+heights at 34 px per metre (the villager 58 px). Buildings are drawn narrow to fit one cell; creatures and trees keep their
+drawn proportions. Until that change lands, Iso.TileW/TileH stay 64 x 32 and the importer still scales; update the
+projection numbers above at the same time.

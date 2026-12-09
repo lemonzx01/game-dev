@@ -43,7 +43,9 @@ Task ID: ISO | agent: Claude Code (Antigravity drew the art and made a first imp
     isometric games do) let every building be drawn at one texel per art pixel, where 333 px cells would need buildings
     drawn at half resolution and shown at 2x. The owner chose 204 px (below, "World scale decided: 204 px cells").
   - Houses on the 204 px cell (prompts 39-40, batch 9): 39, the thatched cottage, has the narrow, tall shape and is kept
-    (on its own grid its footprint is 185 art px, 91 % of the cell; its door 0.83 of a 58 px person). 39b (worded more
+    (on its own grid its footprint is 185 art px, 91 % of the cell; its door 0.83 of a 58 px person; the reference
+    villager's head covers the door wall's bottom edge, so the cut must separate him and repaint a few wall pixels, with
+    the owner's agreement). 39b (worded more
     strongly) and 40 (the two-storey slate house, 63 % of the asked height, storeys lower than a person) are not
     usable. Antigravity draws houses at 63-85 % of the asked height against the villager however it is asked. Open with
     the owner: the slate and tile houses in Gemini (whose 30b got the door right), or raising walls in the importer by
@@ -55,7 +57,8 @@ Task ID: ISO | agent: Claude Code (Antigravity drew the art and made a first imp
     added `outline()`, no collar paint (at native size the collar shows clearly);
   - keep real-size ratios by display size, not by shrinking the texture. Either draw each sprite at a scale with a
     default camera zoom that shows a person at about 59 screen px, or raise the world pixel scale to about 35 px per
-    metre (TILE_W about 208) so people and wolves draw 1:1;
+    metre (TILE_W about 208) so people and wolves draw 1:1 (decided later the same day: the world scale is raised, a
+    204 x 102 cell with heights at 34 px per metre; see "World scale decided: 204 px cells" below);
   - native heights measured (art px): human 48-62, guard 39-50, demon 46-55, sheep 19-32, deer 35-52, rabbit 25-53,
     wolf and tamed wolf 26-40, dragon 57-63, lamb and fawn 19-32, pup and kit 18-31. The drawn sizes do not follow real
     size (the rabbit is drawn as tall as a person, the dragon about the same), so those still need resizing;
@@ -64,8 +67,8 @@ Task ID: ISO | agent: Claude Code (Antigravity drew the art and made a first imp
 - **World scale decided (2026-12-09): real proportions.** The owner answered "เอาตามสัดส่วนจริงเลย":
   - the dragon, houses, trees and ground tiles are redrawn at true size against the 58 px person: a cottage about
     200 px wide, the dragon about 220 px tall;
-  - the world therefore goes to about 35 px per metre (TILE_W about 208), or to an equivalent draw scale with a
-    default zoom.
+  - the world therefore goes to 34 px per metre; the cell size was settled that evening (204 x 102 px, "World scale
+    decided: 204 px cells" below).
 
   The owner also said animals of one kind are not all one size: there are small and large ones, and pack leaders. The
   simulation has no body-size trait and no packs; the only inherited per-animal traits are personality traits
@@ -100,17 +103,19 @@ Task ID: ISO | agent: Claude Code (Antigravity drew the art and made a first imp
     its one cell (at zoom 1 a 1920 px window then shows about 6 cells across), or tiles stay about 204 px and a cell is
     about 3.7 m, so true-size houses and big trees overhang their cell by about 1.6. The renderer study recommends one art
     pixel = one world pixel at integer zooms either way, and drawn size classes (not scaling) for size within a species.
-    The real-size table and the batch 8 header targets in the prompts doc use the flat rule and follow this choice.
+    The real-size table's metre column and the batch 8 header targets in the prompts doc follow this choice; the
+    table's 64 px "In game" column does not (it now carries a superseded note).
     Measured on 30b: the cottage is 1915 px wide against the villager's 344 px, so with a 58 px villager it is about
     323 px wide. Gemini draws a real footprint (about 6 x 5.5 m), which fits one 333 px cell and would overhang a 204 px
     cell by about 1.6.
-  - A read-only workflow is planning the rest: houses, trees, ground, and how to show size differences within a species.
+  - The read-only planning workflow (houses, trees, ground, size differences within a species) has reported; its
+    results are summed up in the bullet above.
 - **Art batch 6 sent (2026-12-09):** prompts 22-25 in `docs/prompts/antigravity-isometric-art.md` redraw the
   off-scale subjects at true size against the villager (rabbit and kit, human child, demon child, guard), one image per
-  message, 22 first. Open for the owner: the world scale. People drawn at full detail are about 58 px, so with real
+  message, 22 first. Then open for the owner, since decided (see the two "World scale decided" bullets above): the world scale. People drawn at full detail are about 58 px, so with real
   proportions a cottage is about 200 px wide and the dragon about 220 px tall. Either houses, trees, ground tiles and
   the dragon are redrawn that large, or buildings stay stylised small (64 px cells) and only creatures keep real
-  ratios with each other. The dragon's redraw waits for this choice.
+  ratios with each other. The dragon has since been redrawn at true size (28, 29b).
   - `22-rabbit-true-size.png` arrived and was checked: same pixel size as the villager sheet (its reference villager is
     58 px). Adults 14-29 px (0.24-0.50 of a person; about 0.25 was asked, so still drawn a little large but clearly
     small), kits 12-22 px (about 0.75 of an adult; 0.5 was asked). Rows 1 and 3 face down-right, rows 2 and 4 are back
