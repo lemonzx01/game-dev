@@ -66,6 +66,13 @@ Task ID: ISO | agent: Claude Code (Antigravity drew the art and made a first imp
     chunkier pixels, the villager about 36 art px); 32 lines the oak up at three younger ages (about 1.1, 2.9 and 5.5 m,
     each about three quarters of the size asked). The renderer can give each forest tile its own size; trees that grow
     over time would need a simulation task. Next: pines and other kinds at several sizes, then buildings and ground.
+  - **Open decision: world scale (from a read-only planning workflow, 2026-12-09).** In a true 2:1 view with the villager
+    at 58 px (34 px per vertical metre), a 6 m square cell is 333 x 167 px; the importer's "flat rule" (6 m = 204 px
+    across) draws everything 1.63 times too tall for its footprint. Either tiles become 333 px wide so a 6 m house fits
+    its one cell (at zoom 1 a 1920 px window then shows about 6 cells across), or tiles stay about 204 px and a cell is
+    about 3.7 m, so true-size houses and big trees overhang their cell by about 1.6. The renderer study recommends one art
+    pixel = one world pixel at integer zooms either way, and drawn size classes (not scaling) for size within a species.
+    The real-size table and the batch 8 header targets in the prompts doc use the flat rule and follow this choice.
   - A read-only workflow is planning the rest: houses, trees, ground, and how to show size differences within a species.
 - **Art batch 6 sent (2026-12-09):** prompts 22-25 in `docs/prompts/antigravity-isometric-art.md` redraw the
   off-scale subjects at true size against the villager (rabbit and kit, human child, demon child, guard), one image per
