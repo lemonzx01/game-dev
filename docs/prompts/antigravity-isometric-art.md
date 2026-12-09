@@ -857,51 +857,69 @@ villager stands apart at the lower right; nothing else in the picture. The tree 
 at about 6.35 file px per art pixel (about 58 art px tall), the tree at about 7.2 (1.13 times chunkier; 33's were 1.27).
 With 33 the pine has four sizes: about 1.15, 2.85, 4.7 and 12.2 m.
 
-### 35. `35-house-slate-true-size.png` (16:9, Antigravity)
+### 35. `35-house-slate-true-size.png` (1:1, Antigravity)
 The game draws three house designs (`house_thatch`, `house_slate`, `house_tile` from `03-houses.png`); 30b redrew the
 thatched cottage at true size. 35 and 36 do the other two, one image per message, 35 first. Antigravity can attach
-files, so it gets the true-size cottage as the scale and pixel reference.
-Attach: `03-houses.png` (the design: top middle), `30b-cottage-true-size.png` (the villager's size and the art pixel
-size next to a true-size building), `05-villager.png` (the person).
-Target: two storeys on a 6 m square footprint; eaves at 4.8 m (2.8 villager heights), ridge at 8 m (4.7), door 2 m.
+files, so it gets the true-size cottage as the scale and style reference.
+
+Why a square canvas: in 30b (16:9) the cottage is 1915 x 1504 px against a 345 px villager, so 5.55 villager heights
+wide (true size 5.76: 96 %) but only 4.36 tall (true size about 5.4: 81 %), and it touches the top of the image. The
+generators draw about 450-480 art pixels along the long side of an image, so a 16:9 image is only about 270 art pixels
+tall at the villager's 58. A house's picture height runs from the front corner of its footprint up to the far end of
+its ridge: the footprint diamond of a 6 m cell is 334 x 167 px at the 58 px villager (2:1 projection: 39.4 px per
+metre, verticals x 0.866). The two-storey house below is therefore about 400 x 340 art px (6.9 x 5.8 villager heights)
+and needs a square canvas; so does the L-house in 36 (about 300 x 334 px, 5.1 x 5.8).
+
+Attach: `03-houses.png` (the design: top middle), `30b-cottage-true-size.png` (the villager's size and the pixel art
+next to a true-size building), `05-villager.png` (the person).
+Target: two storeys on the cottage's 6 m square footprint; eaves at 4.8 m (2.8 villager heights), ridge at 8 m (4.7),
+door 2 m. In the picture: about 6.9 villager heights tall and 5.8 wide.
 ```
-Isometric 2:1 pixel art, ONE building on a 16:9 canvas, for a medieval village simulation. The timber-framed house with
-the grey slate roof from the top middle of the attached houses sheet, keeping its design: a low stone plinth, cream
-plaster walls between dark oak beams, a ground floor and an upper floor, small dark windows, a dark wooden door, a steep
-grey slate roof with a straight ridge. Draw it at TRUE SIZE next to a person, at the same scale and the same art pixel
-size as the attached true-size cottage image.
-Beside it stands the villager from the attached cottage image, idle, facing down-right, STANDING APART from the house
-with a clear magenta gap.
-True size: the villager is 1.7 m tall. The house sits on a square footprint 6 m on a side, 3.5 times his height across.
-Its walls reach 2.8 times his height at the eaves (two storeys) and the roof ridge 4.7 times his height. The door is a
-little taller than he is.
+Isometric 2:1 pixel art, ONE building on a SQUARE 1:1 canvas, for a medieval village simulation. The timber-framed house
+with the grey slate roof from the top middle of the attached houses sheet, keeping its design: a low stone plinth,
+cream plaster walls between dark oak beams, a ground floor and an upper floor, small dark windows, a dark wooden door,
+a steep grey slate roof with a straight ridge. Draw it at TRUE SIZE next to a person, in the same pixel art style and at
+the same scale as the attached true-size cottage image (the cottage with the villager on its right).
+Beside it stands the same villager, idle, facing down-right, STANDING APART to the right of the house with a clear
+magenta gap. He is about 58 art pixels tall, as in the cottage image.
+True size: the villager is 1.7 m tall. The house stands on the same square footprint as the attached cottage, 6 m on a
+side, 3.5 times his height across. Its walls reach 2.8 times his height at the eaves (two storeys) and the roof ridge
+4.7 times his height above the ground. The door is a little taller than he is. In the picture the house is about 7
+times his height tall, from the front corner at the bottom to the top of the roof, and about 6 times his height wide:
+much taller than the cottage. The house and the villager together fill most of the canvas height.
 View: the same 2:1 isometric three-quarter view as the attached cottage: the front corner toward the viewer, the door
-wall facing down-right. The walls stand directly on the background, with no ground patch.
-Same pixel art as the attached true-size cottage: the same art pixel size, limited palette, 1-pixel dark outlines, no
-smooth shading, no gradients, no anti-aliased edges, no blur.
-A clear magenta margin around the house and the villager; nothing touches the canvas edge.
-Light from the upper left. Flat solid magenta #FF00FF background, no shadow, no text.
+wall facing down-right, the gable end facing down-left.
+Pixel art like the attached true-size cottage: limited palette, 1-pixel dark outlines, every art pixel a sharp square
+block, no smooth shading, no gradients, no anti-aliased edges, no blur. Light from the upper left.
+Nothing else in the picture: no ground patch, no grass, no path, no shadow, no text, no frame. A clear magenta margin
+around the house and the villager; nothing touches the canvas edge. Flat solid magenta #FF00FF background.
 ```
 
-### 36. `36-house-tile-true-size.png` (16:9, Antigravity)
+### 36. `36-house-tile-true-size.png` (1:1, Antigravity)
 Send after 35 is checked.
 Attach: `03-houses.png` (the design: top right), `30b-cottage-true-size.png`, `05-villager.png`.
-Target: an L-shaped stone house within an 8 m square, wings 4.5 m wide; eaves at 3 m (1.8 villager heights), ridges at
-6.5 m (3.8), door 2 m.
+Target: an L-shaped stone house on the same 6 m cell as the other two (the game picks one of the three designs for each
+house cell, so they share one footprint). Two wings 3.5 m wide at a right angle along the two back sides, leaving a
+2.5 m square notch at the front corner with the door in it; eaves at 3 m (1.8 villager heights), ridges at 5.5 m (3.2),
+door 2 m. In the picture: about 5.1 villager heights tall and 5.8 wide.
 ```
-Isometric 2:1 pixel art, ONE building on a 16:9 canvas, for a medieval village simulation. The L-shaped stone house with
-the red clay-tile roof from the top right of the attached houses sheet, keeping its design: two wings at a right angle,
-walls of grey dressed stone, small arched windows, a red clay-tile roof with a ridge along each wing. Draw it at TRUE
-SIZE next to a person, at the same scale and the same art pixel size as the attached true-size cottage image.
-Beside it stands the villager from the attached cottage image, idle, facing down-right, STANDING APART from the house
-with a clear magenta gap.
-True size: the villager is 1.7 m tall. The whole house fits in a square 8 m on a side (4.7 times his height across);
-each wing is 4.5 m wide. Its walls reach 1.8 times his height at the eaves and the roof ridges 3.8 times his height. Add
-one wooden door, a little taller than he is, in the inner corner of the L.
-View: the same 2:1 isometric three-quarter view as the attached cottage: the front corner toward the viewer. The walls
-stand directly on the background, with no ground patch.
-Same pixel art as the attached true-size cottage: the same art pixel size, limited palette, 1-pixel dark outlines, no
-smooth shading, no gradients, no anti-aliased edges, no blur.
-A clear magenta margin around the house and the villager; nothing touches the canvas edge.
-Light from the upper left. Flat solid magenta #FF00FF background, no shadow, no text.
+Isometric 2:1 pixel art, ONE building on a SQUARE 1:1 canvas, for a medieval village simulation. The L-shaped stone
+house with the red clay-tile roof from the top right of the attached houses sheet, keeping its design: two wings at a
+right angle, walls of grey dressed stone, small arched windows, a red clay-tile roof with a ridge along each wing, a
+gable end at the front of each wing. Draw it at TRUE SIZE next to a person, in the same pixel art style and at the same
+scale as the attached true-size cottage image (the cottage with the villager on its right).
+Beside it stands the same villager, idle, facing down-right, STANDING APART to the right of the house with a clear
+magenta gap. He is about 58 art pixels tall, as in the cottage image.
+True size: the villager is 1.7 m tall. The house stands on the same square footprint as the attached cottage, 6 m on a
+side, 3.5 times his height across. The two wings run along the two back sides of that square, each 3.5 m wide (2 times
+his height), so the inside corner of the L faces the viewer. Its walls reach 1.8 times his height at the eaves and the
+roof ridges 3.2 times his height above the ground. One wooden door, a little taller than he is, in the inside corner of
+the L. In the picture the house is about 5 times his height tall, from its lowest wall corner to the top of the roof,
+and about 6 times his height wide.
+View: the same 2:1 isometric three-quarter view as the attached cottage: the front corner of the footprint toward the
+viewer.
+Pixel art like the attached true-size cottage: limited palette, 1-pixel dark outlines, every art pixel a sharp square
+block, no smooth shading, no gradients, no anti-aliased edges, no blur. Light from the upper left.
+Nothing else in the picture: no ground patch, no grass, no path, no shadow, no text, no frame. A clear magenta margin
+around the house and the villager; nothing touches the canvas edge. Flat solid magenta #FF00FF background.
 ```
