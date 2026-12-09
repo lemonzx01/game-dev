@@ -749,3 +749,59 @@ under the thatch (1.5 asked) and the gable peak about 2.6 times his height above
 the door is right and the walls and roof are 10-20% lower than asked, which is still the size of a real small cottage;
 accepted. The art pixel is about 5.75 file px, not the 2 x 2 asked, so the villager is about 60 art px: the villager rule
 gives grid 465 x 260, the measured pixel period 479 x 267 (3% apart).
+
+### 31. `31-oak-true-size.png` (9:16, Gemini)
+Sent in the same Gemini chat with the image tool and the 9:16 aspect chosen in its "สัดส่วนภาพ" menu: a true-size tree is
+about 6 villager heights tall and does not fit a 16:9 image at the villager's pixel size.
+```
+Create a NEW, separate image. Use the cottage image above (the one with the half-timbered gable and the villager on the
+right) as the style and scale reference: the same pixel art style, the same art pixel size and the same villager at the
+same size. Draw ONE broadleaf deciduous tree, a big old oak in full summer leaf, at TRUE SIZE beside the villager, on a
+tall portrait 9:16 canvas (taller than wide). True size: the villager is 1.7 m tall; the tree is 10 m tall from the
+base of the trunk to the top of the crown, about 6 times his height; the crown is about 8 m across, about 4.5 times his
+height; the trunk is about 0.8 m thick at the base with a few roots showing. The villager stands apart to the lower
+right of the trunk with a clear magenta gap, idle, facing down-right: the same peasant man as before, short brown hair,
+brown belted tunic, light grey trousers, brown shoes. View: the same classic 2:1 isometric three-quarter view from
+above as the cottage. The tree stands directly on the background: no ground patch, no grass, no soil block, no shadow.
+Pixel art: 1-pixel dark outlines, limited palette, the leaves drawn as chunky clumps of pixels lit from the upper left,
+no smooth shading, no gradients, no anti-aliased edges, no blur. Background: flat solid magenta #FF00FF around
+everything, with a clear magenta margin so nothing touches the canvas edge. No text, no frame.
+```
+Result of 31 (2026-12-09), `31-oak-true-size.png` (from `Gemini_Generated_Image_p55fxtp55fxtp55f.jpeg`, 1536 x 2752).
+Gemini first answered in text that it could not make an image that turn, then reported an error; a short "try again"
+message produced it. A fine summer oak with roots, lit from the upper left, the villager apart at the lower right. The
+tree is 5.4 villager heights tall (2235 px against his 414 px; 10 m would be 5.9) and its crown 3.6 wide (4.5 asked).
+But the pixels are coarser than the cottage's: the art pixel is about 11.5 file px, so the villager is about 36 art px,
+not 58. Imported by the villager rule, each art pixel becomes about 1.6 game px, so the oak will look a little chunkier
+than the cottage. Kept for now; a finer redo can follow if it shows in the game.
+
+The owner, seeing it: trees should come small and large "like our real world" too, not one size per kind. So 32 draws
+the oak at three younger ages beside the villager (31 is the big old one); the renderer can give each forest tile its own
+size. Trees that grow over time would need a simulation task.
+
+### 32. `32-oak-ages-true-size.png` (16:9, Gemini)
+Sent in the same chat with the image tool and the 16:9 aspect: the oak at three younger ages beside the villager, at the
+cottage's finer pixel size.
+```
+Create a NEW, separate image on a wide 16:9 canvas. Same pixel art style, the same villager and the same FINE pixel size
+as the cottage image (the villager about 58 art pixels tall, every art pixel a small sharp square), not the chunkier
+pixels of the big oak image above. Draw a line-up of the same broadleaf oak at three ages, at TRUE SIZE beside the
+villager, left to right with clear magenta gaps: 1) a sapling 1.5 m tall, a thin stem with a few small leafy twigs, a
+little shorter than the man; 2) a young oak 4 m tall, about 2.4 times his height, a slim trunk and a small round crown;
+3) a half-grown oak 7 m tall, about 4 times his height, a sturdy trunk and a broad crown about 5 m across. The villager
+stands idle on the far right, facing down-right: the same peasant man as before, 1.7 m tall, short brown hair, brown
+belted tunic, light grey trousers, brown shoes. All four stand on one baseline. View: classic 2:1 isometric
+three-quarter view from above, the same as the cottage. The trees stand directly on the background: no ground patch, no
+grass, no soil, no shadow. Leaves drawn as chunky clumps of pixels lit from the upper left, summer green like the big
+oak, 1-pixel dark outlines, limited palette, no smooth shading, no gradients, no anti-aliased edges, no blur.
+Background: flat solid magenta #FF00FF with a clear magenta margin so nothing touches the canvas edge. No text, no
+frame.
+```
+Result of 32 (2026-12-09), `32-oak-ages-true-size.png` (from `Gemini_Generated_Image_1olqgt1olqgt1olq.jpeg`, 2752 x 1536).
+Three clean oaks of rising size and the villager on about one baseline, lit from above, no ground. Against the
+villager (430 px tall = 1.7 m) the sapling is 273 px, about 1.1 m (1.5 asked); the young oak 743 px, about 2.9 m (4
+asked); the half-grown oak 1393 px, about 5.5 m (7 asked). So every age came out about three quarters of the size asked,
+but the steps between them are right. With 31 (about 9.2 m) the oak now has four sizes: about 1.1, 2.9, 5.5 and 9.2 m.
+The art pixel could not be measured cleanly: the repeat distances found were 7, 11, 14, 22, 23, 34 and 35 px, so it is
+either about 7 px (the villager about 60 art px, like the cottage) or about 11 px (about 38, as chunky as 31). Kept; the
+import tool's grid fit decides it when the sheet is cut.

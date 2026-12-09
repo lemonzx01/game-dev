@@ -62,6 +62,10 @@ Task ID: ISO | agent: Claude Code (Antigravity drew the art and made a first imp
     Antigravity's image quota ran out. Prompts are text only there. 30 drew the cottage too small for the villager (its
     door shorter than him); the redo 30b has the door a little taller than him, and walls and roof 10-20% under the asked
     sizes, about the size of a real small cottage. Its art pixel is about 5.75 file px, so the villager is about 60 px.
+  - Trees come in sizes, as in the real world (owner, 2026-12-09). 31 is a big old oak (about 9.2 m, 5.4 villager heights;
+    chunkier pixels, the villager about 36 art px); 32 lines the oak up at three younger ages (about 1.1, 2.9 and 5.5 m,
+    each about three quarters of the size asked). The renderer can give each forest tile its own size; trees that grow
+    over time would need a simulation task. Next: pines and other kinds at several sizes, then buildings and ground.
   - A read-only workflow is planning the rest: houses, trees, ground, and how to show size differences within a species.
 - **Art batch 6 sent (2026-12-09):** prompts 22-25 in `docs/prompts/antigravity-isometric-art.md` redraw the
   off-scale subjects at true size against the villager (rabbit and kit, human child, demon child, guard), one image per
