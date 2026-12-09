@@ -805,3 +805,29 @@ but the steps between them are right. With 31 (about 9.2 m) the oak now has four
 The art pixel could not be measured cleanly: the repeat distances found were 7, 11, 14, 22, 23, 34 and 35 px, so it is
 either about 7 px (the villager about 60 art px, like the cottage) or about 11 px (about 38, as chunky as 31). Kept; the
 import tool's grid fit decides it when the sheet is cut.
+
+### 33. `33-pine-ages-true-size.png` (16:9, Gemini)
+Sent in the same chat with the image tool and the 16:9 aspect: a conifer at three ages, so forests can mix kinds and sizes.
+```
+Create a NEW, separate image on a wide 16:9 canvas. Same pixel art style, the same villager and the same FINE pixel size
+as the cottage image (the villager about 58 art pixels tall, every art pixel a small sharp square). Draw a line-up of
+the same evergreen conifer, a Scots pine, at three ages, at TRUE SIZE beside the villager, left to right with clear
+magenta gaps: 1) a pine seedling 1 m tall, a small cone of short needled twigs, about 0.6 times the man's height; 2) a
+young pine 3.5 m tall, about 2 times his height, a narrow cone of dense needle tufts down to the ground; 3) a half-grown
+pine 7 m tall, about 4 times his height, a straight reddish-brown trunk bare in its lower third and layered tufts of
+needles in a tall cone. The villager stands idle on the far right, facing down-right: the same peasant man as before,
+1.7 m tall, short brown hair, brown belted tunic, light grey trousers, brown shoes. All four stand on one baseline.
+View: classic 2:1 isometric three-quarter view from above, the same as the oaks. The trees stand directly on the
+background: no ground patch, no grass, no soil, no shadow. Needles drawn as chunky clumps of pixels lit from the upper
+left, deep blue-green with lighter tips, 1-pixel dark outlines, limited palette, no smooth shading, no gradients, no
+anti-aliased edges, no blur. Background: flat solid magenta #FF00FF with a clear magenta margin so nothing touches the
+canvas edge. No text, no frame.
+```
+Result of 33 (2026-12-09), `33-pine-ages-true-size.png` (from `Gemini_Generated_Image_wyx9uawyx9uawyx9.jpeg`, 2752 x 1536).
+A pine seedling, a young pine with needles to the ground and a half-grown pine with a bare reddish trunk and layered
+tufts, with the villager on about one baseline. Against the villager (527 px = 1.7 m) the seedling is 356 px, about 1.15
+m (1 asked); the young pine 883 px, about 2.85 m (3.5 asked); the half-grown pine 1468 px, about 4.7 m (7 asked). As
+with the oaks, the bigger trees come out smaller than asked. The villager is drawn at 9 file px per art pixel, so he is
+about 58 art px tall as asked; the pines are drawn coarser, at about 11.4 file px per art pixel (1.27 times chunkier).
+Defect: a small oak sprig floats on its own above the seedling (x 207-343, y 957-1117). It is a separate shape, so the
+cut drops it; no redo is needed for it.
