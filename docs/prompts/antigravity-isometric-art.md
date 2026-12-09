@@ -695,3 +695,48 @@ Light from the upper left. Flat solid magenta #FF00FF background, no shadow, no 
 Prompt 30 was sent at about 14:53 on 2026-12-09 and was not drawn. Antigravity's image quota ran out (HTTP 429
 RESOURCE_EXHAUSTED; it said "your quota will reset after 2h12m44s"). Send 30 again after about 17:10. Antigravity
 offered to retry by itself with `/schedule`; that was not used.
+
+### Gemini web (2026-12-09): 30 sent there instead
+
+While Antigravity's quota was out, the owner signed in to Gemini in the Claude app's built-in browser and asked for the
+images to be made there, in the chat that already holds the dragon sheet 12c ("Pixel Art Dragon Sheet"). That browser
+cannot attach files, so the prompts are text only. The chat's dragon sheet serves as the style reference. Gemini's
+download is a full-size JPEG of 2752 x 1536 (2x its 1376 x 768 preview); it is converted to PNG for the art folder.
+
+30, as sent to Gemini (one line; the image tool selected):
+```
+Create a NEW, separate image. Do not edit or reuse the dragon sheet above: use it only as the style reference for pixel
+density, outline weight, palette and the three-quarter isometric view. Isometric 2:1 pixel art, ONE building on a wide 16:9
+canvas, for the same medieval village simulation: a small stone cottage with a thick brown thatched roof, drawn at TRUE SIZE
+next to a person. The cottage: walls of rough grey fieldstone, a timber-framed gable end with cream plaster between dark oak
+beams, a plain wooden plank door, one small square window with a wooden frame, a thick brown thatched roof with a straight
+ridge; a square footprint 6 m on a side. Beside it, STANDING APART with a clear magenta gap, stands one villager for scale: a
+medieval peasant man with short brown hair, a brown tunic with a belt, light grey trousers and brown shoes, standing idle and
+facing down-right. True size: the villager is 1.7 m tall. The cottage is 3.5 times his height across; its walls reach 1.5
+times his height at the eaves, and the roof ridge is 3.2 times his height above the ground. The door is a little taller than
+he is. Together the cottage and the villager fill most of the canvas height. View: classic 2:1 isometric three-quarter view
+from above; the front corner of the cottage points toward the viewer and the door wall faces down-right. The walls stand
+directly on the background: no ground patch, no grass, no path. Pixel art: limited palette of about 16 colours, 1-pixel dark
+outlines, chunky pixels where every art pixel is a sharp 3x3 block of screen pixels, no smooth shading, no gradients, no
+anti-aliased edges, no blur. Light from the upper left. Background: flat solid magenta #FF00FF around everything, with a
+clear magenta margin so nothing touches the canvas edge. No shadow, no text, no frame.
+```
+Result `30-cottage-true-size.png` (from `Gemini_Generated_Image_th29kyth29kyth29.jpeg`): a fine cottage, clean magenta, the
+villager apart on the right. Its art pixel is about 7.2 image px, so the villager (415 px) is 58 art px: the native grid is
+the villager rule's grid (385 x 215). But the cottage is too small for him: 3.65 villager heights tall (true size is about
+4.5-5 with the footprint) and its door is 0.8 of his height. At true size it would not fit the canvas at that pixel size, so
+30b asks for finer pixels.
+
+30b, sent in the same chat:
+```
+Redraw the cottage image above as a NEW image: the same cottage design and the same villager, but at TRUE SIZE. In the image
+above the cottage is too small for the man: its door is shorter than he is. Real sizes: the man is 1.7 m tall. The cottage
+door is 2 m tall, a little TALLER than the man. The stone walls are 2.5 m high at the eaves, 1.5 times the man's height. The
+roof ridge is 5.5 m above the ground, 3.2 times the man's height. The footprint is a 6 m square, 3.5 times the man's height
+across. To make it fit, draw everything with finer pixels: every art pixel a sharp 2x2 block of screen pixels, the man about
+58 art pixels tall, and let the cottage fill most of the canvas height. Keep everything else: a wide 16:9 canvas; classic
+2:1 isometric three-quarter view from above, the front corner toward the viewer and the door wall facing down-right; the man
+standing apart to the right of the cottage with a clear magenta gap, idle, facing down-right; 1-pixel dark outlines, limited
+palette, no smooth shading, no gradients, no anti-aliased edges; light from the upper left; flat solid magenta #FF00FF
+background with a clear magenta margin so nothing touches the canvas edge; no ground patch, no shadow, no text.
+```
