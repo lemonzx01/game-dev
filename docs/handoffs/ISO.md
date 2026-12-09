@@ -43,6 +43,9 @@ Task ID: ISO | agent: Claude Code (Antigravity drew the art and made a first imp
     size (the rabbit is drawn as tall as a person, the dragon about the same), so those still need resizing;
   - this supersedes the "In game" px column of the real-size table in `docs/prompts/antigravity-isometric-art.md` and
     the collar-paint fix below.
+- **Art sheets 12b-21 committed (2026-12-09)** in `Assets/Source/iso-art-2026-12-08/`, byte-identical to the copies
+  Antigravity saved in the main checkout, where they are still untracked. Before merging ISO into main, move those
+  untracked copies aside, or git refuses the merge ("untracked working tree files would be overwritten").
 - **Art batch 2 arrived (2026-12-09, Antigravity):** `14-carcasses.png`, `15-ruins.png`, `16-winter.png` (prompts 14-16 in
   `docs/prompts/antigravity-isometric-art.md`), saved in the main checkout's `Assets/Source/iso-art-2026-12-08/` together
   with `12c-dragon.png`. Checked: 6 / 6 / 10 items as asked, near-magenta background with faint shadows like the earlier
