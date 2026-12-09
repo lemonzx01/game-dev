@@ -479,3 +479,74 @@ Every wolf in row 1 faces down-right and every wolf in row 2 faces up-right; non
 Leave at least 12 pixels of magenta between frames.
 Crisp pixel art scaled up 8x nearest-neighbor, flat solid magenta #FF00FF background, no text, no ground, no shadow.
 ```
+
+## Batch 6 (2026-12-09): drawn at true size, nothing resized
+The owner decided on 2026-12-09 that sprites keep the detail Antigravity draws: the importer neither shrinks nor
+enlarges them, only the sizes differ between things. So each thing must be drawn at its true size against a person, on
+the same pixel grid as `05-villager.png` (the villager is about 58 art pixels tall). Measured in the sheets so far
+(art pixels): rabbit 24-52 (should be about 14 with the ears up), kit 17-30 (about 7), children 23 (about 39),
+guard 38-49 (about 58). Lamb, pup, wolf and sheep are close enough. The dragon, houses and trees wait for the owner's
+choice of world scale. One image per message, in this order; Claude Code sends the messages itself:
+
+> Generate ONE image only. Do not edit any code, docs, settings or git; do not commit; do not run builds.
+> Use prompt N in `docs/prompts/antigravity-isometric-art.md` (worktree `worktrees/ISO-claude`).
+> Attach as reference exactly the files listed under that prompt (ours, in `Assets/Source/iso-art-2026-12-08/`).
+> If the server reports no capacity (503), wait and retry the same prompt later; do not change the prompt.
+> Save it as PNG named exactly as the prompt's heading into `Assets/Source/iso-art-2026-12-08/`. Do not touch any other file.
+> When done, reply with the file name and the image tool/model used.
+
+### 22. `22-rabbit-true-size.png` (16:9)
+Attach: `05-villager.png` (size and pixel reference), `10-rabbit.png` (the rabbit's look).
+```
+Isometric 2:1 pixel art animal sheet for a medieval fantasy village simulation, exactly the same pixel size, outline,
+palette and style as the attached sheets, light from the upper left.
+True size matters most. On the far left, draw the villager from the attached villager sheet standing idle and facing
+down-right, exactly as tall as in that sheet: he is the size reference. Draw every rabbit at its true size next to him,
+on the same pixel grid: an adult brown rabbit sitting with its ears up is about a quarter of his height, and a baby
+rabbit (kit) about half the adult's height. Do not enlarge the rabbits to make them clearer: small is correct.
+To the right of the villager, four rows of rabbits, frames evenly spaced, feet on the same baseline in each row:
+Row 1, the adult rabbit facing down-right (front three-quarter view): idle, hop 1, hop 2, hop 3, hop 4, nibbling with
+the head down, sitting up alert.
+Row 2, the adult rabbit facing up-right (back three-quarter view: we see its back and white tail, not its face): the
+same 7 frames.
+Row 3, the kit facing down-right: the same 7 frames.
+Row 4, the kit facing up-right (back view): the same 7 frames.
+Every rabbit in rows 1 and 3 faces down-right and every rabbit in rows 2 and 4 faces up-right; none faces left.
+Leave at least 8 pixels of magenta between frames and between rows.
+Crisp pixel art scaled up 8x nearest-neighbor, flat solid magenta #FF00FF background, no text, no ground, no shadow.
+```
+
+### 23. `23-child-true-size.png` (16:9)
+Attach: `05-villager.png` (size and pixel reference), `18-children.png` (the children's look).
+```
+Isometric 2:1 pixel art character sheet for a medieval fantasy village simulation, exactly the same pixel size,
+outline, palette and style as the attached sheets, light from the upper left.
+True size matters most. On the far left, draw the villager from the attached villager sheet standing idle and facing
+down-right, exactly as tall as in that sheet: he is the size reference. The human child (about 7 years old, the same
+child as in the attached children sheet) is about two thirds of his height, on the same pixel grid. Do not draw the
+child smaller than that.
+To the right of the villager, three rows, frames evenly spaced, feet on the same baseline in each row:
+Row 1, the child facing down-right (front three-quarter view): idle, walk 1, walk 2, walk 3, walk 4.
+Row 2, the child facing up-right (back three-quarter view: we see the back of the head, not the face): the same 5 frames.
+Row 3, the child lying asleep on its side: one with the head to the left, one with the head to the right.
+Leave at least 8 pixels of magenta between frames and between rows.
+Crisp pixel art scaled up 8x nearest-neighbor, flat solid magenta #FF00FF background, no text, no ground, no shadow.
+```
+
+### 24. `24-demon-child-true-size.png` (16:9)
+Attach: `05-villager.png`, `07-demon.png`, `18-children.png`.
+Prompt 23 with "The human child" replaced by "The demon child (small horns, a thin tail, faintly glowing eyes, the
+same demon child as in the attached children sheet)".
+
+### 25. `25-guard-true-size.png` (16:9)
+Attach: `05-villager.png` (size and pixel reference), `06-guard.png` (the guard's look).
+```
+Isometric pixel art character sheet, exactly the same pixel size, outline, palette and style as the attached sheets,
+for a medieval village simulation. The same town guard as in the attached guard sheet (tunic, leather armour, spear,
+round shield), exactly as tall as the villager in the attached villager sheet: a grown man, not smaller.
+Two rows: top row facing down-right (front three-quarter view), bottom row facing up-right (back three-quarter view).
+Each row, left to right: idle, walk 1, walk 2, walk 3, walk 4, standing guard with the spear upright, attacking with
+the spear.
+Feet on the same baseline in every frame, frames evenly spaced with magenta gaps.
+Crisp pixel art scaled up 8x nearest-neighbor, flat magenta #FF00FF background, no text.
+```
