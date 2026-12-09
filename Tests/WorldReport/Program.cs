@@ -72,7 +72,6 @@ try
         food = last.Towns.ToDictionary(t => t.Name, t => t.Food),
         towns = last.Towns.ToDictionary(t => t.Name, t => new { pop = t.Population, houses = t.Houses, homeless = t.Homeless, wood = t.Wood }),
         wildWolves = wild.Count, wildWolfPeak = wild.Peak, wildAdultFemales = wildFemales, wildAdultMales = wildMales, wolvesTamed = wild.TamedFromWild,
-        wolfArrivals = wild.Arrivals, wolfArrivalDays = wild.ArrivalDays, arrivedAlive = wild.ArrivedAlive, pupsOfArrivals = wild.ArrivalPups,
     }));
 }
 catch (Exception ex) when (ex is ArgumentException or IOException or InvalidOperationException or UnauthorizedAccessException)
@@ -162,32 +161,19 @@ internal sealed class Day(int number)
 /// <summary>
 /// PP: wolves not tamed to a town, counted at the end of each day. A wolf is tamed once a townsperson tames it (AnimalTamed,
 /// Amount = species) or when it is born to a tamed mother (raised tame); tame status never ends, so the events are exact.
-/// Option A: wolves that arrived at the map edge (EntityArrived, Amount = species), the days pairs arrived, how many arrived
-/// wolves are alive and wild at the end, and the pups born to arrived mothers.
 /// </summary>
 internal sealed class WildWolves
 {
     private readonly HashSet<long> tamed = [];
-    private readonly HashSet<long> arrived = [];
     private List<EntityId> alive = [];
     public int Count => alive.Count;
     public int Peak { get; private set; }
     public int TamedFromWild { get; private set; }
-    public int Arrivals => arrived.Count;
-    public List<long> ArrivalDays { get; } = [];
-    public int ArrivedAlive => alive.Count(id => arrived.Contains(id.Value));
-    public int ArrivalPups { get; private set; }
 
     public void Record(WorldEvent e, Func<long, int> speciesOf)
     {
         if (e.Kind == EventKinds.AnimalTamed && e.Amount == SpeciesCatalog.Wolf && tamed.Add(e.Target)) TamedFromWild++;
         else if (e.Kind == EventKinds.EntityBorn && tamed.Contains(e.Actor) && speciesOf(e.Target) == SpeciesCatalog.Wolf) tamed.Add(e.Target);
-        if (e.Kind == EventKinds.EntityArrived && e.Amount == SpeciesCatalog.Wolf && arrived.Add(e.Target))
-        {
-            long day = e.Tick / CalendarConfig.Default.TicksPerDay;
-            if (ArrivalDays.Count == 0 || ArrivalDays[^1] != day) ArrivalDays.Add(day);
-        }
-        else if (e.Kind == EventKinds.EntityBorn && arrived.Contains(e.Actor)) ArrivalPups++;
     }
 
     public void EndDay(WorldSnapshot snapshot)

@@ -117,7 +117,6 @@ public sealed partial class SimulationWorld : ISimulation
             TickWeather(next); // R4
             TickDisease(next); // R6
             if (next % options.Calendar.TicksPerDay == 0) TickEconomy(next); // R5
-            if (BodyCfg.Enabled && BodyCfg.ArrivalSpecies != 0 && next % YearTicks == 0) TickArrivals(next); // PP
             phase?.Invoke();
             if (eventKind.HasValue)
                 Emit(new WorldEvent(0, next, eventKind.Value));

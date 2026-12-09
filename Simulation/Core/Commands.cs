@@ -64,9 +64,6 @@ public static class EventKinds
     public const int Conceived = 206;
     /// <summary>Actor = mother, Target = father: the mother could not afford any child (or the entity cap was reached).</summary>
     public const int BirthFailed = 207;
-    /// <summary>Target = the new animal, X/Y = its edge tile, Amount = species key: a wild breeding pair arrived from beyond the map
-    /// edge (PP, BodyConfig.ArrivalSpecies). One event per animal. Durable milestone.</summary>
-    public const int EntityArrived = 208;
     /// <summary>Target = settlement id, Reason = Faction, Amount = farm plots.</summary>
     public const int SettlementFounded = 210;
     /// <summary>Actor = member, Target = settlement, Reason = ResourceKind, Amount = units moved into storage.</summary>
