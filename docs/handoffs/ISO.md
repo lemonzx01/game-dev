@@ -57,8 +57,12 @@ Task ID: ISO | agent: Claude Code (Antigravity drew the art and made a first imp
   - `28-dragon-true-size-idle.png` (2026-12-09) worked: with grid 481 x 271 the dragon is 237 px tall and 332 px wide,
     4.1 villager heights (3.8 asked), and its pixel detail holds. One pose fills one image.
   - Antigravity's image tool returns 1344 x 756 JPEG, saved as PNG.
-  - 29, the back view, was sent next. A read-only workflow is planning the rest: houses, trees, ground, and how to show
-    size differences within a species.
+  - 29b, the back view, was accepted: 28 and 29b give the dragon's idle pose facing both ways.
+  - From 30 on the images come from Gemini in the Claude app's built-in browser (the owner's Google account), because
+    Antigravity's image quota ran out. Prompts are text only there. 30 drew the cottage too small for the villager (its
+    door shorter than him); the redo 30b has the door a little taller than him, and walls and roof 10-20% under the asked
+    sizes, about the size of a real small cottage. Its art pixel is about 5.75 file px, so the villager is about 60 px.
+  - A read-only workflow is planning the rest: houses, trees, ground, and how to show size differences within a species.
 - **Art batch 6 sent (2026-12-09):** prompts 22-25 in `docs/prompts/antigravity-isometric-art.md` redraw the
   off-scale subjects at true size against the villager (rabbit and kit, human child, demon child, guard), one image per
   message, 22 first. Open for the owner: the world scale. People drawn at full detail are about 58 px, so with real

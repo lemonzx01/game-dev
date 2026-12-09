@@ -740,3 +740,12 @@ standing apart to the right of the cottage with a clear magenta gap, idle, facin
 palette, no smooth shading, no gradients, no anti-aliased edges; light from the upper left; flat solid magenta #FF00FF
 background with a clear magenta margin so nothing touches the canvas edge; no ground patch, no shadow, no text.
 ```
+
+Result of 30b (2026-12-09), `30b-cottage-true-size.png` (from `Gemini_Generated_Image_5dun6j5dun6j5dun.jpeg`): good.
+The chat held several cottage takes after 30b; each was measured in the page first and only the one closest to true size
+was downloaded (in the others the cottage is 3.1-3.6 villager heights tall). Against the villager (343 px in the
+2752 x 1536 file) the door is about 1.1 times his height (2 m asked: 1.2), the stone walls reach 1.15-1.3 times his height
+under the thatch (1.5 asked) and the gable peak about 2.6 times his height above the middle of its wall (3.2 asked). So
+the door is right and the walls and roof are 10-20% lower than asked, which is still the size of a real small cottage;
+accepted. The art pixel is about 5.75 file px, not the 2 x 2 asked, so the villager is about 60 art px: the villager rule
+gives grid 465 x 260, the measured pixel period 479 x 267 (3% apart).
