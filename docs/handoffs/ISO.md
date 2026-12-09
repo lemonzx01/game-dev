@@ -30,6 +30,19 @@ Task ID: ISO | agent: Claude Code (Antigravity drew the art and made a first imp
 - All 7 Godot acceptances pass.
 
 ## Next step
+- **Art session, 2026-12-09 evening (Antigravity, prompts 35-37c): nothing usable yet; two limits found.** The
+  measurements are in the prompts doc after prompt 35. The images stay untracked in the main checkout's art folder.
+  - Size: the generators draw about 240-270 art pixels along an image's short side and 430-480 along its long side. A
+    two-storey house at true size on a 333 px cell (about 334 x 400 art px at the 58 px villager) is over that on both
+    sides; on a 204 px cell with true heights (about 204 x 350) it fits a 9:16 image. 35 came out at 63-69 % of true
+    size; 35b copied 35's house and only shrank the villager.
+  - Poses: with an earlier true-size image attached the tool copies it (37) or mirrors it (37c); without one the
+    villager's size drifts (37b), so a second pose of one creature at one scale has not worked. The dragon's walk and
+    attack are on hold; the renderer can bob the idle frames, as `back_walk` already reuses the idle frame.
+  - This gives the open world-scale decision below a practical side. 204 px cells with true heights (the ground drawn
+    at about 0.6 of true size, as many isometric games do) let every building be drawn at one texel per art pixel; 333
+    px cells need buildings drawn at half resolution and shown at 2x. Recommended to the owner: 204 px. 30b's cottage
+    (a 334 px footprint) would then be redrawn narrower. 36 and the house redraws wait for the owner's answer.
 - **Owner art direction (2026-12-09): keep the drawn detail.** The owner saw the tamed wolf at game size (10 px) and
   could not make it out. They asked that in-game sprites look like the source sheets: nothing shrunk to mush, nothing
   added, only the sizes differ between things. When ISO resumes:

@@ -1013,9 +1013,18 @@ Nothing else in the picture. A clear magenta margin around the dragon and the vi
 Flat solid magenta #FF00FF background, no ground, no shadow, no text.
 ```
 
+Result of 37c (2026-12-09, Antigravity, 1344 x 756): not usable. At 28's scale (4.08 villager heights, villager 163 px)
+but it is 28 mirrored, not a new pose: mirrored back and shifted 31 px it differs from 28 on 6.6 % of the pixels (37b,
+a new drawing, on 20.5 %).
+
+**What 37-37c show.** With an earlier true-size image attached, the tool copies it (37, 35b) or mirrors it (37c) when
+the asked change is small enough to skip; it redrew only for a view it could not copy (29b, the back). Without one, it
+draws the new pose but the villager's size drifts (37b: 261 px against 163 in 28), so the subject comes out at another
+scale. No prompt tried gives a second pose of one creature at one scale. The dragon's walk and attack stay on hold;
+the renderer can bob the idle frames for walking, as `back_walk` already reuses the idle frame. 38 is on hold too.
+
 ### 38. `38-dragon-true-size-walk-back.png` (16:9, Antigravity)
-Send after 37c is checked, rewritten in 37c's form if it works (29b attached, the walk facing up-left and lit from
-the upper right, mirrored at import).
+On hold (see "What 37-37c show").
 Attach: `12c-dragon.png` (its bottom row is the walking pose wanted), `05-villager.png`.
 ```
 Isometric pixel art, ONE large creature on a 16:9 canvas, for a medieval village simulation. The same red dragon as in
