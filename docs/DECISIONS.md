@@ -67,3 +67,6 @@ Only ActionKind.Defend uses a budgeted path when the straight step fails, and re
 
 The nearest-threat scan is cached and shared by neighbours, so a brave person's exception is applied to its result, not inside it.
 Bravery 950/970 was picked by measurement: wild wolf numbers are level with the rule off, though fights halve and more wolves starve (docs/reports/K2-brave-tamer.md).
+
+## A019 (2026-12-09, Accepted): guards' bows and crossbows extend the contract additively
+RG adds `SimulationOptions.Ranged` (`RangedConfig`, off by default, on in the realism preset), enum `Weapon`, `EntityDetails.Weapon` (defaulted), `PlayerVerb.Shoot` (8) and event `Shot` (226). A person's weapon is derived from the world seed and their id, never stored. State schema 30; older saves are rejected as before. A018 is taken on the ISO branch, hence A019.
