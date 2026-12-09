@@ -17,7 +17,8 @@ around days 90–150.
 
 **PAUSED (2026-12-08).** Colonies would remove the only brake on population in a world that is already collapsing by then,
 and the result could not be measured fairly (never fires in 60 days; at 240 days the baseline itself fails). The long-run
-collapse is investigated first (see KNOWN_ISSUES K36); COL resumes on top of that fix.
+collapse is investigated first (see KNOWN_ISSUES K36); COL resumes on top of that fix. (2026-12-09: PP was closed without a
+fix, so K36 stays as known behaviour; the owner sets the new resume condition, see `docs/handoffs/COL.md`.)
 
 ## Rule (ColonyConfig, off by default, on in the realism preset)
 Once a day (TickEconomy), for each lived-in town in id order:
@@ -41,7 +42,7 @@ Once a day (TickEconomy), for each lived-in town in id order:
    the owner's question).
 
 ## State and contracts
-- Settlement: `ParentId` (0 for god-founded), `LastColonyTick`. Map: colony name counter. State schema 31.
+- Settlement: `ParentId` (0 for god-founded), `LastColonyTick`. Map: colony name counter. State schema 33 (31 when drafted; main is at 32 since the 2026-12-09 integration).
 - ColonyConfig canonical-hashed; `SimulationOptions.Colonies`; validation.
 - Event `ColonyFounded` (new id, additive, durable milestone) — DECISIONS entry like A012.
 - WorldReport: towns founded, towns alive/ruined at the end, migrations; per-town columns must cope with towns that appear.
