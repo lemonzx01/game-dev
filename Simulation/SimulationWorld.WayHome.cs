@@ -11,10 +11,23 @@ public sealed partial class SimulationWorld
 
     /// <summary>A feared creature that is not after this person and is not close: kept in mind, but no reason to drop everything.</summary>
     private bool IsDistantAndHarmless(EntityState e, EntityState threat, int distance, long now) =>
-        BodyCfg.Enabled && distance > DangerCfg.VillagerFleeDistance && IsSapient(SpeciesOf(e))
-        && SpeciesOf(threat)?.Hunts.Contains(e.Species) != true
-        && !(threat.Mind.Kind is ActionKind.Hunt or ActionKind.Defend && threat.Mind.TargetEntity == e.Id.Value)
-        && !IsStrongThreat(threat, now);
+        ThreatRank(e, threat, distance, now) != 0
+        && !(threat.Mind.Kind is ActionKind.Hunt or ActionKind.Defend && threat.Mind.TargetEntity == e.Id.Value);
+
+    /// <summary>
+    /// K19: how much a feared creature matters to anyone of this kind on this cell, so the shared threat scan can rank by it:
+    /// 0 to all (Body off, not a person, close, strong, or of a kind that hunts this kind), 1 to the one of this kind it is
+    /// hunting or fighting, 2 to nobody (distant and harmless). The scan takes the lowest rank first, then the nearest, so a
+    /// harmless beast no longer hides a farther one that matters; whether a rank-1 beast is after this person is still
+    /// decided per person, by <see cref="IsDistantAndHarmless"/>.
+    /// </summary>
+    private int ThreatRank(EntityState e, EntityState threat, int distance, long now)
+    {
+        if (!BodyCfg.Enabled || distance <= DangerCfg.VillagerFleeDistance || !IsSapient(SpeciesOf(e))
+            || SpeciesOf(threat)?.Hunts.Contains(e.Species) == true || IsStrongThreat(threat, now)) return 0;
+        return threat.Mind.Kind is ActionKind.Hunt or ActionKind.Defend && threat.Mind.TargetEntity > 0
+            && FindLive(threat.Mind.TargetEntity) is int t and >= 0 && entities[t].Species == e.Species ? 1 : 2;
+    }
 
     /// <summary>
     /// Cells a walk home should keep out of: those within flee range (plus one) of a remembered danger and closer to it

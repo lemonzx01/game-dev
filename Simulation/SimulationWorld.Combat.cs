@@ -400,6 +400,18 @@ public sealed partial class SimulationWorld
         perceptionVersion++;
     }
 
+    /// <summary>K19: the threat scan's winner for this entity now, and whether FIX-R4 overlooks it. Test only: it drops any
+    /// scan in progress and the scan cache.</summary>
+    internal (long Id, int Distance, bool Overlooked) NearestThreatForTest(long id)
+    {
+        var e = entities[FindLive(id)];
+        scanResultCache.Clear();
+        ClearScanCursor(ref e.Mind);
+        candidateVisitsThisTick = 0;
+        if (!TryScanNearestThreat(e, tick, out var threat, out int distance)) throw new InvalidOperationException("the scan did not finish");
+        return threat is null ? (0, 0, false) : (threat.Id.Value, distance, IsDistantAndHarmless(e, threat, distance, tick));
+    }
+
     internal void SetTamedForTest(long id, int settlementId)
     {
         var e = entities[FindLive(id)];

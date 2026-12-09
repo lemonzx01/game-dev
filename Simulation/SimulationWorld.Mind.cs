@@ -174,7 +174,10 @@ public sealed partial class SimulationWorld
                     var other = entities[World.FindLive(id)];
                     if (other.LifeState == LifeStates.Alive && World.ThreatTo(Actor, other)
                         && Math.Max(Math.Abs(other.X - Actor.X), Math.Abs(other.Y - Actor.Y)) <= Radius)
-                        m = Math.Abs(other.X - Actor.X) + Math.Abs(other.Y - Actor.Y);
+                    {
+                        int d = Math.Abs(other.X - Actor.X) + Math.Abs(other.Y - Actor.Y);
+                        m = World.ThreatRank(Actor, other, d, Now) * ThreatRankStep + d; // K19: what matters first, then the nearest
+                    }
                     break;
                 }
                 case ScanPhase.Heal:
@@ -323,7 +326,12 @@ public sealed partial class SimulationWorld
         return true;
     }
 
-    /// <summary>Metered scan for nearest living feared entity within the perception radius (Manhattan distance, then lower ID).</summary>
+    private const long ThreatRankStep = 1L << 32; // K19: the threat rank sits above any distance in the scan metric
+
+    /// <summary>
+    /// Metered scan for the nearest living feared entity within the perception radius (Manhattan distance, then lower ID),
+    /// among those of the lowest <see cref="ThreatRank"/> (K19; all rank 0 with Body off). The distance is the true one.
+    /// </summary>
     private bool TryScanNearestThreat(EntityState e, long now, out EntityState? threat, out int distance)
     {
         threat = null;
@@ -336,7 +344,7 @@ public sealed partial class SimulationWorld
             e, ScanPhase.NearestThreat, null, ScanCacheKind.NearestThreat, e.Species, townKey,
             e.X, e.Y, e.X, e.Y, r, long.MaxValue, now, share,
             out threat, out long distMetric, out _);
-        if (done) distance = threat is null ? 0 : (int)distMetric;
+        if (done) distance = threat is null ? 0 : (int)(distMetric % ThreatRankStep);
         return done;
     }
 
