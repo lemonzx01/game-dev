@@ -17,7 +17,7 @@ internal static class K19Tests
     [
         ("K19 an idle wolf nearer than a dragon no longer hides the dragon", DragonBehindWolf),
         ("K19 two townsfolk on one cell (shared scan) both flee the dragon", SharedCell),
-        ("K19 a wolf fighting this person outranks a nearer idle one; to a neighbour it is still overlooked", BusyWolf),
+        ("K19 a wolf fighting this person outranks a nearer idle one or one busy with a deer; to a neighbour it is still overlooked", BusyWolf),
         ("K19 FIX-R4 unchanged: an idle wolf alone five tiles off is left alone and remembered", WolfAlone),
         ("K19 Body off: the nearest is the threat, as before", BodyOff),
         ("K19 live equals saved and loaded across the scan", LiveEqualsLoaded),
@@ -121,8 +121,8 @@ internal static class K19Tests
 
     private static void BusyWolf()
     {
-        var (world, owner, other) = Village(Realistic, (30, 12), (41, 12));
-        long idle = Spawn(world, 30, 12, Wolf), busy = Spawn(world, 41, 12, Wolf);
+        var (world, owner, other) = Village(Realistic, (30, 12), (41, 12), (8, 24));
+        long idle = Spawn(world, 30, 12, Wolf), busy = Spawn(world, 41, 12, Wolf), deer = Spawn(world, 8, 24, Deer);
         world.MoveForTest(owner, 35, 12);
         world.MoveForTest(other, 35, 12);
         var before = world.NearestThreatForTest(owner);
@@ -132,6 +132,9 @@ internal static class K19Tests
         Check(mine == (busy, 6, false), $"the wolf fighting this person comes first and is not overlooked ({mine})");
         var theirs = world.NearestThreatForTest(other);
         Check(theirs == (busy, 6, true), $"to a neighbour on the same cell it is busy with someone else: overlooked, as in FIX-R4 ({theirs})");
+        world.StartFightForTest(idle, deer);
+        var still = world.NearestThreatForTest(owner);
+        Check(still == (busy, 6, false), $"a nearer wolf busy with a deer does not hide the one fighting this person ({still})");
     }
 
     private static void WolfAlone()
