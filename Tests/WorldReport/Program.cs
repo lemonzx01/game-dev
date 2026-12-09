@@ -128,6 +128,7 @@ internal sealed class Day(int number)
     public Dictionary<InfectionSource, long> Infections = [];
     public long Recovered;
     public long Births, Dropped, Rejected;
+    public long SoldFood, SoldWood; // MKT: units sold between towns, by good
     public double Mean, P99;
 
     public static Dictionary<int, int> Population(WorldSnapshot snapshot) => snapshot.Chunks.SelectMany(chunk => chunk)
@@ -144,7 +145,11 @@ internal sealed class Day(int number)
             case EventKinds.CommandRejected: Rejected++; break; case EventKinds.PathFailed: if (e.Reason == (int)ActionKind.Defend) Add(Events, e.Kind); break;
             case EventKinds.Infected: Add(Infections, (InfectionSource)e.Reason); break;
             case EventKinds.Recovered: Recovered++; break;
-            case EventKinds.AnimalTamed: case EventKinds.SpellCast: case EventKinds.TradeSold:
+            case EventKinds.TradeSold:
+                Add(Events, e.Kind);
+                if (e.Reason == (int)ResourceKind.Wood) SoldWood += e.Amount; else SoldFood += e.Amount;
+                break;
+            case EventKinds.AnimalTamed: case EventKinds.SpellCast:
             case EventKinds.GuardAlert: case EventKinds.WokeUp: case EventKinds.ChildFed: case EventKinds.Harvested: Add(Events, e.Kind); break;
         }
     }
