@@ -67,6 +67,7 @@ public partial class EventFeed : Label
         EventKinds.Possessed => $"t{e.Tick}: you take over {SpeciesOf(e.Target)} #{e.Target}",
         EventKinds.Released => $"t{e.Tick}: you leave {SpeciesOf(e.Target)} #{e.Target}" + (e.Reason == (int)ReleaseReason.Died ? " (it died)" : ""),
         EventKinds.EntityBorn => $"t{e.Tick}: {SpeciesOf(e.Target)} #{e.Target} born to #{e.Actor}",
+        EventKinds.EntityArrived => $"t{e.Tick}: {SpeciesOf(e.Target)} #{e.Target} arrived from beyond the map edge at {e.X},{e.Y}",
         EventKinds.EntityDied => $"t{e.Tick}: {SpeciesOf(e.Target)} #{e.Target} died ({(DeathCause)e.Reason})" + (e.Actor != 0 ? $" by #{e.Actor}" : ""),
         EventKinds.Attacked => $"t{e.Tick}: #{e.Actor} attacked #{e.Target}",
         EventKinds.SettlementFounded => $"t{e.Tick}: {(Faction)e.Reason} settlement #{e.Target} founded at {e.X},{e.Y}",

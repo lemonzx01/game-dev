@@ -9,12 +9,14 @@ public enum SleepPattern { None = 0, Diurnal = 1, Nocturnal = 2 }
 /// Windows are per mille of the day (0 = midnight, 500 = noon): diurnal creatures sleep from 20:00 to 05:00, nocturnal ones
 /// from 09:00 to 16:00. Healing (VitalsConfig.RegenPerTick) is multiplied while resting or asleep; sleep also restores
 /// fatigue faster than resting.
+/// PP: ArrivalSpecies (a species key, 0 = off) names a wild species whose breeding pair arrives at the map edge at the start of
+/// each year when no wild adult pair of it is left (see SimulationWorld.Arrivals.cs).
 /// </summary>
 public sealed record BodyConfig(bool Enabled = false, int DiurnalStart = 833, int DiurnalEnd = 208, int NocturnalStart = 375, int NocturnalEnd = 667,
     int SleepScore = 280, int FatigueRecoveryMultiplier = 2, int RestHealPercent = 250, int SleepHealPercent = 400,
     int AwareDistance = 2, int NoiseRadius = 6, bool GuardsKeepWatch = true,
     long InjuredRestHealth = 500_000, long RecoveredHealth = 800_000, int InjuredRestScore = 220, bool SeasonalBreeding = true,
-    int RoamSteps = 12, int RoamHeadingTicks = 600, bool PredatorsAvoidTowns = true, int HungryLeashExtra = 0)
+    int RoamSteps = 12, int RoamHeadingTicks = 600, bool PredatorsAvoidTowns = true, int HungryLeashExtra = 0, int ArrivalSpecies = 0)
 {
     public static BodyConfig Default { get; } = new();
 
@@ -45,6 +47,7 @@ public sealed record BodyConfig(bool Enabled = false, int DiurnalStart = 833, in
         ArgumentOutOfRangeException.ThrowIfLessThan(RoamHeadingTicks, 1);
         ArgumentOutOfRangeException.ThrowIfNegative(HungryLeashExtra);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(HungryLeashExtra, 64);
+        ArgumentOutOfRangeException.ThrowIfNegative(ArrivalSpecies);
     }
 
     internal void WriteCanonical(BinaryWriter w)
@@ -62,6 +65,25 @@ public sealed record BodyConfig(bool Enabled = false, int DiurnalStart = 833, in
         w.Write(RoamHeadingTicks);
         w.Write(PredatorsAvoidTowns);
         w.Write(HungryLeashExtra);
+        w.Write(ArrivalSpecies);
+    }
+
+    /// <summary>
+    /// PP: why a species cannot arrive at the map edge, or null when it can. It must be in the catalog, breed (the catalog then
+    /// requires a lifespan, so it ages), be wild (a domestic animal outside a town would count as a wild pair and be leashed to
+    /// the edge) and not be a people (people move between towns instead).
+    /// </summary>
+    internal static string? ArrivalProblem(IReadOnlyDictionary<int, SpeciesDef> species, int key) =>
+        !species.TryGetValue(key, out var d) ? "is not in the species catalog"
+        : d.LitterSize <= 0 ? "does not breed"
+        : d.Faction != Faction.None ? "is a people"
+        : d.Domestic ? "is domestic"
+        : null;
+
+    internal void ValidateArrivals(IReadOnlyDictionary<int, SpeciesDef> species)
+    {
+        if (ArrivalSpecies != 0 && ArrivalProblem(species, ArrivalSpecies) is { } problem)
+            throw new ArgumentException($"ArrivalSpecies {ArrivalSpecies} {problem}; it must be a breeding, wild, non-sapient species in the catalog.");
     }
 
     /// <summary>FIX-R3 #13: with Body on, a positive base rate must not scale down to zero for any species or rest state.</summary>
@@ -87,12 +109,18 @@ public sealed record BodyConfig(bool Enabled = false, int DiurnalStart = 833, in
 /// The realistic world used by the game and by Tests/WorldReport (RB): Body on, carcasses that last two days (predators
 /// return to a kill instead of killing again), some winter forage (40% growth) and berry bushes regrowing every 240 ticks. Scenario tests keep the plain defaults.
 /// LR: a hungry tamed or farm animal may graze up to 8 tiles beyond its leash.
+/// PP: a wolf pair arrives at the map edge at the start of a year when no wild adult wolf pair is left (owner decision
+/// 2026-12-09: wolves on a closed map with towns cut out die out by chance; immigration is the agreed exception). The preset
+/// reads o.Species, so set the species table before applying it: a table without a breeding, wild wolf turns arrivals off.
 /// </summary>
 public static class Realism
 {
     public static SimulationOptions Apply(SimulationOptions o) => o with
     {
-        Body = BodyConfig.Realistic with { HungryLeashExtra = 8 }, // LR: a hungry tamed or farm animal grazes beyond bare grounds
+        Body = BodyConfig.Realistic with // LR leash; PP wolves arrive at the edge when the table has a breeding, wild wolf
+        {
+            HungryLeashExtra = 8, ArrivalSpecies = BodyConfig.ArrivalProblem(o.Species, SpeciesCatalog.Wolf) is null ? SpeciesCatalog.Wolf : 0,
+        },
         Weather = WeatherConfig.Realistic, // R4 weather, cold and heat
         Settlements = o.Settlements with { HouseCost = 20, FoodStockPerMember = 10, ParentsFeedChildren = true }, // R3 houses; R7 full stores and parents
         Economy = EconomyConfig.Realistic, // R5 spoilage, prices, migration, abandoned towns
