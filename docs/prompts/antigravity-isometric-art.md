@@ -1370,10 +1370,77 @@ clear magenta margin so nothing touches the canvas edge.
 Result of 41c: 3.58 V wide and 3.34 tall (74 %), the door about 0.65 V. Result of 41d: 4.21 V wide and 3.53 tall (78 %),
 the door 0.63-0.71 V; asked to fill two thirds of the canvas height, the house filled the width instead.
 
+### 41e-41g. Edits in Gemini's image editor
+The Edit button on a picture opens an editor that changes the picture from a description. The chat then shows the edited
+picture in place of the original; Undo in the editor brings the original back. 41e and 41f were made on 40b and undone,
+41g on 39c and undone; after a reload of the chat, 40b and 39c are as they were.
+
+41e, on 40b:
+```
+Replace the house with a different building and keep everything else exactly as it is: the villager (same size, same
+place, same pose), the pixel size, the 2:1 isometric view, the flat magenta background, and the house's footprint (the
+same small square on the ground, with the same left, right and front corners). The new building: an L-SHAPED ONE-storey
+house of grey dressed stone in smooth cut blocks with a red clay-tile roof. Its two wings run along the two BACK sides
+of the square footprint, each wing a little more than half of the square's side wide, so the inside corner of the L
+faces the viewer and a small open square notch is left at the front corner. Each wing has its own straight roof ridge,
+the two ridges meet at a right angle above the back corner, and each wing ends in a stone gable at its front end. One
+wooden plank door in the inside corner of the L, a little taller than the villager: its top is above his head. Small
+arched windows. True sizes against the villager: the stone walls are 1.8 times his height at the eaves, lower than the
+present house's walls, and the roof ridges are 3.2 times his height above the ground. The whole building is 4.5 times
+his height tall, from its lowest wall corner to the top of the roof: lower than the present house, with more empty
+magenta above it. The same pixel art: 1-pixel dark outlines, every art pixel a sharp square block, no smooth shading, no
+gradients, no shadow, nothing else in the picture.
+```
+
+Result of 41e: the villager unchanged (218 px); the building 3.23 V wide and 4.68 tall, the door 0.99 V, but two storeys:
+an L-shaped upper storey on a full square ground floor, the notch at the front corner a flat stone terrace on top of it.
+
+41f, on 41e:
+```
+Make the house ONE storey only and keep the villager, the pixel size, the view, the background and the footprint exactly
+as they are. Remove the lower block and the flat stone terrace at the front corner: the square notch between the two
+wings is open, empty ground, so the magenta background shows there, and the two inner walls of the L come down to the
+ground on its two sides. Lower all the walls: the eaves of both wings are only 1.8 times the villager's height above the
+ground (he would reach just over half way up a wall), with no second floor and no upper windows: one row of small arched
+windows only. Keep the two red clay-tile roofs with their straight ridges meeting at a right angle above the back
+corner, now 3.2 times his height above the ground, and the stone gable at the front end of each wing. Put the wooden
+plank door at ground level in the inside corner of the L, a little taller than the villager.
+```
+
+Result of 41f: only the terrace turned into a hole showing the magenta; the ground floor stayed.
+
+41g, on 39c:
+```
+Replace this house with a different building and keep the villager (same size, same place, same pose), the pixel size,
+the 2:1 isometric view, the flat magenta background and the footprint (the same small square on the ground, with the
+same left, right and front corners) exactly as they are. The new building has ONE storey only: an L-SHAPED house of grey
+dressed stone in smooth cut blocks with a red clay-tile roof. Its walls are as high as the present stone ground floor
+plus a little: the eaves are 1.8 times the villager's height above the ground, and there is no upper floor. Its two
+wings run along the two BACK sides of the square footprint, each a little more than half the square's side wide, so the
+inside corner of the L faces the viewer and a small open square notch, empty ground where the magenta background shows,
+is left at the front corner. Each wing has its own steep red clay-tile roof with a straight ridge, 3.2 times the
+villager's height above the ground; the two ridges meet at a right angle above the back corner, and each wing ends in a
+stone gable at its front end. One wooden plank door at ground level in the inside corner of the L, a little taller than
+the villager. One row of small arched windows. The same pixel art: 1-pixel dark outlines, every art pixel a sharp square
+block, no smooth shading, no gradients, no shadow, nothing else in the picture.
+```
+
+Result of 41g: as 41e, a full square ground floor with a hole at the front corner and the L above it; the door up on the
+upper floor.
+
+### 41h. (3:4, Gemini, a new chat)
+41c on a portrait 3:4 canvas (896 x 1200 on the page), the man asked at one sixth of the canvas height and the house at
+three quarters.
+
+Result of 41h: the villager 256 px (more than a fifth of the canvas height); the house 3.23 V wide and 2.56 tall (57 %),
+the door about 0.65 V.
+
 **What batch 10 shows.** Gemini, like Antigravity, draws a house low against the villager, with a door about two thirds
-of his height, unless corrected in a chat that holds its earlier pictures: in new chats the L-house came out at 74-78 %
-of the asked height. In the chat with the earlier cottages, the slate house (40b) came out at 92 % with a door as tall as
-the man, and the one-storey cottage (39d) at 88 % after one correction. A redraw of a picture that is wrong only in size
-can come back unchanged (41b). Kept: 40b and 39d, once downloaded. The tile house is still open: try it in the chat that
-holds 40b, as a new picture after 40b; or draw it at about 75 % and raise its walls in the importer (an edit of the drawn
-art, so only with the owner's agreement).
+of his height, unless corrected in a chat that holds its earlier pictures: in new chats the L-house came out at 57-78 %
+of the asked height, a wider 3:4 canvas no better. In the chat with the earlier cottages, the slate house (40b) came out
+at 92 % with a door as tall as the man, and the one-storey cottage (39d) at 88 % after one correction. A redraw of a
+picture that is wrong only in size can come back unchanged (41b). The editor (41e-41g) keeps a picture's size and
+villager, but also the built mass of its footprint: asked for a one-storey L on the footprint of a two-storey square
+house, it kept a full ground floor. Kept: 40b and 39d, once downloaded. The tile house is still open: accept 41 (64 %),
+draw it at about 75 % and raise its walls in the importer (an edit of the drawn art, so only with the owner's
+agreement), or try it again in Antigravity.
