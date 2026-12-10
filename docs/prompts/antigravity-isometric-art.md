@@ -1221,9 +1221,12 @@ the door a little taller than the villager. Gemini's 9:16 picture is 768 x 1376 
 Measured on the page: blob boxes keyed off the magenta, against the villager, and the art-pixel period by the phase
 alignment of colour edges.
 
-**The pictures are not in the repo.** This time the built-in browser saved none of Gemini's downloads (the menu said the
-full size was downloading, but no file arrived), so the two kept houses wait in the Gemini chat "Pixel Art Dragon Sheet"
-(the one that holds 30b) for the owner to download: 40b, the fifth picture from the end of that chat, and 39d, the third.
+**40b is in the repo; 39d is not yet.** This time the built-in browser saved none of Gemini's downloads (the menu said
+the full size was downloading, but no file arrived). The owner downloaded 40b (2026-12-10): Gemini's full-size picture,
+a 1536 x 2752 JPEG, saved as `40b-house-slate-204-cell.png` with no other change; on it the villager is 436 px and the
+house 3.27 x 5.50 V, as measured on the page. 39d waits in the Gemini chat "Pixel Art Dragon Sheet" (the one that holds
+30b) for the owner to download: the fourth picture from the end of that chat (41i, the last, is a candidate for the tile
+house).
 
 ### 40b. `40b-house-slate-204-cell.png` (9:16, Gemini)
 Sent in the chat that holds 30b, after its cottage pictures, as a new picture that uses them only for the style, the
@@ -1250,12 +1253,12 @@ blur. Light from the upper left. Nothing else in the picture: no shadow, no text
 background with a clear magenta margin so nothing touches the canvas edge.
 ```
 
-Result of 40b (2026-12-10): **the best house so far; kept, to be downloaded.** Against the villager (218 px): 3.27 V wide
-and 5.50 tall (6.0 asked, 92 %); the walls about 2.8 V at the front corner, as asked; the ridge about 4.3 V (4.7, 92 %);
-the footprint nearly square (the two visible walls 322 and 358 px across; 40 had 255 and 365) and 3.12 V along its base;
-the door 0.98 V, outline to outline. The house is drawn on a coarser grid than the villager (4.22 against 3.64 page px,
-1.16x). On its own grid the footprint is 161 art px and the picture 284 tall; at the people's scale (V = 58 art px) 181
-by 319, the footprint 89 % of the 204 px cell.
+Result of 40b (2026-12-10): **the best house so far; kept (downloaded by the owner).** Against the villager (218 px):
+3.27 V wide and 5.50 tall (6.0 asked, 92 %); the walls about 2.8 V at the front corner, as asked; the ridge about 4.3 V
+(4.7, 92 %); the footprint nearly square (the two visible walls 322 and 358 px across; 40 had 255 and 365) and 3.12 V
+along its base; the door 0.98 V, outline to outline. The house is drawn on a coarser grid than the villager (4.22
+against 3.64 page px, 1.16x). On its own grid the footprint is 161 art px and the picture 284 tall; at the people's
+scale (V = 58 art px) 181 by 319, the footprint 89 % of the 204 px cell.
 
 ### 39c. `39c-cottage-204-cell.png` (9:16, Gemini)
 ```
@@ -1435,12 +1438,39 @@ three quarters.
 Result of 41h: the villager 256 px (more than a fifth of the canvas height); the house 3.23 V wide and 2.56 tall (57 %),
 the door about 0.65 V.
 
+### 41i. (9:16, Gemini, a redraw of 39d asked in the same chat)
+A redraw of the one-storey cottage 39d (88 %) that keeps everything but the building, so as to keep its size.
+```
+Create a NEW, separate image: redraw the one-storey thatched cottage picture above (the cottage with the villager, the
+picture just before the two L-shaped houses) with everything kept exactly the same, the same canvas, the same villager
+at the same size and place, the same pixel size, the same view, the same building size and footprint, and change only
+the building's design. Do not edit or reuse the L-shaped house pictures: they are drawn too small. The new building, on
+the cottage's small square footprint and as large as the cottage: an L-SHAPED one-storey stone house with a red
+clay-tile roof, walls of grey dressed stone in smooth cut blocks, small arched windows. Its two wings run along the two
+BACK sides of the square footprint, each wing a little more than half the footprint wide, so the inside corner of the L
+faces the viewer and a small open square notch is left at the front corner, where the magenta background shows. Each
+wing has its own steep straight roof ridge, as high above the ground as the cottage's ridge; the two ridges meet at a
+right angle above the back corner, and each wing ends in a stone gable at its front end. Its walls are as high as the
+cottage's walls. One wooden plank door at ground level in the inside corner of the L, as tall as the cottage's door, a
+little taller than the man. Classic 2:1 isometric three-quarter view from above. 1-pixel dark outlines, limited palette,
+no smooth shading, no gradients, no anti-aliased edges, light from the upper left. The walls stand directly on the
+background: no ground patch, no grass, no shadow, no text, nothing else in the picture. Flat solid magenta #FF00FF
+background with a clear magenta margin so nothing touches the canvas edge.
+```
+
+Result of 41i (2026-12-10): 39d's size kept, but not the L. The villager 240 px, as in 39d; the house 3.17 V wide and
+3.97 tall (4.5 asked, 88 %; 39d 3.17 x 3.94), the door about 1.0 V. One storey of grey dressed stone with a red
+clay-tile roof, but on a FULL square base: a cross-gabled roof with a gable over the front corner, and no notch. The
+walls about 1.35-1.5 V at the corners (1.8 asked). The only tile-roofed house so far at about true size: a candidate if
+the L is not needed.
+
 **What batch 10 shows.** Gemini, like Antigravity, draws a house low against the villager, with a door about two thirds
 of his height, unless corrected in a chat that holds its earlier pictures: in new chats the L-house came out at 57-78 %
 of the asked height, a wider 3:4 canvas no better. In the chat with the earlier cottages, the slate house (40b) came out
 at 92 % with a door as tall as the man, and the one-storey cottage (39d) at 88 % after one correction. A redraw of a
 picture that is wrong only in size can come back unchanged (41b). The editor (41e-41g) keeps a picture's size and
-villager, but also the built mass of its footprint: asked for a one-storey L on the footprint of a two-storey square
-house, it kept a full ground floor. Kept: 40b and 39d, once downloaded. The tile house is still open: accept 41 (64 %),
-draw it at about 75 % and raise its walls in the importer (an edit of the drawn art, so only with the owner's
-agreement), or try it again in Antigravity.
+villager, and so does a redraw of a picture of the right size (41i), but both also keep the built mass of the footprint
+they start from: asked for a one-storey L, the editor kept a full ground floor and the redraw a full square base. Kept:
+40b (now in the repo) and 39d, once downloaded. The tile house is still open: take 41i (88 %, a square cross-gabled
+house, not an L), accept 41 (64 %), draw it at about 75 % and raise its walls in the importer (an edit of the drawn art,
+so only with the owner's agreement), or try it again in Antigravity.

@@ -30,15 +30,18 @@ Task ID: ISO | agent: Claude Code (Antigravity drew the art and made a first imp
 - All 7 Godot acceptances pass.
 
 ## Next step
-- **Art session, 2026-12-10 morning (Gemini web, prompts 39c-41d, batch 10 of the prompts doc).** Kept: the two-storey
-  slate house 40b (92 % of the asked height, walls 2.8 villager heights as asked, the door as tall as a person, a
-  nearly square footprint) and the one-storey thatched cottage 39d (88 %, the door about a person's height; better than
-  39). They are only in the Gemini chat "Pixel Art Dragon Sheet": the built-in browser saved no download this time, so
-  the owner downloads them (40b is the fifth picture from the end of that chat, 39d the third) into the art folder as
-  `40b-house-slate-204-cell.png` and `39d-cottage-204-cell.png`. The L-shaped tile house came out at 57-78 % of the
-  asked height in five new pictures (41-41d, 41h), its door about two thirds of a person, and three edits in Gemini's
-  editor kept a full two-storey mass (41e-41g; the editor replaces a picture in the chat, so they were undone and 40b and
-  39c are as they were). Open with the owner: the tile house (accept 41, raise its walls in the importer, which edits the
+- **Art session, 2026-12-10 morning (Gemini web, prompts 39c-41i, batch 10 of the prompts doc).** Kept: the two-storey
+  slate house 40b (92 % of the asked height, walls 2.8 villager heights as asked, the door as tall as a person, a nearly
+  square footprint) and the one-storey thatched cottage 39d (88 %, the door about a person's height; better than 39).
+  The built-in browser saved no download this time. The owner downloaded 40b (2026-12-10, Gemini's 1536 x 2752 JPEG): it
+  is committed as `Assets/Source/iso-art-2026-12-08/40b-house-slate-204-cell.png`, the same pixels with no other change,
+  and measures as on the page (a byte-identical copy is untracked in the main checkout's art folder, like the other
+  sheets). 39d is still only in the Gemini chat "Pixel Art Dragon Sheet", the fourth picture from the end, for the owner
+  to download as `39d-cottage-204-cell.png`. The L-shaped tile house came out at 57-78 % of the asked height in five new
+  pictures (41-41d, 41h), its door about two thirds of a person, and three edits in Gemini's editor kept a full
+  two-storey mass (41e-41g; the editor replaces a picture in the chat, so they were undone and 40b and 39c are as they
+  were). A redraw of 39d (41i, the last picture of that chat) kept its size, 88 %, but drew a square cross-gabled house,
+  not the L. Open with the owner: the tile house (take 41i, accept 41, raise its walls in the importer, which edits the
   drawn art, or try Antigravity); then import the houses on 204 px cells.
 - **Art session, 2026-12-09 evening (Antigravity, prompts 35-37c): nothing usable yet; two limits found.** The
   measurements are in the prompts doc after prompt 35. The images stay untracked in the main checkout's art folder.
