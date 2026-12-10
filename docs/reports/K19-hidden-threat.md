@@ -28,9 +28,31 @@ Measured with `Tests/WorldReport` (game opening, realism preset, 128×128 map, t
   sleeper can notice ranks 0, so the nearest of it wins the shared scan, as before. If `AwareDistance` is set beyond flee
   range, a sleeper counts only what it can notice, in a scan of its own that is not shared, so a farther creature it
   cannot notice no longer hides a nearer one it can (`ThreatReach`). With the default options this path is never taken.
+- After Antigravity's review (db9f539; see Review):
+  - A threat pick used after it won is used only while it still matters as much: its rank now, at the distance it was
+    seen at, is no higher than when it won (`StillRanks`). Otherwise the scan runs again. This covers a neighbour's
+    shared pick taken later in the tick (a dragon that stopped fighting in its own Think in between), a scan finished
+    over several ticks (a strong dragon wounded meanwhile), and a scan paused in a save. A save from before K19 holds a
+    bare distance there, read as rank 0, so its paused pick is checked the same way. In a scan finished within the tick
+    the rank is the one just counted, and in the opening ranks follow distance alone, so nothing changes there.
+  - When a sleeper's reach is its own (`AwareDistance` beyond flee range), lying down drops a threat scan begun awake,
+    and the scan starts again within the sleeper's reach.
+  - A creature whose target is dead is busy with nobody (rank 2).
+  - Loading rejects a paused threat scan whose best is not a rank 0–2 above a distance (or nothing yet). Main does not
+    check this field at all. The check is of the format only: a well-formed but wrong best still loads, as on main.
+- After the review of db9f539 (a8a676d; see Review):
+  - A threat scan runs again once at most. The scan that ran again uses its pick as it is, so a pick whose rank keeps
+    changing cannot keep a person from deciding. That a scan has run again is kept in the paused scan (the cursor's
+    extra count, which only the mate scan used), so it is saved, and the save format is unchanged.
+  - The new scan on lying down is now a rule of `SetResting`: a paused threat scan starts again whenever falling asleep
+    or waking changes the actor's reach. That also covers a sleeper woken into a fight (`StartFight`), which keeps its
+    paused scan. Other wakings drop the scan anyway (`StartIdle`) or follow a finished one. `Sleep.cs` is main's again.
+  - A pick used later must also have been seen within the actor's reach. A sleeper's scan paused in a save from before
+    these fixes can hold a creature the sleeper cannot notice. It used to be dropped in silence, hiding a nearer one;
+    now the scan runs again.
 
 ## Tests
-Group K19 (8 cases):
+Group K19 (21 cases):
 - the dragon behind an idle wolf;
 - two townsfolk on one cell both flee it;
 - a wolf fighting this person outranks a nearer idle one or one busy with a deer, while to a neighbour on the same cell it
@@ -42,31 +64,107 @@ Group K19 (8 cases):
 - saved and loaded worlds stay equal to the live one, with saves made while threat scans are paused between ticks
   holding a ranked best so far (one candidate per scan slice).
 
-Each rule was checked by breaking it on purpose; every one of these broke at least one K19 test:
+Added after Antigravity's review (the busy-wolf case also gained two parts: the neighbour takes the pick from the shared
+scan, and in real ticks the one the wolf fights flees it from the shared pick while the other does not):
+- a sleeper's reach includes its edge: a wolf fighting it from exactly `AwareDistance` (6) is found;
+- someone walking home to bed is awake, so the reach is not theirs: the dragon is seen first;
+- a strong creature fighting a neighbour is still not overlooked by a bystander (FIX-R4's rule comes before "busy");
+- a wolf whose target is dead is busy with nobody, so it no longer hides the one fighting this person;
+- a neighbour's shared pick that matters less by the time it is taken (the dragon stopped fighting) is scanned again,
+  with the test hooks and in real ticks (one-tick commitment, so the dragon's Think falls between the two townsmen's);
+- a scan over several ticks whose pick, a strong dragon, is wounded before the scan ends runs again and finds the
+  dragon fighting this person, where the old pick would have been overlooked and left no threat at all;
+- lying down at night with a threat scan paused on a dragon the sleeper cannot notice (`AwareDistance` 6) starts the
+  scan again, and the wolf fighting the sleeper is fled within 10 ticks; with the default reach the paused scan is kept;
+- a scan paused holding an idle wolf, from a save from before K19 (the bare distance), ends on the dragon as from K19's
+  own save; a paused best at −5, 2^31 + 5, rank 3 or `long.MaxValue` does not load.
 
-| Mutation | Fails |
-|---|---|
-| No rank in the scan (main's ranking) | dragon behind wolf, shared cell, busy wolf |
-| Rank 1 dropped (a wolf fighting a person ranks as harmless) | busy wolf |
-| Rank applied with Body off | Body off |
-| Strength not ranked | dragon behind wolf, shared cell |
-| Per-person check dropped (a wolf fighting a neighbour feared by all) | busy wolf |
-| Rank 1 for a creature busy with anything | busy wolf (the wolf busy with a deer) |
-| Four tiles is not close | wolf at 4 tiles |
-| No reach for sleepers | sleeper |
-| The scan ignores the reach | sleeper |
-| The sleeper's own scan shared | sleeper |
-| The reach for the awake too | sleeper (the awake neighbour) |
-| The rank of a paused scan's best lost on load | save and load |
+Added after the review of db9f539 (five new cases, and four of the cases above made stricter):
+- a scan over several ticks whose pick comes to matter more by its end (an idle wolf that turns on this person) is
+  kept: the scan is not run again, and the wolf is fled;
+- a pick is ranked again at the distance it was seen at: a wolf seen 4 tiles off that is farther away by the scan's
+  end is not scanned for again, and the person reacts to it;
+- a pick whose rank changes every tick (a dragon forced strong and weak in turn) does not keep the scan from ending:
+  it runs again once, the person reacts to the dragon within 16 ticks, and a world saved just after the scan ran again
+  loads;
+- a sleeper woken into a fight with a scan begun asleep (`AwareDistance` 6): the scan is dropped; with the default
+  reach it is kept. This case checks the paused scan only, not what the woken person then does: once awake the person
+  walks at the wolf, the dragon leaves sight, and no steady reaction is left to check;
+- a sleeper's paused scan as an old save holds it, with a dragon beyond the sleeper's reach as its best: the scan runs
+  again, and the first thing the sleeper starts is the reaction to the wolf fighting it;
+- stricter: the reach is counted in steps and ends at its edge (an unhurt dragon one tile past it, and one 5 tiles
+  across but 9 steps away, are not picked); someone resting awake is not asleep; the two cases on a scan over several
+  ticks (the wounded dragon, the save from before K19) run at night and by day, and need the reaction to be the first
+  thing the person starts (a person who overlooks the pick starts Sleep at night and Read by day, and the old checks
+  caught a missing recheck only at night); the load check takes a best at metric 0 and at rank 2 with the largest
+  distance, and rejects a metric where there is no best yet.
 
-The last six were added after the review (see Review below).
+Each rule was checked by breaking it on purpose: 42 mutations, each applied alone to a clean copy of 18ab8e5. The
+table lists the cases that then fail at a check that is not a setup check (a case that only fails to set up is not
+counted). 41 mutations break at least one case:
 
-Full suite: 276/276 (main 268 + 8). Game build: 0 warnings. Godot acceptance scenes: 7/7 pass, on 3e62b18 and again on
-1b2aea7 (28b51a0's code, rebuilt).
+| Mutation | Fails | Since |
+|---|---|---|
+| No rank in the scan (main's ranking) | dragon behind wolf, shared cell, busy wolf, sleeper, reach edge, walking to bed, dead target, shared pick, rank keeps changing, save and load | first version |
+| Rank 1 dropped | busy wolf, dead target, shared pick, rank keeps changing | first version |
+| Rank applied with Body off | Body off | first version |
+| Strength not ranked | dragon behind wolf, shared cell, sleeper, walking to bed, strong and busy, save from before K19 | first version |
+| Per-person check dropped | busy wolf, sleeper, reach edge, dead target, shared pick, pick matters less, pick matters more, rank keeps changing, lying down, sleeper's old save | first version |
+| Rank 1 for a creature busy with anything | busy wolf | first version |
+| Four tiles is not close | wolf at 4 tiles | first review |
+| No reach for sleepers | sleeper, reach edge, lying down, woken into a fight, sleeper's old save | first review |
+| The scan ignores the reach | sleeper, reach edge, lying down, sleeper's old save | first review |
+| The sleeper's own scan shared | sleeper | first review |
+| The reach for the awake too | sleeper, walking to bed | first review |
+| The rank of a paused best lost on load | save from before K19, save and load | first review |
+| A used pick is not checked again | shared pick, pick matters less, sleeper's old save, save from before K19 | second review |
+| Not checked when a scan over several ticks ends | pick matters less, sleeper's old save, save from before K19 | second review |
+| A neighbour's shared pick not checked | shared pick | second review |
+| No new scan when the reach changes | lying down, woken into a fight | second review |
+| A new scan at every falling asleep or waking | lying down, woken into a fight | second review |
+| The reach's edge left out | reach edge | second review |
+| The reach applied to someone walking to bed | walking to bed, lying down, woken into a fight | second review |
+| A dead target still makes the creature busy | dead target | second review |
+| Busy checked before strong | strong and busy | second review |
+| A rank per person, not per kind | busy wolf, dead target | second review |
+| No load check of a paused best | save from before K19 | second review |
+| A pick kept only at the same rank | pick matters more | third review |
+| No check of a rank-0 pick | pick matters less, sleeper's old save, save from before K19 | third review |
+| Checked at the distance now | distance seen | third review |
+| A pick that counts for less ends the scan with nothing | pick matters less, rank keeps changing, sleeper's old save, save from before K19 | third review |
+| The reach it was seen in not checked | sleeper's old save | third review |
+| Run again without limit | rank keeps changing | third review |
+| The run-again mark lost when the scan pauses | rank keeps changing | third review |
+| The second pick also checked (no limit in effect) | rank keeps changing | third review |
+| A new scan only on falling asleep | woken into a fight | third review |
+| A new scan only on waking | lying down | third review |
+| The reach one tile longer | reach edge | third review |
+| The reach counted across, not in steps | reach edge | third review |
+| The reach applied to anyone resting | walking to bed | third review |
+| The load check passes any metric without a best | save from before K19 | third review |
+| The load check rejects a best at metric 0 | save from before K19 | third review |
+| The load check passes a rank above 2 | save from before K19 | third review |
+| The load check passes a distance above an int | save from before K19 | third review |
+| The run-again mark lost on load | rank keeps changing | third review |
+
+- The 42nd drops the run-again mark where a scan is put off because the tick's visits have run out. No case fails, and
+  none can: decisions run only while the tick has visits left, and the threat scan is a decision's first scan, so a
+  threat scan never takes that branch. The mark is carried there so the branch keeps the paused scan whole.
+- The two cases on a scan over several ticks run at night and then by day, and a case stops at its first failed check.
+  With their night runs taken out, the day runs alone still fail for each of the four mutations of the recheck (a used
+  pick not checked again, not checked when a scan over several ticks ends, no check of a rank-0 pick, a pick that
+  counts for less ends the scan with nothing).
+- "Since" is the review the mutation was written for: 6 for the first version, 6 after the first review, 11 after
+  Antigravity's (the message of commit db9f539 says 12; there were 11) and 19 after the third, the 42nd included.
+  Earlier runs were on the code of their time; this run repeats them all on 18ab8e5.
+
+Full suite: 289/289 (main 268 + 21), the pinned golden hash included, on 18ab8e5. Game build: 0 warnings. Godot
+acceptance scenes: 7/7 pass, on 3e62b18, on 1b2aea7 (28b51a0's code, rebuilt), on db9f539 and on a8a676d's code (18ab8e5
+changes one test only).
 
 ## After
-Realism preset, seeds 1–20 × 240 days, main 66244f4 → this branch (run on 3e62b18, and again on the final code 28b51a0,
-with the same worlds):
+Realism preset, seeds 1–20 × 240 days, main 66244f4 → this branch (run on 3e62b18, on 28b51a0 after the first review,
+on db9f539 after Antigravity's and on a8a676d after the third, with the same worlds each time):
 
 | Criterion | main | K19 | Needed | Met |
 |---|---|---|---|---|
@@ -78,10 +176,11 @@ with the same worlds):
 | 5. Starvation share of all deaths | 5.1% | 5.1% | at most 10.1% | yes |
 | 5. Both towns lived in on day 240 | 20 worlds | 20 | at least 20 | yes |
 | 5. People alive on day 240 | 5,202 | 5,202 | at least 4,682 | yes |
-| 6. Mean step time, seeds 1–3, one run at a time | 0.3869 ms | 0.3785 ms (−2.2%) | at most +10% | yes |
+| 6. Mean step time, seeds 1–3, one run at a time (on 28b51a0) | 0.3869 ms | 0.3785 ms (−2.2%) | at most +10% | yes |
 
 - **The 20 worlds are identical to main.** Every daily CSV row (all columns except step time) and every end-of-run
-  summary match, including flee starts (3,477,167) and deaths by cause. The same on the final code 28b51a0.
+  summary match, including flee starts (3,477,167) and deaths by cause. The same on 28b51a0, on db9f539 and on a8a676d
+  (20 of 20 each time; 18ab8e5 changes one test only).
 - Why they are identical: with the built-in species, nothing in the opening can rank 0 beyond 4 tiles or rank 1.
   - No creature hunts people: wolves hunt deer, sheep and rabbits.
   - None fights people: only dragons fight back when hurt, and the opening has none (no dragon alive on any day of
@@ -92,21 +191,40 @@ with the same worlds):
 - Guards do fight wolves (1,256 Defend starts on main), but a wolf does not fight back, so it stays at rank 2.
 - So the change shows in the tests. In the game it applies when a dragon or another strong creature, or a creature that
   hunts or fights people (a dragon fighting back, or a modded species), comes near a town.
-- Step time (criterion 6), on the final code 28b51a0: seeds 1–3 × 240 days, one run at a time with no other simulation
+- Step time (criterion 6) was measured on 28b51a0: seeds 1–3 × 240 days, one run at a time with no other simulation
   or test running, alternating with main within each seed. Mean step time 0.3785 ms against main's 0.3869 ms (−2.2%);
   per seed −1.2%, +4.6% and −8.8%. The worlds being identical to main's, that spread is run-to-run noise on this
-  machine. Each timed run produced the same world as the 20-world runs.
+  machine. Each timed run produced the same world as the 20-world runs. It has not been measured again on the later
+  commits, which produce the same worlds; a repeat on a8a676d's code is queued for when the machine is quiet.
 
 ## Still open
 - The guards' town-threat scan is also nearest-only: a wolf in the grounds still hides a dragon from a guard's outmatch
   check and alarm. Ranking it by strength changes how guards pick fights, so it is left for the owner.
-- When a dangerous creature wins the scan, a nearer harmless one is not remembered in that think, so a walk home may not
-  detour round it.
+- When a creature that ranks higher wins the scan, a nearer harmless one is not remembered in that think, so a walk home
+  may not detour round it. That includes a winner busy with a neighbour on the same cell: the bystander overlooks it,
+  so gains nothing over main, but loses main's detour round the nearer one and may flee it later on passing within 4
+  tiles (a probe in the review of db9f539: one flight, where main had none). Remembering more than the winner would
+  change the shared scan's single pick, so it is left.
 - Two creatures each busy with a person: the nearer one, busy with a neighbour, still hides the farther one fighting this
   person until that one comes within 4 tiles (then it ranks 0).
 - By design, a strong creature in sight ranks above one fighting this person from 5 to 8 tiles away. So the person
   flees the strong one, possibly towards the attacker, until the attacker comes within 4 tiles (then it ranks 0 and,
   being nearer, wins).
+- A scan over several ticks decides on the distance it saw at the visit, not the distance when it ends; main does the
+  same. It needs a crowded town on a tick that runs out of visits (in seed 1, from about day 95) and a creature near the
+  4-tile line or `AwareDistance`; the next look comes within 10 ticks. If wanted, it is a task of its own, for main too.
+- A pick is checked again only for mattering less. A creature it beat earlier in a scan over several ticks that has
+  since come to matter more is not looked at again until the next scan (main does not rank at all).
+- A scan runs again once only. If the second pick also counts for less by the time that scan ends, it is used as it
+  is, and FIX-R4's check may then overlook it for that think, where main, which does not rank, would have taken the
+  nearest. It needs a creature whose strength or fight changes twice, each time in step with a scan over several
+  ticks. Only a test hook has produced that: the case on a rank that keeps changing sets a dragon's health every tick
+  (there the dragon is fighting the person, so the second pick is still fled). Running again without limit, as db9f539
+  did, could keep a person from ever deciding.
+- That a scan has run again is forgotten if a neighbour's shared pick is tried on the way (a shared pick clears the
+  paused scan, as on main), so the scan may then run again once more.
+- The load check of a paused scan's best is of the format only. A best that is well formed but wrong (the wrong
+  creature, or a distance it was never seen at) loads and may win that one scan, as on main.
 
 ## Review
 A review by separate Claude Code agents (2026-12-10) found no fault with the default options. Its five findings and what
@@ -122,3 +240,58 @@ was done:
   on load breaks it.
 - No test pinned the 4-tile edge of "close". There is a new case, and changing `<=` to `<` breaks it.
 - Step time (criterion 6) was not yet measured; it was measured afterwards (After, criterion 6: met).
+
+### Second review: Antigravity (2026-12-10)
+Antigravity reviewed 1b2aea7 on its own branch `review/K19-antigravity` (commit 5166c9b,
+`docs/reviews/2026-12-antigravity-review-K19.md`): six findings, four rated Medium and two Low. It ran 276/276 in its own
+copy, with probes outside the repo. Separate Claude Code agents then checked each finding against the code and main,
+with probes in their own copies (one agent per finding, and a critic). All six are real. All were rated Low: none can
+happen in the opening (no dragons, no creature hunts or fights people, none is strong, `AwareDistance` 2), and each needs
+dragons the player spawns, non-default options or a save from before K19. Fixed in db9f539:
+1. A neighbour can take the shared pick as it was: a creature that starts or stops hunting or fighting in its own Think
+   does not clear the scan cache. It needs at least two wounded dragons fighting townsfolk of one town and an exact id
+   order, and the old pick gives main's choice for that think. Fixed by `StillRanks`. Antigravity's fix, clearing the
+   cache on every start, stop or change of a hunt or fight, was not taken: such changes happen all the time in the
+   opening (wolves' hunts, guards' fights), and on a crowded test world with the default options it changed the end
+   state.
+2. A scan over several ticks decides on the distance seen at the visit. That part is main's (Still open). K19's own part
+   is the rank seen at the visit (a strong dragon wounded before the scan ends): fixed by `StillRanks`. Antigravity's
+   fix, the distance at the end, brings back K19's own fault in one case (a sleeper overlooks an unhurt dragon 7 tiles
+   away where main and K19 flee the wolf).
+3. With `AwareDistance` beyond flee range only, lying down during a scan begun awake kept counting what the sleeper
+   cannot notice: a K19 regression, never in the opening. Fixed: a new scan on lying down, only where the reach differs.
+   Dropping the scan on every lying down, as proposed, changes behaviour with the default options; a reach check when the
+   scan ends, its second part, still fails when the winner moves into reach.
+4. A paused scan's best changed meaning (a rank above a distance) while the save schema stayed 32, and loading does not
+   check it. From a save made before K19 with a scan paused holding a harmless creature, that creature kept the lead and
+   was then overlooked. Fixed by `StillRanks` (the old pick is checked when the scan ends) and a load check of the stored
+   best (main has none). The schema bump proposed was not taken: it changes every state hash, the pinned golden hash
+   included, and makes every existing save fail to load (acceptance 3).
+5. A creature whose target died earlier in the tick still ranked as busy with it; main is no better. Fixed as proposed:
+   the target must be alive.
+6. The busy-wolf case neither stepped the world nor read the shared pick. Both parts added.
+
+The critic found two more gaps in the tests (nothing pinned the reach's edge, or "strong" before "busy"); both have
+cases now. It found no other fault.
+
+### Third review: Claude Code agents, of db9f539 (2026-12-10)
+Four reviewers, each from its own angle and in its own copy, and a skeptic on the one finding rated above Low. They
+re-ran the K19 group (16/16) and the full suite (284/284) on clean copies of db9f539, and confirmed the opening
+unchanged (seed 1 × 60 days: the rank recheck was asked 553,539 times and never failed; hash, daily rows and summary
+equal main's). They found no fault with the default options or in the opening. The three faults in the rules are
+Low: each needs non-default options, a modded species, a test hook or a save from before the fix. The rest are gaps in
+the tests. What was done (a8a676d, 18ab8e5):
+- A pick whose rank changes in step with a scan over several ticks restarted the scan every time, so the person never
+  decided (forced with a test hook; main and 1b2aea7 decide). Fixed: the scan runs again once.
+- A sleeper woken into a fight kept the scan it began asleep, which had passed over what a sleeper cannot notice. It
+  needs `AwareDistance` beyond flee range, no noise, and a creature that fights back when hit yet fears something:
+  only dragons fight back, and by default they fear nothing. The comment in `BeginSleep` said this could not happen.
+  Fixed: the rule moved into `SetResting`.
+- A sleeper's paused scan in a save from main or 1b2aea7 can hold a best beyond its reach. That best was then dropped,
+  hiding a nearer creature fighting the sleeper for one more look. Fixed: a pick must have been seen within reach.
+- Tests: the two cases on a scan over several ticks caught a missing recheck only because they ran at night (the
+  skeptic confirmed it, and rated it Low as a fault of the tests alone). Nothing pinned one tile past the reach, a
+  reach counted across instead of in steps, a reach for anyone resting, `<=` against `==` in the recheck, the distance
+  the recheck uses, or the load check's branch for no best yet. All have cases now (Tests).
+- Left as they are, and listed under Still open: the bystander's lost detour, and the load check being of the format
+  only (the test's name no longer says "damaged").
