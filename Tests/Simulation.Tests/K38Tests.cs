@@ -30,11 +30,17 @@ internal static class K38Tests
         ("K38 default options: coming home leaves the food-search cooldown alone", BodyOffArrivalUnchanged),
         ("K38 badly hurt with a ripe crop it cannot work: indoors at once, then heals and harvests; a loaded copy the same", HurtWithRipeCrop),
         ("K38 feverish and hungry at night with a ripe crop: asleep at home", SickWithRipeCrop),
-        ("K38 badly hurt with food in hand at the town centre: indoors first, then from home it takes the food to the store, eats and goes back in", HurtCarrierAtCentre),
+        ("K38 badly hurt with food in hand: it puts the food in the store and eats, from the town centre or 6 tiles out; in the cold before it goes indoors, and starving on a mild day", HurtCarrierAtCentre),
         ("K38 a ripe crop beyond the harvest search does not keep a hungry member from bed", RipeCropOutOfReach),
         ("K38 beyond the town grounds any ripe crop counts: work walks it home first, and it harvests before bed", RipeCropHomeFirst),
         ("K38 a hungry parent with food in hand feeds its hungry child first: by day before taking the food home, at night before bed", ParentFeedsChildFirst),
         ("K38 a worker with food in hand at the town centre, its search just failed, delivers it before it starts for bed", WorkerDeliversAtCentre),
+        ("K38 a badly hurt or feverish hungry parent with food in hand takes it to the store and eats, though its hungry child is in reach", HurtParentTakesFoodHome),
+        ("K38 a member walking home from a trip counts any ripe crop, as work walks it home first: inside the grounds and beyond the harvest search, it harvests before bed", TripHomeFirst),
+        ("K38 a ripe crop by a danger the member remembers does not keep it from bed: the harvest search keeps clear of it", RipeCropByDanger),
+        ("K38 growing crops are not food: beside plots one short of ripe, a hungry worker goes to bed at home", UnripeCropsNotFood),
+        ("K38 worn out at its bed with a ripe crop in reach, it beds down hungry; fresh, it gets up to harvest", WornOutBedsDown),
+        ("K38 a badly hurt hungry trader with food cargo sleeps where it stands: the cargo is for sale, not for the walk home", HurtTraderSleeps),
     ];
 
     private static void Check(bool ok, string message)
@@ -116,6 +122,14 @@ internal static class K38Tests
                 if (e.Kind == kind && e.Actor == actor) { units += (int)e.Amount; if (first < 0) first = e.Tick; }
         }
         return (units, first);
+    }
+
+    /// <summary>Steps until `id` is asleep (at most `ticks`): the tick of its first harvest and of its first start for bed, or -1.</summary>
+    private static (long Harvest, long Bed) HarvestThenBed(SimulationWorld w, long id, int ticks)
+    {
+        var events = StepCollect(w, id, ticks, () => w.IsAsleepForTest(id));
+        long First(Func<WorldEvent, bool> which) => events.Where(which).Select(e => e.Tick).DefaultIfEmpty(-1).First();
+        return (First(e => e.Kind == EventKinds.Harvested), First(e => e.Kind == EventKinds.ActionStarted && e.Reason == (int)ActionKind.Sleep));
     }
 
     private static bool WalkingHome(SimulationWorld w, long id) =>
@@ -287,17 +301,19 @@ internal static class K38Tests
         Check(events.Any(e => e.Kind == EventKinds.EntityAte), $"ate the berries first ({world.ActionOf(owner)} at {world.PositionOf(owner)})");
     }
 
-    // Food in hand is food the member knows of: from the centre or from 6 tiles out, the load goes into the store before bed
-    // (a running work cooldown may hold it up; it is never in bed with it). Before the K38 review both went to bed holding
-    // it while the store stayed empty; from the centre the walk home for food does not apply.
+    // Food in hand is food the member knows of: a worker at the centre delivers it (its work), from 6 tiles out the walk
+    // home takes it to the store; either way the load goes into the store before bed (a running work cooldown may hold it
+    // up; it is never in bed with it) and it eats there. Before the K38 review both went to bed holding it while the store
+    // stayed empty. (The carrier is a worker: the game never lets a guard carry.)
     private static void FoodInHandGoesHome()
     {
         // `searched`: its food search found nothing a moment ago, so it thinks with the cooldown running (as after any
         // action that ends within it) and the K38 rule decides; otherwise its first search fails and work goes on.
         foreach (var (dx, searched) in new[] { (0, false), (6, false), (0, true), (6, true) })
         {
-            var (world, owner, _) = Village(12);
+            var (world, _, _) = Village(12);
             RunTo(world, 4402); // in the sleep window
+            var (owner, _) = Worker(world);
             world.SetStorageForTest(1, 0, 100, 0);
             world.MoveForTest(owner, CentreX + dx, CentreY);
             world.SetHungerForTest(owner, 600_000);
@@ -317,8 +333,9 @@ internal static class K38Tests
         }
 
         // Wood is not food: a hungry member with wood in hand and nothing to eat may go to bed with it, as the fed do.
-        var (night, carrier, _) = Village(12);
+        var (night, _, _) = Village(12);
         RunTo(night, 4402);
+        var (carrier, _) = Worker(night);
         night.SetStorageForTest(1, 0, 100, 0);
         night.MoveForTest(carrier, CentreX + 6, CentreY);
         night.SetHungerForTest(carrier, 600_000);
@@ -331,8 +348,9 @@ internal static class K38Tests
     // once the walk home was closed to an empty store, so it rested until it died holding the meal.
     private static void StarvingCarrierEats()
     {
-        var (world, owner, _) = Village(12, vitals: new VitalsConfig(0, 0, 417, 0, 100, 250_000, 100_000, 4));
+        var (world, _, _) = Village(12, vitals: new VitalsConfig(0, 0, 417, 0, 100, 250_000, 100_000, 4));
         RunTo(world, 3000);
+        var (owner, _) = Worker(world);
         world.SetStorageForTest(1, 0, 100, 0);
         world.MoveForTest(owner, CentreX + 6, CentreY);
         world.SetHungerForTest(owner, VitalsConfig.MaxNeed);
@@ -507,26 +525,38 @@ internal static class K38Tests
         Check(world.IllnessForTest(m) != Illness.None && world.PlotsForTest(1)[0].Crop == 5, $"feverish ({world.IllnessForTest(m)}), the crop still there");
     }
 
-    // Badly hurt, hungry, holding 4 food at the town centre, store empty, in the cold. The walk home is nothing there and it
-    // would rest rather than deliver, so the food in hand is no food it would fetch: it goes indoors. From its house the walk
-    // home for needs takes the food to the store; it eats and goes back in (cfb8bbc kept it resting outdoors at the centre,
-    // the food in its hands).
+    // Badly hurt and hungry, holding 4 food, the store empty: it would rest rather than work, so its work would not deliver
+    // the load. The walk home takes it to the store, also from where it stands at the centre (there on the spot), and it
+    // eats. In the cold it never stands in its house holding the food; it goes indoors after (cfb8bbc rested outdoors
+    // holding the food; 128a735 went indoors first and walked the food back from its house). Starving on a mild day at the
+    // centre, it used to rest beside the empty store until it died holding the meal, as on main.
     private static void HurtCarrierAtCentre()
     {
-        var (world, _, _) = Village(-6);
-        RunTo(world, 3000);
-        var (m, house) = Worker(world);
-        Famine(world);
-        world.MoveForTest(m, CentreX, CentreY);
-        world.SetHealthForTest(m, 300_000);
-        world.SetHungerForTest(m, 600_000);
-        world.SetCarryForTest(m, ResourceKind.Food, 4);
-        Until(world, () => world.PositionOf(m) == (house.X, house.Y), 60, "indoors");
-        var deposit = Watch(world, m, EventKinds.Deposited, 200, () => Of(world, m).CarryAmount == 0);
-        Check(deposit.Units == 4, $"the 4 in the store ({deposit.Units})");
-        var meal = Watch(world, m, EventKinds.EntityAte, 200);
-        Check(meal.First > 0, "it ate");
-        Until(world, () => world.PositionOf(m) == (house.X, house.Y), 200, "back indoors");
+        foreach (var (later, dx, dy, hunger, health) in new[]
+            { (-6, 0, 0, 600_000L, 300_000L), (-6, 6, 2, 600_000L, 300_000L), (12, 0, 0, VitalsConfig.MaxNeed, 400_000L) })
+        {
+            var (world, _, _) = Village(later, vitals: later < 0 ? null : new VitalsConfig(0, 0, 417, 0, 100, 250_000, 100_000, 4));
+            RunTo(world, 3000);
+            var (m, house) = Worker(world);
+            Famine(world);
+            world.MoveForTest(m, CentreX + dx, CentreY + dy);
+            world.SetHealthForTest(m, health);
+            world.SetHungerForTest(m, hunger);
+            world.SetCarryForTest(m, ResourceKind.Food, 4);
+            bool indoorsWithIt = false;
+            var events = StepCollect(world, m, 200, () =>
+            {
+                indoorsWithIt |= world.PositionOf(m) == (house.X, house.Y) && Of(world, m).CarryAmount > 0;
+                return Of(world, m).Hunger < MindConfig.Default.EatStartNeed;
+            });
+            var deposit = events.FirstOrDefault(e => e.Kind == EventKinds.Deposited);
+            var meal = events.FirstOrDefault(e => e.Kind == EventKinds.EntityAte);
+            string where = $"{later} degrees, {dx} tiles out";
+            Check(deposit.Kind == EventKinds.Deposited && deposit.Amount == 4 && meal.Kind == EventKinds.EntityAte && meal.Tick >= deposit.Tick,
+                $"{where}: the 4 in the store ({deposit.Amount} at {deposit.Tick}), then a meal (at {meal.Tick}); {world.ActionOf(m)}, carry {Of(world, m).CarryAmount}");
+            Check(!indoorsWithIt, $"{where}: never in its house holding the food");
+            if (later < 0) Until(world, () => world.PositionOf(m) == (house.X, house.Y), 100, "then indoors");
+        }
     }
 
     // At night, hungry, its search failed, the store empty, standing 10 tiles from the centre (inside the grounds) with the
@@ -566,8 +596,9 @@ internal static class K38Tests
         world.SetHealthForTest(m, 700_000);
         world.SetHungerForTest(m, 600_000);
         world.SetFoodSearchForTest(m, world.LastCompletedTick + 100);
-        var harvest = Watch(world, m, EventKinds.Harvested, 410, () => world.IsAsleepForTest(m));
-        Check(harvest.Units > 0 && world.IsAsleepForTest(m), $"harvested ({harvest.Units}) before it went to bed ({world.ActionOf(m)} at {world.PositionOf(m)})");
+        var (harvest, bed) = HarvestThenBed(world, m, 410);
+        Check(harvest >= 0 && (bed < 0 || bed > harvest) && world.IsAsleepForTest(m),
+            $"harvested (tick {harvest}) before it started for bed (tick {bed}), then asleep ({world.ActionOf(m)} at {world.PositionOf(m)})");
     }
 
     // A hungry parent (600k) holding 4 food, the store empty; its child, hungry (250k), is a tile away. By day it feeds the
@@ -609,7 +640,8 @@ internal static class K38Tests
 
     // In the sleep window, a hungry worker at the town centre holding 4 food, its search just failed, the store empty. Its
     // work delivers the load where it stands, so the food in hand counts: it delivers and eats before it starts for bed.
-    // (The walk home is nothing at the centre; without this it starts for bed and turns back only once out of the centre.)
+    // (The walk home does not take a member that works first from the centre, where its work delivers; without the food in
+    // hand counting, it starts for bed and turns back only once out of the centre.)
     private static void WorkerDeliversAtCentre()
     {
         var (world, _, _) = Village(12);
@@ -626,6 +658,155 @@ internal static class K38Tests
         Check(deposit.Kind == EventKinds.Deposited && deposit.Amount == 4, "the load goes into the store");
         Check(bed.Kind != EventKinds.ActionStarted, $"before it starts for bed (bed at {bed.Tick}, deposit at {deposit.Tick})");
         Check(Of(world, m).Hunger < MindConfig.Default.EatStartNeed, "and it eats");
+    }
+
+    // A hungry parent holding 4 food, the store empty, its hungry child (250k) a tile away. Badly hurt and starving, or
+    // feverish, it rests rather than work, so its work would never feed the child from its hands: it takes the food to the
+    // store and eats there, as cfb8bbc did (128a735 kept it resting with the food; starving, it died holding the meal).
+    private static void HurtParentTakesFoodHome()
+    {
+        foreach (var (sick, hunger, health) in new[] { (false, VitalsConfig.MaxNeed, 400_000L), (true, 600_000L, 700_000L) })
+        {
+            var (world, _, _) = Village(12, vitals: new VitalsConfig(0, 0, 417, 0, 100, 250_000, 100_000, 4), parents: true, disease: sick);
+            RunTo(world, 3000);
+            var (p, house) = Worker(world);
+            Famine(world);
+            long child = world.SpawnChildForTest(CentreX + 7, CentreY, p);
+            world.MoveIntoHouseForTest(child, house.Id);
+            world.SetHungerForTest(child, 250_000);
+            world.MoveForTest(p, CentreX + 6, CentreY);
+            world.SetHungerForTest(p, hunger);
+            world.SetHealthForTest(p, health);
+            if (sick) world.InfectForTest(p);
+            world.SetCarryForTest(p, ResourceKind.Food, 4);
+            var events = StepCollect(world, p, 200, () => Of(world, p).Hunger < MindConfig.Default.EatStartNeed);
+            var deposit = events.FirstOrDefault(e => e.Kind == EventKinds.Deposited);
+            string who = sick ? "feverish" : "badly hurt";
+            Check(!sick || world.IllnessForTest(p) != Illness.None, "feverish");
+            Check(deposit.Kind == EventKinds.Deposited && deposit.Amount == 4 && events.Any(e => e.Kind == EventKinds.EntityAte),
+                $"{who}: the food in the store ({deposit.Amount}) and a meal; {world.ActionOf(p)}, carry {Of(world, p).CarryAmount}");
+        }
+    }
+
+    // In the sleep window, hungry, its search just failed, the store empty: a member on its way home from a trip, 10 tiles
+    // from the centre (inside the grounds) with the only ripe plot beyond the harvest search. Work walks a member on a trip
+    // home before anything else, so the crop counts: it walks home and harvests (128a735 slept where it stood, outdoors, as
+    // members on a trip do).
+    private static void TripHomeFirst()
+    {
+        var (world, _, _) = Village(-6, plots: 6);
+        RunTo(world, 4402);
+        var (m, _) = Worker(world);
+        (int X, int Y) at = (CentreX + 10, CentreY);
+        var plots = world.PlotsForTest(1);
+        int far = Enumerable.Range(0, plots.Length).OrderByDescending(i => Math.Max(Math.Abs(plots[i].X - at.X), Math.Abs(plots[i].Y - at.Y))).First();
+        Check(Math.Max(Math.Abs(plots[far].X - at.X), Math.Abs(plots[far].Y - at.Y)) > 8, "the ripe plot is beyond the search");
+        Famine(world, far);
+        var town = world.ReadSettlements()[0];
+        world.SetTradeStateForTest(m, 0, true, WorkGoal.ReturnHome);
+        world.SetSettlementCountersForTest(1, town.Population, town.Guards, 1);
+        world.MoveForTest(m, at.X, at.Y);
+        world.SetHealthForTest(m, 700_000);
+        world.SetHungerForTest(m, 600_000);
+        world.SetFoodSearchForTest(m, world.LastCompletedTick + 100);
+        var (harvest, bed) = HarvestThenBed(world, m, 810);
+        Check(harvest >= 0 && (bed < 0 || bed > harvest) && world.IsAsleepForTest(m) && FromCentre(world.PositionOf(m)) < 10,
+            $"harvested (tick {harvest}) before it started for bed (tick {bed}), then asleep at home ({world.ActionOf(m)} at {world.PositionOf(m)})");
+    }
+
+    // In the sleep window, hungry, its search just failed, the store empty, at its house. The only ripe plot is in reach but
+    // by a danger it remembers, which the harvest search keeps clear of: no food it would fetch, so it goes to bed (128a735
+    // kept it up all night, every harvest search failing). Without the memory, or with the danger remembered elsewhere (not
+    // near the plot), it harvests.
+    private static void RipeCropByDanger()
+    {
+        foreach (string memory in new[] { "by the crop", "elsewhere", "none" })
+        {
+            var (world, _, _) = Village(12, plots: 6);
+            RunTo(world, 4402);
+            var (m, house) = Worker(world);
+            var plots = world.PlotsForTest(1);
+            int near = Enumerable.Range(0, plots.Length).OrderBy(i => Math.Max(Math.Abs(plots[i].X - house.X), Math.Abs(plots[i].Y - house.Y))).First();
+            Famine(world, near);
+            world.MoveForTest(m, house.X, house.Y);
+            if (memory == "by the crop") world.RememberDangerForTest(m, plots[near].X, plots[near].Y);
+            if (memory == "elsewhere") world.RememberDangerForTest(m, 2, 2);
+            world.SetHealthForTest(m, 700_000);
+            world.SetHungerForTest(m, 600_000);
+            world.SetFoodSearchForTest(m, world.LastCompletedTick + 100);
+            var events = StepCollect(world, m, 100);
+            int harvested = events.Where(e => e.Kind == EventKinds.Harvested).Sum(e => (int)e.Amount);
+            int failedWork = events.Count(e => e.Kind == EventKinds.PathFailed && e.Reason == (int)ActionKind.Work);
+            if (memory == "by the crop")
+                Check(world.IsAsleepForTest(m) && harvested == 0 && failedWork == 0,
+                    $"by the danger: asleep ({world.ActionOf(m)} at {world.PositionOf(m)}), harvested {harvested}, failed work searches {failedWork}");
+            else
+                Check(harvested > 0, $"danger remembered {memory}: it harvests ({harvested})");
+        }
+    }
+
+    // In the sleep window, hungry, its search just failed, the store empty, 4 tiles from the centre beside plots that are all
+    // growing, one short of ripe: no food in reach, so it goes to bed at home (without the ripeness test any plot counted as
+    // food and it stayed up all night beside the fields).
+    private static void UnripeCropsNotFood()
+    {
+        var (world, _, _) = Village(12, plots: 6);
+        RunTo(world, 4402);
+        var (m, house) = Worker(world);
+        Famine(world);
+        int unripe = SettlementConfig.Default.HarvestMinCrop - 1;
+        for (int i = 0; i < world.PlotsForTest(1).Length; i++) world.SetCropForTest(1, i, unripe);
+        world.MoveForTest(m, CentreX + 4, CentreY);
+        world.SetHungerForTest(m, 600_000);
+        world.SetFoodSearchForTest(m, world.LastCompletedTick + 100);
+        Until(world, () => world.IsAsleepForTest(m) && world.PositionOf(m) == (house.X, house.Y), 40, "asleep at home beside the growing crops");
+        Check(world.PlotsForTest(1).All(p => p.Crop == unripe), "the crops still one short of ripe");
+    }
+
+    // Walking home to bed in the sleep window, hungry, its search just failed, the store empty, a ripe plot in reach of its
+    // house. Worn out on arrival (fatigue crosses RestStartFatigue on the way, between two thinks), it would rest rather than
+    // work, so the crop is not food it would fetch: it beds down (sleep recovers fatigue faster than rest), and harvests when
+    // it wakes. Fresh, the bed-down replans: its work would harvest the crop.
+    private static void WornOutBedsDown()
+    {
+        foreach (bool worn in new[] { true, false })
+        {
+            var (world, _, _) = Village(12, plots: 6);
+            RunTo(world, 4402);
+            var (m, house) = Worker(world);
+            var plots = world.PlotsForTest(1);
+            int near = Enumerable.Range(0, plots.Length).OrderBy(i => Math.Max(Math.Abs(plots[i].X - house.X), Math.Abs(plots[i].Y - house.Y))).First();
+            Famine(world, near);
+            world.MoveForTest(m, house.X, house.Y);
+            world.SetHungerForTest(m, 600_000);
+            world.SetFoodSearchForTest(m, world.LastCompletedTick + 100);
+            world.SetMindForTest(m, ActionKind.Sleep, false); // arriving home to sleep
+            world.SetFatigueForTest(m, worn ? MindConfig.Default.RestStartFatigue : 0);
+            world.SleepOrReplanForTest(m);
+            Check(world.IsAsleepForTest(m) == worn, $"{(worn ? "worn out: asleep" : "fresh: up to harvest")} ({world.ActionOf(m)}, asleep {world.IsAsleepForTest(m)})");
+        }
+    }
+
+    // A badly hurt, hungry member on a trip, holding 4 food (its cargo), in the sleep window, its search just failed, the home
+    // store empty. Cargo is for sale, not for the walk home (a member on a trip does not walk home for needs), so it has
+    // nothing to eat: it sleeps where it stands, as a fed hurt trader does, rather than resting awake beside the cargo.
+    private static void HurtTraderSleeps()
+    {
+        var (world, _, _) = Village(12);
+        RunTo(world, 4402);
+        var (m, _) = Worker(world);
+        Famine(world);
+        var town = world.ReadSettlements()[0];
+        world.SetTradeStateForTest(m, 0, true);
+        world.SetSettlementCountersForTest(1, town.Population, town.Guards, 1);
+        world.MoveForTest(m, CentreX + 6, CentreY + 6);
+        world.SetHealthForTest(m, 300_000);
+        world.SetHungerForTest(m, 600_000);
+        world.SetCarryForTest(m, ResourceKind.Food, 4);
+        world.SetFoodSearchForTest(m, world.LastCompletedTick + 100);
+        Until(world, () => world.IsAsleepForTest(m), 60, $"the hurt trader asleep ({world.ActionOf(m)} at {world.PositionOf(m)})");
+        Check(Of(world, m).CarryAmount == 4 && world.PositionOf(m) == (CentreX + 6, CentreY + 6),
+            $"asleep where it stood with the cargo (carry {Of(world, m).CarryAmount} at {world.PositionOf(m)})");
     }
 
     private static void BodyOffArrivalUnchanged()

@@ -192,19 +192,23 @@ public sealed partial class SimulationWorld
     /// gets up to search again once its hunger outweighs the bed it is in (SleepScore + InertiaBonus: from 430k by default).
     /// </summary>
     private bool NothingToEat(EntityState e, VitalsView v, long now) =>
-        e.Mind.NoFoodUntil > now && SettlementOf(e) is { Food: <= 0 } town && !TakesFoodHome(e, town)
-        && !(WorksFirst(e, v, now) && (CarriesFood(e) || RipeCropInReach(e, town)));
+        e.Mind.NoFoodUntil > now && SettlementOf(e) is { Food: <= 0 } town && !TakesFoodHome(e, town, v, now)
+        && !(WorksFirst(e, v, now) && (CarriesFood(e) || RipeCropInReach(e, town, now)));
 
     private static bool CarriesFood(EntityState e) => e.CarryKind == ResourceKind.Food && e.CarryAmount > 0;
 
     /// <summary>
     /// K38: food in hand that the walk home for needs takes to the store (<see cref="HomeForNeedsScore"/>, which outranks
-    /// any rest but a worn-out one): its own load, from beyond the town centre, with no hungry child of its own in reach to
-    /// feed it to first (R7, as work).
+    /// any rest but a worn-out one; arriving at the centre puts the load in the store): its own load. A member that works
+    /// before it rests (<see cref="WorksFirst"/>) takes it from beyond the town centre (at the centre its work delivers it),
+    /// and not while a hungry child of its own is in reach, which work feeds from its hands first (R7). One that rests instead
+    /// (badly hurt, feverish, worn out) takes it from anywhere, the centre included, child or not: its work would neither
+    /// deliver it nor feed the child, and held, the food fed no one.
     /// </summary>
-    private bool TakesFoodHome(EntityState e, Settlement home) =>
+    private bool TakesFoodHome(EntityState e, Settlement home, VitalsView v, long now) =>
         CarriesFood(e) && !e.OnTrip && e.TradePartner == 0
-        && Math.Max(Math.Abs(e.X - home.X), Math.Abs(e.Y - home.Y)) > AtTownCentre && HungryChild(e, e.X, e.Y) is null;
+        && (!WorksFirst(e, v, now)
+            || (Math.Max(Math.Abs(e.X - home.X), Math.Abs(e.Y - home.Y)) > AtTownCentre && HungryChild(e, e.X, e.Y) is null));
 
     /// <summary>
     /// K38: a town worker (PlanWork gives children and guards no work) that Think would send to its work before it rests: not
@@ -217,17 +221,22 @@ public sealed partial class SimulationWorld
 
     /// <summary>
     /// K38: a ripe crop in the member's town that its work would harvest (PlanWork's harvest; an empty store has room): one
-    /// within the harvest search's reach (PerceptionRadius), or any when the member is beyond the town grounds, as PlanWork
-    /// then walks it home first.
+    /// within the harvest search's reach (PerceptionRadius), or any when the member is on a trip or beyond the town grounds,
+    /// as PlanWork then walks it home first. A plot by a danger the member remembers does not count: the harvest search
+    /// keeps clear of it (Paths).
     /// </summary>
-    private bool RipeCropInReach(EntityState e, Settlement town)
+    private bool RipeCropInReach(EntityState e, Settlement town, long now)
     {
-        bool homeFirst = Math.Max(Math.Abs(e.X - town.X), Math.Abs(e.Y - town.Y)) > TownCfg.Radius;
+        bool homeFirst = e.OnTrip || Math.Max(Math.Abs(e.X - town.X), Math.Abs(e.Y - town.Y)) > TownCfg.Radius;
+        bool wary = HasRecentDangerMemory(e, now);
         int width = options.MapWidth;
         foreach (var p in town.Plots)
-            if (p.Crop >= TownCfg.HarvestMinCrop
-                && (homeFirst || Math.Max(Math.Abs(p.Cell % width - e.X), Math.Abs(p.Cell / width - e.Y)) <= MindCfg.PerceptionRadius))
-                return true;
+        {
+            if (p.Crop < TownCfg.HarvestMinCrop) continue;
+            int px = p.Cell % width, py = p.Cell / width;
+            if (wary && RemembersDangerNear(e, px, py, now)) continue;
+            if (homeFirst || Math.Max(Math.Abs(px - e.X), Math.Abs(py - e.Y)) <= MindCfg.PerceptionRadius) return true;
+        }
         return false;
     }
 
@@ -347,5 +356,12 @@ public sealed partial class SimulationWorld
         e.Mind.Kind = kind;
         e.Action = (int)kind;
         e.Mind.Resting = resting;
+    }
+
+    internal void SetFatigueForTest(long id, long fatigue)
+    {
+        var e = entities[FindLive(id)];
+        e.Mind.Fatigue = fatigue;
+        e.Mind.FatigueTick = tick;
     }
 }

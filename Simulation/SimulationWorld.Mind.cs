@@ -533,7 +533,7 @@ public sealed partial class SimulationWorld
         if (v.Hunger >= cfg.EatStartNeed || current == ActionKind.Eat)
             candidates[n++] = ((int)(v.Hunger / 1_000), ActionKind.Eat);
         // RD: a town member with no water or food in sight walks back to the town centre, as urgently as the need.
-        int homeward = HomeForNeedsScore(e, v.Thirst, v.Hunger, current, now);
+        int homeward = HomeForNeedsScore(e, v, current, now);
         if (homeward > 0)
             candidates[n++] = (homeward, ActionKind.Work);
         // FIX-R4: badly hurt in the cold, go indoors first (the injured rest then happens under the roof).
@@ -640,7 +640,7 @@ public sealed partial class SimulationWorld
                 huntTarget = tameTarget.Id.Value;
                 break;
             case ActionKind.Work:
-                if (e.Vitals.At(now, options.Vitals) is var hv && HomeForNeedsScore(e, hv.Thirst, hv.Hunger, e.Mind.Kind, now) > 0)
+                if (HomeForNeedsScore(e, e.Vitals.At(now, options.Vitals), e.Mind.Kind, now) > 0)
                 {
                     if (OnCooldown(e.Mind, kind, now)) return false; // the route home was just unreachable
                     e.WorkGoal = WorkGoal.ReturnHome;                // long route to the town centre; the job is kept
