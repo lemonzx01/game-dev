@@ -3,7 +3,8 @@ namespace FantasyWorld.Simulation;
 /// <summary>
 /// R4 weather and exposure. The day's weather shifts the temperature and the growth of plants and crops. Cold and heat act
 /// in one pass every ExposureIntervalTicks, as discrete changes to the vitals anchor (never as anchor rates, which are
-/// re-derived on load). Shelter: a built house for the townsfolk living there, forest for animals.
+/// re-derived on load). Shelter: a built house for the townsfolk living there, or any built house for people
+/// asleep in it (K24); forest for animals.
 /// </summary>
 public sealed partial class SimulationWorld
 {

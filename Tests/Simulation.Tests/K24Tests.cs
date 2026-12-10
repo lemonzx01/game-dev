@@ -15,8 +15,9 @@ internal static class K24Tests
     public static (string, Action)[] Cases =>
     [
         ("K24 a family that emigrates at midnight in its sleep keeps its roof until it wakes", MovedInTheNight),
-        ("K24 shelter: one's own built house, or asleep in any built house; not outdoors, unbuilt or awake in another's", WhoIsSheltered),
+        ("K24 shelter: one's own built house, or asleep in any built house; not outdoors, unbuilt, or awake or only resting in another's", WhoIsSheltered),
         ("K24 a night move: live equals saved and loaded", MovedLiveEqualsLoaded),
+        ("K24 a grown child re-housed by the housing pass in its sleep keeps its roof until it wakes", RehousedInTheNight),
     ];
 
     private static void Check(bool ok, string message)
@@ -26,7 +27,7 @@ internal static class K24Tests
 
     // 56x28 open grass, two human towns 24 tiles apart. Day 1 (spring) is mild; day 2 (summer) is at -8 and dry. No needs rise,
     // nobody heals, so health falls only to the cold. A store that holds less food than members for a day sends its hungry away.
-    private static (SimulationWorld World, long Mother, long Neighbour, long Stranger) Towns()
+    private static (SimulationWorld World, long Mother, long Neighbour, long Stranger) Towns(ImmutableSortedDictionary<int, SpeciesDef>? species = null)
     {
         var rows = Enumerable.Range(0, 28).Select(y => y is 0 or 27 ? new string('^', 56) : "^" + new string('.', 54) + "^").ToArray();
         var climate = ClimateConfig.Default with { SpringTemperature = 12, SummerTemperature = -8, AutumnTemperature = 12, WinterTemperature = 12, DailySwing = 0 };
@@ -35,7 +36,7 @@ internal static class K24Tests
         var world = new SimulationWorld(new SimulationOptions
         {
             WorldId = W, Seed = 11, MapWidth = 56, MapHeight = 28, Map = MapOverride.FromRows(rows, []),
-            Species = Default, Climate = climate, Weather = weather, Calendar = new CalendarConfig(Day, 1),
+            Species = species ?? Default, Climate = climate, Weather = weather, Calendar = new CalendarConfig(Day, 1),
             Vitals = new VitalsConfig(0, 0, 0, 0, 0, 250_000, 100_000, 4),
             Mind = MindConfig.Default with { FatiguePerTick = 0 },
             Settlements = SettlementConfig.Default with { FarmPlots = 0, FoodTarget = 0, WoodTarget = 0, HouseCost = 20 },
@@ -127,8 +128,48 @@ internal static class K24Tests
         Check(!world.IsShelteredForTest(stranger), "awake on someone else's house: not sheltered");
         world.SetMindForTest(stranger, ActionKind.Sleep, resting: true);
         Check(world.IsShelteredForTest(stranger), "asleep in someone else's built house: sheltered (K24)");
+        world.SetMindForTest(stranger, ActionKind.Sleep, resting: false);
+        Check(!world.IsShelteredForTest(stranger), "on the way to bed over someone else's house: not sheltered");
+        world.SetMindForTest(stranger, ActionKind.Rest, resting: true);
+        Check(!world.IsShelteredForTest(stranger), "resting, not asleep, in someone else's house: not sheltered");
         world.MoveForTest(stranger, 20, 20);
+        world.SetMindForTest(stranger, ActionKind.Sleep, resting: true); // the move ended its action
+        Check(world.IsAsleepForTest(stranger), "the stranger sleeps outdoors");
         Check(!world.IsShelteredForTest(stranger), "asleep outdoors: not sheltered");
+    }
+
+    // The housing pass (every 50 ticks) moves a grown child still living with a parent into a free built house, at any hour.
+    // In the opening no one migrates (one town per faction), so this is how the K24 rule acts there. Humans grow up in 500
+    // ticks here; the neighbour emigrates at midnight and leaves her house empty; the child, grown at midnight, is given it
+    // in its sleep and lies on in its mother's house through the freezing night.
+    private static void RehousedInTheNight()
+    {
+        var quick = Default.SetItem(Human, Default[Human] with { MaturityTicks = 500 });
+        var (world, mother, neighbour, _) = Towns(quick);
+        Until(world, () => world.HouseIdOf(mother) > 0 && world.HouseIdOf(neighbour) > 0
+            && world.ReadHouses(1).Where(h => h.Id == world.HouseIdOf(mother) || h.Id == world.HouseIdOf(neighbour)).All(h => h.Built), 1900,
+            "the mother's and the neighbour's houses");
+        var home = world.ReadHouses(1).Single(h => h.Id == world.HouseIdOf(mother));
+        int other = world.HouseIdOf(neighbour);
+        RunTo(world, Day - 500);
+        long child = world.SpawnChildForTest(home.X, home.Y, mother);
+        RunTo(world, Day - 10);
+        Check(world.StageOfForTest(child) == LifeStage.Juvenile && world.HouseIdOf(child) == home.Id, "a child in the mother's house");
+        Check(world.IsAsleepForTest(child) && world.PositionOf(child) == (home.X, home.Y), $"the child asleep at home ({world.ActionOf(child)} at {world.PositionOf(child)})");
+        world.SetStorageForTest(1, 0, 100, 0);
+        world.SetHungerForTest(neighbour, 350_000); // she emigrates at midnight; the mother and child are fed
+        Until(world, () => world.HouseIdOf(child) == other, 200, "the grown child given the empty house");
+        Check(world.StageOfForTest(child) != LifeStage.Juvenile && Of(world, neighbour).SettlementId == 2, "grown; the neighbour gone");
+        Check(world.IsAsleepForTest(child) && world.PositionOf(child) == (home.X, home.Y), "re-housed in its sleep, it lies on in its mother's house");
+        long checksAsleep = 0;
+        while (world.IsAsleepForTest(child))
+        {
+            world.Step();
+            if (world.LastCompletedTick % 100 == 0 && world.IsAsleepForTest(child) && world.PositionOf(child) == (home.X, home.Y)) checksAsleep++;
+            Check(world.LastCompletedTick < 2 * Day, "it wakes in the morning");
+        }
+        Check(checksAsleep >= 4, $"cold checks on the freezing night while it slept there ({checksAsleep})");
+        Check(Of(world, child).Health == VitalsConfig.MaxHealth, $"slept under the roof unharmed ({Of(world, child).Health})");
     }
 
     private static void MovedLiveEqualsLoaded()

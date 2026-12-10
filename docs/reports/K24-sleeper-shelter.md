@@ -19,24 +19,44 @@ Measured with `Tests/WorldReport` (game opening, realism preset, 128×128 map, t
 - Nothing else changes: awake on someone else's house, asleep outdoors, or asleep on an unbuilt site is not shelter.
 
 ## Tests
-Group K24 (3 cases): the midnight migration of a sleeping mother and child (both unharmed on a freezing night, at least 4
-cold checks while they slept there); who is sheltered (own built house awake: yes; another's house awake: no; another's
-built house asleep: yes; asleep outdoors: no; asleep on an unbuilt site: no); a world saved every 37 ticks through the night
-after the move loads equal, and one loaded copy stays equal to the live world for 500 ticks.
+Group K24 (4 cases):
+- The midnight migration of a sleeping mother and child: both unharmed on a freezing night, with at least 4 cold checks
+  while they slept there.
+- A grown child re-housed by the housing pass in its sleep: it lies on in its mother's house through the freezing night,
+  unharmed. This is how the rule acts in the opening (see After).
+- Who is sheltered:
+  - one's own built house, awake: yes;
+  - another's built house, asleep: yes;
+  - another's house, awake, on the way to bed, or resting but not asleep: no;
+  - asleep outdoors: no;
+  - asleep on an unbuilt site: no.
+- Save and load: three round trips in the night after the move, then the third loaded copy kept in step with the live
+  world for 500 ticks, through the cold checks and waking.
 
 Each rule was checked by breaking it on purpose; every mutation broke a K24 test:
 
 | Mutation | Fails |
 |---|---|
-| The K24 rule removed | night migration, who is sheltered |
+| The K24 rule removed | night migration, night re-housing, who is sheltered |
 | Any house, built or not | who is sheltered (unbuilt site) |
 | Awake in any built house | who is sheltered (awake on another's house) |
+| Asleep anywhere but an unbuilt site | who is sheltered (asleep outdoors) |
+| The sleep action, asleep or not | who is sheltered (on the way to bed) |
+| Resting, asleep or not | who is sheltered (resting, not asleep) |
 
-Full suite: 271/271 (main 268 + 3). Game build: 0 warnings. Godot scenes: 7/7 pass.
+The R4 test "a snowy night harms the unsheltered and not the one at home" also fails when sleepers outdoors count as
+sheltered.
+
+Full suite: 272/272 (main 268 + 4). Game build: 0 warnings. Godot scenes: 7/7 pass.
 
 ## After
 Seeds 1–20 × 240 days. Five worlds are identical to main (seeds 5, 6, 10, 11, 13); the other fifteen first differ on a
 winter day (days 109–223), the only time the K24 rule can act.
+
+No one migrates in these worlds: the opening has one human and one demon town, and people move only to a town of their own
+faction. So the change comes from the other night moves, mainly the housing pass: every 50 ticks it moves grown children
+still living with a parent into a free built house, at any hour, and a sleeper moved that way lay on in the parent's house
+without a roof until it woke.
 
 | | main | K24 |
 |---|---:|---:|
@@ -60,21 +80,25 @@ three are better, one is worse and one is unchanged.
 |---|---|
 | 1. A family moved at midnight in its sleep keeps its shelter until it wakes | Met (test) |
 | 2. Built house needed; another's house only while asleep | Met (tests) |
-| 3. Default options unchanged, no save schema change, every test passes | Met (golden hash test passes, 271/271) |
+| 3. Default options unchanged, no save schema change, every test passes | Met (golden hash test passes, 272/272) |
 | 4. Not worse elsewhere | **Missed by the letter on rabbits**: 9 worlds without rabbits against main's 5, where the limit was main + 2. Deer 5 (limit 8), sheep 2 (limit 4), starvation share 4.7% (limit 10.1%), both towns 20 (limit 20) and people alive 5,225 (limit 4,682) are met |
 | 5. A save taken in the night after the move loads and stays equal | Met (test) |
 
 About the rabbit miss:
 - The rule cannot reach rabbits directly: it changes only who takes cold damage on winter nights.
 - The four extra worlds without rabbits (seeds 9, 16, 17 and 20) had only 3 to 9 rabbits left on day 240 on main.
-- Rabbits alive across all worlds rose from 267 to 309. In seed 18 they went from 6 to 62.
-- Other rule changes run on the same seeds move this count as much: COL 7 and K38 6, against main's 5.
-- So the count looks like the spread any change to these worlds produces, not an effect of the rule. The criterion is still
-  missed as written, and the reviewer decides.
+- Rabbits alive across all worlds rose from 267 to 309, but all of the rise is seed 18 (6 → 62); without it they fell
+  from 261 to 247.
+- On main, 7 of the 15 worlds that keep rabbits have fewer than 10 left. Any change that makes a world go differently
+  flips some of them, both ways: COL lost rabbits on 4 worlds and kept them on 2 that main lost; K38's first version 3
+  and 2; K24 4 and 0. Against main's 5 worlds without rabbits that is +2 for COL, +1 for K38 and +4 for K24 (K19 and K40
+  leave the worlds unchanged).
+- So K24's +4 is within what a re-roll of these few rabbits can do, but it is the largest of the three, and the criterion
+  is missed as written. The reviewer or the owner decides.
 
 ## Still open
 - Shelter is still a position: someone asleep in another's house takes its roof, whoever the house belongs to.
 - Seed 18 lost more people to cold with the fix (36 → 44). It is one world of the fifteen that changed and no single cause
   was traced.
-- The "worlds without rabbits" limit (main + 2) is tighter than the spread these 20 worlds show under any change (5 to 9).
-  A wider limit, or more seeds, is a choice for the owner.
+- The "worlds without rabbits" limit (main + 2) is tight for counts this small (see the rabbit miss above). A wider limit,
+  a total-count criterion, or more seeds is a choice for the owner.
