@@ -40,7 +40,9 @@ internal static class K38Tests
         ("K38 a ripe crop by a danger the member remembers does not keep it from bed: the harvest search keeps clear of it", RipeCropByDanger),
         ("K38 growing crops are not food: beside plots one short of ripe, a hungry worker goes to bed at home", UnripeCropsNotFood),
         ("K38 worn out at its bed with a ripe crop in reach, it beds down hungry; fresh, it gets up to harvest", WornOutBedsDown),
-        ("K38 a badly hurt hungry trader with food cargo sleeps where it stands: the cargo is for sale, not for the walk home", HurtTraderSleeps),
+        ("K38 a badly hurt hungry trader on its way home with unsold food sleeps where it stands: a member on a trip is not walked home for needs", ReturningTraderSleeps),
+        ("K38 a worn-out hungry parent with food in hand keeps it for its hungry child: it rests, then feeds the child before any goes to the store", WornParentFeedsChild),
+        ("K38 a thirsty member at the town centre with no water in reach searches again when its cooldown ends, not every few ticks", ThirstyAtCentreWaits),
     ];
 
     private static void Check(bool ok, string message)
@@ -476,7 +478,6 @@ internal static class K38Tests
         Check(asleep == 0, $"the hungry deer roams ({asleep} of 400 ticks asleep)");
     }
 
-    // With Body off (default options) the arrival keeps its pre-RD behaviour: the food-search cooldown is left as it was.
     // Badly hurt (300k), hungry, its search failed, the store empty and one plot ripe, 6 tiles from its house in the cold.
     // It would rest rather than work, so the crop is no food it would fetch: it goes indoors at once (cfb8bbc left it resting
     // outdoors, and with the game's healing rate it died of exposure). Healed past InjuredRestHealth it is fit to work, gets
@@ -602,9 +603,10 @@ internal static class K38Tests
     }
 
     // A hungry parent (600k) holding 4 food, the store empty; its child, hungry (250k), is a tile away. By day it feeds the
-    // child from its hands first, as on main, instead of taking the food to the store (cfb8bbc did that first). In the
-    // sleep window, its search just failed, it feeds the child before it goes to bed: work would feed the child, so the food
-    // in its hands counts.
+    // child from its hands first, as f4f5bbe did, instead of taking the food to the store: main and cfb8bbc took it to the
+    // store first (in at tick 3014) and fed the child from the store 20 ticks later. In the sleep window, its search just
+    // failed, it feeds the child before it goes to bed (main went to bed and left the child unfed): work would feed the
+    // child, so the food in its hands counts.
     private static void ParentFeedsChildFirst()
     {
         foreach (var (start, searched) in new[] { (3000L, false), (4402L, true) })
@@ -787,10 +789,12 @@ internal static class K38Tests
         }
     }
 
-    // A badly hurt, hungry member on a trip, holding 4 food (its cargo), in the sleep window, its search just failed, the home
-    // store empty. Cargo is for sale, not for the walk home (a member on a trip does not walk home for needs), so it has
-    // nothing to eat: it sleeps where it stands, as a fed hurt trader does, rather than resting awake beside the cargo.
-    private static void HurtTraderSleeps()
+    // A badly hurt, hungry trader on its way home (on a trip with no partner: its goods sold or the trip failed), holding 4
+    // unsold food, in the sleep window, its search just failed, the home store empty. A member on a trip is not walked home
+    // for needs, and resting, it does no work that would carry the food home, so it has nothing to eat it would go and get:
+    // it sleeps where it stands, as a fed hurt trader does, rather than resting awake beside the food. (An outbound trader's
+    // cargo, for sale, is left out by the same checks; a one-town village cannot set one up.)
+    private static void ReturningTraderSleeps()
     {
         var (world, _, _) = Village(12);
         RunTo(world, 4402);
@@ -806,9 +810,71 @@ internal static class K38Tests
         world.SetFoodSearchForTest(m, world.LastCompletedTick + 100);
         Until(world, () => world.IsAsleepForTest(m), 60, $"the hurt trader asleep ({world.ActionOf(m)} at {world.PositionOf(m)})");
         Check(Of(world, m).CarryAmount == 4 && world.PositionOf(m) == (CentreX + 6, CentreY + 6),
-            $"asleep where it stood with the cargo (carry {Of(world, m).CarryAmount} at {world.PositionOf(m)})");
+            $"asleep where it stood with the food (carry {Of(world, m).CarryAmount} at {world.PositionOf(m)})");
     }
 
+    // A hungry parent holding 4 food, its search just failed, the store empty, a tile from the centre; its hungry child
+    // (250k) is at home, in reach. Worn out (fatigue past RestStartFatigue), it rests rather than work, but only a while:
+    // then its work feeds the child from its hands (R7). So it keeps the food for the child: it rests and feeds the child
+    // before any food goes to the store (627871c took it all to the store at once and ate it, and the child went unfed).
+    private static void WornParentFeedsChild()
+    {
+        foreach (long hunger in new[] { 600_000L, 800_000L })
+        {
+            var (world, _, _) = Village(12, parents: true);
+            RunTo(world, 3000);
+            var (p, house) = Worker(world);
+            Famine(world);
+            long child = world.SpawnChildForTest(CentreX + 7, CentreY, p);
+            world.MoveIntoHouseForTest(child, house.Id);
+            world.SetHungerForTest(child, 250_000);
+            world.MoveForTest(p, CentreX + 1, CentreY);
+            world.SetHungerForTest(p, hunger);
+            world.SetCarryForTest(p, ResourceKind.Food, 4);
+            world.SetFoodSearchForTest(p, world.LastCompletedTick + 100);
+            world.SetFatigueForTest(p, MindConfig.Default.RestStartFatigue + 50_000);
+            long cursor = world.ReadEvents(0, 1).LatestSequence, fed = -1, deposited = -1, rested = -1;
+            for (int t = 0; t < 1000 && fed < 0; t++)
+            {
+                world.Step();
+                if (rested < 0 && world.ActionOf(p) == ActionKind.Rest) rested = world.LastCompletedTick;
+                var page = world.ReadEvents(cursor, 256);
+                cursor = page.NextCursor;
+                foreach (var e in page.Records)
+                {
+                    if (e.Actor == p && e.Kind == EventKinds.ChildFed && fed < 0) fed = e.Tick;
+                    if (e.Actor == p && e.Kind == EventKinds.Deposited && deposited < 0) deposited = e.Tick;
+                }
+            }
+            Check(rested > 0 && fed > rested && deposited < 0,
+                $"hunger {hunger}: rested at {rested}, then fed the child at {fed}; nothing deposited before (at {deposited})");
+        }
+    }
+
+    // RD's walk home for water is for members away from the town centre: from the centre it would end where it starts, and
+    // arriving clears the water-search cooldown. A thirsty member at the centre of a town with no water in reach therefore
+    // searches again when its cooldown ends (every 100 ticks; wandering off the centre, it is walked back, which clears it a
+    // few times more), not every few ticks.
+    private static void ThirstyAtCentreWaits()
+    {
+        var (world, _, _) = Village(12);
+        RunTo(world, 3000); // a mild day, outside the sleep window
+        var (m, _) = Worker(world);
+        world.MoveForTest(m, CentreX, CentreY);
+        world.SetThirstForTest(m, 600_000);
+        int searches = 0;
+        long last = world.WaterSearchForTest(m);
+        for (int t = 0; t < 300; t++)
+        {
+            world.Step();
+            long until = world.WaterSearchForTest(m);
+            if (until != last && until > world.LastCompletedTick) searches++;
+            last = until;
+        }
+        Check(searches is > 0 and <= 20, $"{searches} failed water searches in 300 ticks (one every few ticks if the walk home ran from the centre)");
+    }
+
+    // With Body off (default options) the arrival keeps its pre-RD behaviour: the food-search cooldown is left as it was.
     private static void BodyOffArrivalUnchanged()
     {
         var (world, _, _) = Village(12, body: BodyConfig.Default);

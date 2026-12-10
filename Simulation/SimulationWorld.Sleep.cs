@@ -200,24 +200,29 @@ public sealed partial class SimulationWorld
     /// <summary>
     /// K38: food in hand that the walk home for needs takes to the store (<see cref="HomeForNeedsScore"/>, which outranks
     /// any rest but a worn-out one; arriving at the centre puts the load in the store): its own load. A member that works
-    /// before it rests (<see cref="WorksFirst"/>) takes it from beyond the town centre (at the centre its work delivers it),
-    /// and not while a hungry child of its own is in reach, which work feeds from its hands first (R7). One that rests instead
-    /// (badly hurt, feverish, worn out) takes it from anywhere, the centre included, child or not: its work would neither
-    /// deliver it nor feed the child, and held, the food fed no one.
+    /// before it rests (<see cref="WorksFirst"/>) takes it from beyond the town centre (at the centre its work delivers it);
+    /// one that rests instead takes it from anywhere, the centre included, as its work would not deliver it. Neither while a
+    /// hungry child of its own is in reach and its work would feed the child from its hands (R7) now or after a fatigue rest
+    /// (<see cref="WorksOnceRested"/>): a worn-out parent rests a while, then feeds the child. A badly hurt or feverish one
+    /// takes the food home child or not: its rest is long, its work would not feed the child meanwhile, and held, the food
+    /// fed no one.
     /// </summary>
     private bool TakesFoodHome(EntityState e, Settlement home, VitalsView v, long now) =>
         CarriesFood(e) && !e.OnTrip && e.TradePartner == 0
-        && (!WorksFirst(e, v, now)
-            || (Math.Max(Math.Abs(e.X - home.X), Math.Abs(e.Y - home.Y)) > AtTownCentre && HungryChild(e, e.X, e.Y) is null));
+        && (!WorksFirst(e, v, now) || Math.Max(Math.Abs(e.X - home.X), Math.Abs(e.Y - home.Y)) > AtTownCentre)
+        && !(WorksOnceRested(e, v, now) && HungryChild(e, e.X, e.Y) is not null);
 
     /// <summary>
     /// K38: a town worker (PlanWork gives children and guards no work) that Think would send to its work before it rests: not
     /// badly hurt (Body on), not feverish, not worn out.
     /// </summary>
     private bool WorksFirst(EntityState e, VitalsView v, long now) =>
+        WorksOnceRested(e, v, now) && FatigueAt(e.Mind, now) < MindCfg.RestStartFatigue;
+
+    /// <summary>K38: a town worker that is not badly hurt (Body on) or feverish: it works now, or once a fatigue rest is over.</summary>
+    private bool WorksOnceRested(EntityState e, VitalsView v, long now) =>
         StageOf(e, now) != LifeStage.Juvenile && e.Job != Job.Guard
-        && (!BodyCfg.Enabled || v.Health >= BodyCfg.InjuredRestHealth) && !IsSick(e, now)
-        && FatigueAt(e.Mind, now) < MindCfg.RestStartFatigue;
+        && (!BodyCfg.Enabled || v.Health >= BodyCfg.InjuredRestHealth) && !IsSick(e, now);
 
     /// <summary>
     /// K38: a ripe crop in the member's town that its work would harvest (PlanWork's harvest; an empty store has room): one
@@ -333,6 +338,17 @@ public sealed partial class SimulationWorld
 
     /// <summary>As if its food search had just found nothing: the search waits until `until`.</summary>
     internal void SetFoodSearchForTest(long id, long until) => entities[FindLive(id)].Mind.NoFoodUntil = until;
+
+    /// <summary>When its water search may run again (0 or past: now).</summary>
+    internal long WaterSearchForTest(long id) => entities[FindLive(id)].Mind.NoWaterUntil;
+
+    internal void SetThirstForTest(long id, long thirst)
+    {
+        var e = entities[FindLive(id)];
+        var v = e.Vitals.At(tick, options.Vitals);
+        e.Vitals = new VitalsAnchor(tick, v.Hunger, thirst, v.Health);
+        ScheduleDeath(e);
+    }
 
     internal void MoveIntoHouseForTest(long id, int houseId) => MoveInto(entities[FindLive(id)], houses.First(h => h.Id == houseId));
 

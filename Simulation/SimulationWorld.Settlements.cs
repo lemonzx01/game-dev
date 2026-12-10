@@ -214,7 +214,7 @@ public sealed partial class SimulationWorld
     /// PlanWork); that walk used to keep starving townsfolk going between an empty store and a failed search, out in the
     /// cold. A member with food in hand still walks home: the load goes into the store and it eats there (see
     /// <see cref="TakesFoodHome"/>: a member that would rest rather than work also from the centre, where work would
-    /// deliver it; a working parent feeds a hungry child of its own first).
+    /// deliver it; a parent that works now or after a fatigue rest feeds a hungry child of its own first).
     /// </summary>
     private int HomeForNeedsScore(EntityState e, VitalsView v, ActionKind current, long now)
     {
