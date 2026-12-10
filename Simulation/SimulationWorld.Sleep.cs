@@ -198,16 +198,19 @@ public sealed partial class SimulationWorld
     private static bool CarriesFood(EntityState e) => e.CarryKind == ResourceKind.Food && e.CarryAmount > 0;
 
     /// <summary>
-    /// K38: food in hand that the walk home for needs takes to the store (<see cref="HomeForNeedsScore"/>, which outranks
-    /// any rest but a worn-out one; arriving at the centre puts the load in the store): its own load. A member that works
-    /// before it rests (<see cref="WorksFirst"/>) takes it from beyond the town centre (at the centre its work delivers it);
-    /// one that rests instead takes it from anywhere, the centre included, as its work would not deliver it. Neither while a
-    /// hungry child of its own is in reach and its work would feed the child from its hands (R7) now or after a fatigue rest
-    /// (<see cref="WorksOnceRested"/>): a worn-out parent rests a while, then feeds the child (if the rest, in the cold or
-    /// starving, hurts it below InjuredRestHealth first, it takes the food home after all). A badly hurt or feverish one
-    /// takes the food home child or not: its rest is long, its work would not feed the child meanwhile, and held, the food
-    /// fed no one. The child holds back the walk as it is chosen: a parent already on its way home, or walking home for
-    /// water, goes on to the store.
+    /// K38: food in hand that the walk home for needs takes to the store (<see cref="HomeForNeedsScore"/>, which
+    /// outranks any rest but a worn-out one; arriving at the centre puts the load in the store): its own load. A member
+    /// that works before it rests (<see cref="WorksFirst"/>) takes it from beyond the town centre (at the centre its
+    /// work delivers it); one that rests instead takes it from anywhere, the centre included, as its work would not
+    /// deliver it. Neither while a hungry child of its own is in reach and its work would feed the child from its hands
+    /// (R7) now or after a fatigue rest (<see cref="WorksOnceRested"/>): a worn-out parent rests a while, then feeds
+    /// the child (if the rest, in the cold or starving, hurts it below InjuredRestHealth first, it takes the food home
+    /// after all). A badly hurt or feverish one takes the food home child or not: its rest is long, its work would not
+    /// feed the child meanwhile, and held, the food fed no one. The child holds back the walk as it is chosen. A parent
+    /// already on its way home walks on for its 30-tick commitment, then only on the running action's bonus (300; on a
+    /// walk for water, the thirst score + 150): while its food-search cooldown runs it goes on to the store; once it
+    /// has ended, a food search (hunger/1000, winning ties) takes over when it reaches that score, and one that finds
+    /// nothing sends the parent to feed the child.
     /// </summary>
     private bool TakesFoodHome(EntityState e, Settlement home, VitalsView v, long now) =>
         CarriesFood(e) && !e.OnTrip && e.TradePartner == 0

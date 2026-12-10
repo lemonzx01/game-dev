@@ -206,16 +206,17 @@ public sealed partial class SimulationWorld
     // ---- Work ----------------------------------------------------------------------------------
 
     /// <summary>
-    /// RD (Body on): urgency for a town member away from the town centre to walk back to it because its water or food search
-    /// found nothing within perception (towns are founded by water and keep food in store). The gate is distance from the
-    /// centre, not the grounds: water search reaches 8 tiles but the grounds reach 10, and members died of thirst inside them.
-    /// Kept while already heading home and still in need. Traders on a trip are left to the trade rules. 0 when not applicable.
-    /// K38: not for food while the store is empty and the member holds none (members know their own town's store, as in
-    /// PlanWork); that walk used to keep starving townsfolk going between an empty store and a failed search, out in the
-    /// cold. A member with food in hand still walks home: the load goes into the store and it eats there (see
-    /// <see cref="TakesFoodHome"/>: a member that would rest rather than work also from the centre, where work would
-    /// deliver it; a parent that works now or after a fatigue rest does not set out while a hungry child of its own is in
-    /// reach, as its work feeds the child).
+    /// RD (Body on): urgency for a town member away from the town centre to walk back to it because its water or food
+    /// search found nothing within perception (towns are founded by water and keep food in store). The gate is distance
+    /// from the centre, not the grounds: water search reaches 8 tiles but the grounds reach 10, and members died of
+    /// thirst inside them. Kept while already heading home and still in need. Traders on a trip are left to the trade
+    /// rules. 0 when not applicable. K38: not for food while the store is empty and the member holds none (members know
+    /// their own town's store, as in PlanWork); that walk used to keep starving townsfolk going between an empty store
+    /// and a failed search, out in the cold. A member with food in hand still walks home: the load goes into the store
+    /// and it eats there (see <see cref="TakesFoodHome"/>: a member that would rest rather than work also from the
+    /// centre, where work would deliver it; a parent that works now or after a fatigue rest does not set out for food
+    /// while a hungry child that R7 sends it to (the mother, or the father only when she cannot run errands) is in
+    /// reach, as its work feeds the child; a walk home for water still takes the food along).
     /// </summary>
     private int HomeForNeedsScore(EntityState e, VitalsView v, ActionKind current, long now)
     {
