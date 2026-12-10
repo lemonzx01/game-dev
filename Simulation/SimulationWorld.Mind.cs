@@ -31,7 +31,7 @@ internal struct MindState
     public long ScanLastId;
     public long ScanBestId;
     public long ScanBestMetric;
-    public int ScanExtraCount;
+    public int ScanExtraCount;    // Mate: same-species count so far. NearestThreat (K19): 1 once the scan has run again for a pick that mattered less
     public long PendingThreatId;
     public int PendingThreatDist;
     public long PendingTownThreatId;
@@ -63,8 +63,13 @@ public sealed partial class SimulationWorld
         if (e.Mind.Resting == resting) return;
         e.Mind.Fatigue = FatigueAt(e.Mind, now);
         e.Mind.FatigueTick = now;
+        int reach = ThreatReach(e);
         e.Mind.Resting = resting;
         ReanchorBody(e, now); // R1: healing is faster while resting or asleep
+        // K19: a paused threat scan counted what its reach let it. Where a sleeper's reach is its own (ThreatReach), falling
+        // asleep or waking changes it, and the scan starts again. Most wakings drop the scan anyway (StartIdle), but being
+        // woken into a fight (StartFight) does not.
+        if (e.Mind.ScanPhase == ScanPhase.NearestThreat && ThreatReach(e) != reach) ClearScanCursor(ref e.Mind);
     }
 
     // ---- Scheduling helpers --------------------------------------------------------------------
@@ -234,11 +239,10 @@ public sealed partial class SimulationWorld
         }
     }
 
-    private bool ValidateScanWinner(EntityState e, ScanPhase phase, Settlement? town, int radius, long now, EntityState best, long metric) => phase switch
+    private bool ValidateScanWinner(EntityState e, ScanPhase phase, Settlement? town, int radius, long now, EntityState best) => phase switch
     {
         ScanPhase.NearestThreat => best.Id.Value != e.Id.Value && best.LifeState == LifeStates.Alive && ThreatTo(e, best)
-                                   && Math.Max(Math.Abs(best.X - e.X), Math.Abs(best.Y - e.Y)) <= radius
-                                   && StillRanks(e, best, metric, now),
+                                   && Math.Max(Math.Abs(best.X - e.X), Math.Abs(best.Y - e.Y)) <= radius,
         ScanPhase.Heal => CanHeal(e, best, now),
         ScanPhase.TownThreat => best.LifeState == LifeStates.Alive && ThreatTo(e, best)
                                 && Math.Max(Math.Abs(best.X - town!.X), Math.Abs(best.Y - town.Y)) <= radius,
@@ -260,10 +264,12 @@ public sealed partial class SimulationWorld
         long lastId = e.Mind.ScanPhase == phase ? e.Mind.ScanLastId : 0;
         long bestId = e.Mind.ScanPhase == phase ? e.Mind.ScanBestId : 0;
         long bestMetric = e.Mind.ScanPhase == phase ? e.Mind.ScanBestMetric : initialMetric;
+        // K19: 1 once this threat scan has already run again for a pick that mattered less (below). No other phase uses it.
+        int rerun = phase == ScanPhase.NearestThreat && e.Mind.ScanPhase == phase ? e.Mind.ScanExtraCount : 0;
         int slice = QuerySliceBudgetNow();
         if (slice <= 0)
         {
-            SaveScanCursor(e, phase, startBucket, lastId, bestId, bestMetric, 0, now);
+            SaveScanCursor(e, phase, startBucket, lastId, bestId, bestMetric, rerun, now);
             ScheduleThink(e, now + 1);
             return false;
         }
@@ -279,20 +285,26 @@ public sealed partial class SimulationWorld
         sawActiveClaim = visitor.SawActiveClaim;
         if (!done)
         {
-            SaveScanCursor(e, phase, nextBucket, nextId, visitor.BestId, visitor.BestMetric, 0, now);
+            SaveScanCursor(e, phase, nextBucket, nextId, visitor.BestId, visitor.BestMetric, rerun, now);
             ScheduleThink(e, now + 1);
             return false;
         }
         ClearScanCursor(ref e.Mind);
         if (visitor.BestId == 0) return true;
-        if (FindLive(visitor.BestId) is int bi and >= 0 && ValidateScanWinner(e, phase, town, radius, now, entities[bi], visitor.BestMetric))
+        if (FindLive(visitor.BestId) is int bi and >= 0 && ValidateScanWinner(e, phase, town, radius, now, entities[bi]))
         {
-            result = entities[bi];
-            resultMetric = visitor.BestMetric;
-            return true;
+            // K19: a threat pick that no longer counts as it did may not beat what it beat, so the scan runs again. Once
+            // only: the second pick is used as it is, so a rank that keeps changing cannot keep the actor from deciding.
+            if (phase != ScanPhase.NearestThreat || rerun != 0 || StillRanks(e, entities[bi], visitor.BestMetric, now))
+            {
+                result = entities[bi];
+                resultMetric = visitor.BestMetric;
+                return true;
+            }
+            rerun = 1;
         }
-        // Winner died, became invalid or (K19) matters less during a multi-tick scan: restart cleanly next tick.
-        SaveScanCursor(e, phase, 0, 0, 0, initialMetric, 0, now);
+        // Winner died, became invalid or (K19) counts for less after a multi-tick scan: restart cleanly next tick.
+        SaveScanCursor(e, phase, 0, 0, 0, initialMetric, rerun, now);
         ScheduleThink(e, now + 1);
         return false;
     }
@@ -314,7 +326,8 @@ public sealed partial class SimulationWorld
                 resultMetric = 0;
                 return true;
             }
-            if (FindLive(cached.Id) is int ci and >= 0 && ValidateScanWinner(e, phase, town, radius, now, entities[ci], cached.Metric))
+            if (FindLive(cached.Id) is int ci and >= 0 && ValidateScanWinner(e, phase, town, radius, now, entities[ci])
+                && (phase != ScanPhase.NearestThreat || StillRanks(e, entities[ci], cached.Metric, now)))
             {
                 result = entities[ci];
                 resultMetric = cached.Metric;
@@ -333,13 +346,18 @@ public sealed partial class SimulationWorld
 
     /// <summary>
     /// K19: whether a threat pick made earlier (a neighbour's scan this tick, a scan over several ticks, or one paused in a
-    /// save) still matters at least as much as when it won: its rank now, at the distance it was seen at, is no higher. A
-    /// pick that matters less may no longer beat what it beat (a dragon that stopped fighting, or was wounded), so the scan
-    /// runs again. A save from before K19 holds a bare distance there, read as rank 0, so its paused pick is checked too. In
-    /// a scan finished within the tick the rank is the one just counted, so this always holds.
+    /// save) still counts as it did when it won: it was seen within this actor's reach, and its rank now, at the distance it
+    /// was seen at, is no higher. A pick that matters less may no longer beat what it beat (a dragon that stopped fighting,
+    /// or was wounded), so the scan runs again. A save from before K19 holds a bare distance there, read as rank 0, and a
+    /// sleeper's scan in it was not kept to the sleeper's reach, so its paused pick is checked too. The distance is the one
+    /// the scan compared, as on main: the distance now is not asked. In a scan finished within the tick the rank is the one
+    /// just counted, so this always holds.
     /// </summary>
-    private bool StillRanks(EntityState e, EntityState threat, long metric, long now) =>
-        ThreatRank(e, threat, (int)(metric % ThreatRankStep), now) <= metric / ThreatRankStep;
+    private bool StillRanks(EntityState e, EntityState threat, long metric, long now)
+    {
+        int seenAt = (int)(metric % ThreatRankStep);
+        return seenAt <= ThreatReach(e) && ThreatRank(e, threat, seenAt, now) <= metric / ThreatRankStep;
+    }
 
     /// <summary>
     /// K19: how far, in steps, a threat scan counts what it sees. A sleeper notices only within AwareDistance (R1). While

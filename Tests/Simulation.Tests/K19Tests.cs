@@ -21,14 +21,19 @@ internal static class K19Tests
         ("K19 FIX-R4 unchanged: an idle wolf alone five tiles off is left alone and remembered", WolfAlone),
         ("K19 FIX-R4 unchanged: an idle wolf four tiles off is close, ranks first and is fled", WolfClose),
         ("K19 a sleeper that notices past flee range ranks only what it can notice", SleeperReach),
-        ("K19 a sleeper's reach includes its edge: a wolf fighting it from exactly AwareDistance is found", SleeperReachEdge),
-        ("K19 someone walking home to bed is awake: the reach is a sleeper's only", WalkerToBedIsAwake),
+        ("K19 a sleeper's reach is counted in steps and includes its edge, and nothing past it hides what is within", SleeperReachEdge),
+        ("K19 someone walking home to bed or resting awake is not asleep: the reach is a sleeper's only", WalkerToBedIsAwake),
         ("K19 a strong creature busy with a neighbour is still not overlooked (FIX-R4's rule comes first)", StrongBusyIsFled),
         ("K19 a wolf whose target is dead is busy with nobody", DeadTargetIsNotBusy),
         ("K19 a shared pick that matters less by the time a neighbour takes it is scanned again", RankFellThisTick),
-        ("K19 a scan over several ticks whose pick matters less by its end runs again", RankFellMidScan),
+        ("K19 a scan over several ticks whose pick matters less by its end runs again, at night and by day", RankFellMidScan),
+        ("K19 a scan over several ticks whose pick matters more by its end is kept, not run again", RankRoseMidScan),
+        ("K19 a scan over several ticks ranks its pick again at the distance it was seen at, and is not run again for a step", SeenDistanceIsKept),
+        ("K19 a pick whose rank keeps changing does not keep a scan from ending: it runs again once", RankSwingStillDecides),
         ("K19 going to bed starts again a threat scan begun awake, where a sleeper's reach is its own", BedDownRestartsScan),
-        ("K19 a threat scan paused in a save from before K19 ends as from K19's own; a damaged one does not load", PreK19PausedScan),
+        ("K19 being woken into a fight starts again a sleeper's threat scan, where a sleeper's reach is its own", WakeIntoFightRestartsScan),
+        ("K19 a sleeper's threat scan paused in a save from before K19, holding a creature beyond its reach, runs again", SleeperScanFromOldSave),
+        ("K19 a threat scan paused in a save from before K19 ends as from K19's own, at night and by day; a best outside the format does not load", PreK19PausedScan),
         ("K19 Body off: the nearest is the threat, as before", BodyOff),
         ("K19 live equals saved and loaded across the scan, saved while threat scans are paused", LiveEqualsLoaded),
     ];
@@ -112,6 +117,18 @@ internal static class K19Tests
         }
         return seen;
     }
+
+    /// <summary>Steps up to <paramref name="ticks"/> times, until the person starts a flight or a fight, and returns everything
+    /// it started meanwhile, in order.</summary>
+    private static List<(ActionKind Kind, long Target)> StartsUntilReaction(SimulationWorld w, long id, int ticks)
+    {
+        var all = new List<(ActionKind Kind, long Target)>();
+        for (int t = 0; t < ticks && !all.Any(s => s.Kind is ActionKind.Flee or ActionKind.Defend); t++) all.AddRange(StepStarts(w, [id])[id]);
+        return all;
+    }
+
+    private static bool IsReactionTo((ActionKind Kind, long Target) start, long target) =>
+        start.Kind is ActionKind.Flee or ActionKind.Defend && start.Target == target;
 
     /// <summary>Steps once and returns, per person, the actions they started on that tick, with their targets.</summary>
     private static Dictionary<long, List<(ActionKind Kind, long Target)>> StepStarts(SimulationWorld w, long[] ids)
@@ -234,9 +251,29 @@ internal static class K19Tests
         Check(fled, $"the sleeper reacts to the wolf ({world.ActionOf(owner)})");
     }
 
-    // AwareDistance 6: a wolf fighting a sleeper from exactly 6 tiles is within its reach (an unhurt dragon 8 off is not).
+    // AwareDistance 6: a wolf fighting a sleeper from exactly 6 tiles is within its reach (an unhurt dragon 8 off is not). An
+    // unhurt dragon one tile past the reach, or 5 tiles across but 9 steps away, is beyond it, so it does not hide the wolf.
     private static void SleeperReachEdge()
     {
+        foreach (var (dx, dy, where) in new[] { (42, 12, "one tile past the reach (7)"), (40, 16, "5 tiles across but 9 steps away") })
+        {
+            var (w, o, _) = Village(Realistic with { AwareDistance = 6 }, (30, 12), (dx, dy));
+            long wf = Spawn(w, 30, 12, Wolf), dr = Spawn(w, dx, dy, Dragon);
+            w.MoveForTest(o, 35, 12);
+            w.StartFightForTest(wf, o);
+            w.SetMindForTest(o, ActionKind.Sleep, resting: true);
+            Check(w.IsAsleepForTest(o), "asleep");
+            var pick = w.NearestThreatForTest(o);
+            Check(pick == (wf, 5, false), $"an unhurt dragon {where} is beyond a sleeper's reach: the pick is the wolf fighting it at 5 ({pick}; wolf {wf}, dragon {dr})");
+            bool reacted = false;
+            for (int t = 0; t < 30 && !reacted; t++)
+            {
+                if (w.ActionOf(wf) != ActionKind.Defend) w.StartFightForTest(wf, o);
+                reacted = Reactions(w, [o], 1)[o].Contains(wf);
+            }
+            Check(reacted, $"and the sleeper reacts to the wolf, the dragon {where} ({w.ActionOf(o)})");
+        }
+
         var (world, owner, _) = Village(Realistic with { AwareDistance = 6 }, (29, 12), (43, 12));
         long wolf = Spawn(world, 29, 12, Wolf), dragon = Spawn(world, 43, 12, Dragon);
         world.MoveForTest(owner, 35, 12);
@@ -266,6 +303,13 @@ internal static class K19Tests
         Check(pick == (dragon, 8, false), $"the dragon first ({pick}; wolf {wolf}, dragon {dragon})");
         var seen = Reactions(world, [owner], 12)[owner];
         Check(seen.Contains(dragon), $"and flees it ([{string.Join(",", seen)}])");
+
+        var (rw, resting, _, rwolf, rdragon) = WolfAndDragon(Realistic with { AwareDistance = 6 });
+        rw.MoveForTest(resting, 35, 12);
+        rw.SetMindForTest(resting, ActionKind.Rest, resting: true);
+        Check(!rw.IsAsleepForTest(resting), "resting, awake");
+        var restPick = rw.NearestThreatForTest(resting);
+        Check(restPick == (rdragon, 8, false), $"resting awake: the dragon first ({restPick}; wolf {rwolf}, dragon {rdragon})");
     }
 
     // FIX-R4's rule that a strong creature is never overlooked comes before K19's "busy with someone else": an unhurt dragon
@@ -346,9 +390,18 @@ internal static class K19Tests
     // 0; P is then wounded below strength while the scan goes on to Q, a weaker dragon 6 tiles off that fights this person
     // (rank 1, which loses to P's 0). P no longer ranks 0 when the scan ends, so the scan runs again and finds Q, where the
     // pick as it was would be overlooked and leave this person with no threat at all.
+    // Run at night and by day: a person who overlooks the pick starts something else first (Sleep at night, Read by day).
     private static void RankFellMidScan()
     {
+        RankFellMidScanAt(day: false);
+        RankFellMidScanAt(day: true);
+    }
+
+    private static void RankFellMidScanAt(bool day)
+    {
+        string when = day ? "by day" : "at night";
         var (world, owner, _) = Village(Realistic, MindConfig.Default with { FatiguePerTick = 0, QuerySliceBudget = 1 }, (28, 12), (41, 12));
+        if (day) while (world.LastCompletedTick < 700) world.Step(); // past the sleep window (ticks 1999 to 499 of 2400)
         long p = Spawn(world, 28, 12, Dragon), q = Spawn(world, 41, 12, Dragon);
         world.SetHealthForTest(q, 200_000);
         world.MoveForTest(owner, 35, 12);
@@ -362,15 +415,13 @@ internal static class K19Tests
             if (wounded) after.AddRange(started);
             if (!wounded && world.ThreatScanForTest(owner) is { Paused: true } scan && scan.BestId == p)
             {
-                Check(scan.BestMetric == 7, $"setup: P held at rank 0 ({scan})");
+                Check(scan.BestMetric == 7, $"{when}, setup: P held at rank 0 ({scan})");
                 world.SetHealthForTest(p, 200_000);
                 wounded = true;
             }
         }
-        Check(wounded, "setup: the paused scan held the strong dragon");
-        int first = after.FindIndex(s => s.Kind is ActionKind.Flee or ActionKind.Defend);
-        Check(first >= 0 && after[first].Target == q, $"reacts to Q, the dragon fighting it ([{string.Join(", ", after)}]; P {p}, Q {q})");
-        Check(!after.Take(first).Any(s => s.Kind == ActionKind.Sleep), $"without going to sleep first ([{string.Join(", ", after)}])");
+        Check(wounded, $"{when}, setup: the paused scan held the strong dragon");
+        Check(after.Count > 0 && IsReactionTo(after[0], q), $"{when}: the first thing started after the wound is the reaction to Q, the dragon fighting it ([{string.Join(", ", after)}]; P {p}, Q {q})");
     }
 
     // At night a threat scan, one candidate a slice, is paused while awake on an unhurt dragon 8 tiles off (rank 0); a wolf
@@ -408,13 +459,56 @@ internal static class K19Tests
         return (world, owner, dragon, wolf);
     }
 
-    // One candidate per scan slice. The scan is paused holding an idle wolf 5 tiles off (rank 2) before it reaches an unhurt
-    // dragon 8 tiles off (rank 0). A save from before K19 holds a bare distance there, which reads as rank 0, so the wolf would
-    // keep the lead and then be overlooked. It no longer ranks when the scan ends, so the scan runs again and finds the
-    // dragon, as from K19's own save. A paused best that no build writes does not load.
-    private static void PreK19PausedScan()
+    // A sleeper (AwareDistance 6) with its own threat scan paused, one candidate a slice, is drawn into a fight: the one
+    // waking that does not pass through idle. Awake, its reach is everyone's, so the scan that passed over what the sleeper
+    // could not notice is dropped, and the next think starts a new one. With the default AwareDistance 2 the paused scan is
+    // kept, as on main. (What the woken one does next depends on the fight, so only the scan is checked here.)
+    private static void WakeIntoFightRestartsScan()
     {
-        var (world, owner, _, wolf, dragon) = WolfAndDragon(Realistic, MindConfig.Default with { FatiguePerTick = 0, QuerySliceBudget = 1 });
+        var (kept, keeper, _, keptWolf) = LiesDownMidScan(2);
+        kept.Step();
+        Check(kept.ThreatScanForTest(keeper).Paused && kept.IsAsleepForTest(keeper), $"default reach, setup: asleep, its scan paused ({kept.ThreatScanForTest(keeper)})");
+        var before = kept.ThreatScanForTest(keeper);
+        kept.StartFightForTest(keeper, keptWolf);
+        Check(!kept.IsAsleepForTest(keeper) && kept.ThreatScanForTest(keeper) == before, $"default reach: woken into a fight, the paused scan is kept ({kept.ThreatScanForTest(keeper)}; was {before})");
+
+        var (world, owner, dragon, wolf) = LiesDownMidScan(6);
+        world.Step();
+        Check(world.ThreatScanForTest(owner).Paused && world.IsAsleepForTest(owner), $"AwareDistance 6, setup: asleep, its own scan paused ({world.ThreatScanForTest(owner)})");
+        world.StartFightForTest(owner, wolf);
+        Check(!world.IsAsleepForTest(owner), "woken into a fight");
+        Check(!world.ThreatScanForTest(owner).Paused, $"AwareDistance 6: the sleeper's scan is dropped ({world.ThreatScanForTest(owner)}; dragon {dragon})");
+    }
+
+    // Main's sleepers counted everything in sight and dropped a pick beyond AwareDistance only at the end, so a save from
+    // before K19 can hold, for a sleeper, a best the sleeper cannot notice: here the unhurt dragon 8 tiles off (AwareDistance
+    // 6), which the wolf fighting the sleeper 5 tiles off cannot beat. It was not seen within the sleeper's reach, so the scan
+    // runs again and finds the wolf, where the pick as it was would be dropped and leave the sleeper with no threat at all.
+    private static void SleeperScanFromOldSave()
+    {
+        var (world, owner, dragon, wolf) = LiesDownMidScan(6);
+        world.Step();
+        Check(world.ThreatScanForTest(owner).Paused && world.IsAsleepForTest(owner), $"setup: asleep, its own scan paused ({world.ThreatScanForTest(owner)})");
+        world.SetThreatScanBestMetricForTest(owner, 8, dragon); // as main's save holds it
+        var loaded = SimulationWorld.Load(new MemoryStream(SaveBytes(world)));
+        Check(loaded.ThreatScanForTest(owner) == (true, dragon, 8), $"setup: loaded holding the dragon at 8 ({loaded.ThreatScanForTest(owner)})");
+        var starts = new List<(ActionKind Kind, long Target)>();
+        for (int t = 0; t < 10 && !starts.Any(s => IsReactionTo(s, wolf)); t++)
+        {
+            if (loaded.ActionOf(wolf) != ActionKind.Defend) loaded.StartFightForTest(wolf, owner);
+            starts.AddRange(StepStarts(loaded, [owner])[owner]);
+        }
+        Check(starts.Count > 0 && IsReactionTo(starts[0], wolf), $"the first thing the sleeper starts is the reaction to the wolf fighting it, within 10 ticks ([{string.Join(", ", starts)}]; dragon {dragon}, wolf {wolf})");
+    }
+
+    // One candidate per scan slice. The scan is paused holding an idle wolf 4 tiles off (close: rank 0) when the wolf comes to
+    // be 5 steps off (another pen). A pick is ranked again at the distance it was seen at, the one the scan compared, so the
+    // scan is not run again and ends on the wolf, as on main. (Ranked at the distance now, it would run again: with scans
+    // over several ticks in a crowd, worlds would then differ from main's.)
+    private static void SeenDistanceIsKept()
+    {
+        var (world, owner, _) = Village(Realistic, MindConfig.Default with { FatiguePerTick = 0, QuerySliceBudget = 1 }, (31, 12), (35, 17));
+        long wolf = Spawn(world, 31, 12, Wolf);
         for (int t = 0; t < 60 && world.ThreatScanForTest(owner).Paused; t++) world.Step();
         world.MoveForTest(owner, 35, 12);
         bool held = false;
@@ -423,25 +517,152 @@ internal static class K19Tests
             world.Step();
             held = world.ThreatScanForTest(owner) is { Paused: true } s && s.BestId == wolf;
         }
-        Check(held, $"setup: the paused scan holds the idle wolf ({world.ThreatScanForTest(owner)}; wolf {wolf})");
-        Check(world.ThreatScanForTest(owner).BestMetric == 2 * (1L << 32) + 5, $"setup: at rank 2 ({world.ThreatScanForTest(owner)})");
+        Check(held && world.ThreatScanForTest(owner).BestMetric == 4, $"setup: the paused scan holds the wolf at rank 0, four tiles off ({world.ThreatScanForTest(owner)}; wolf {wolf})");
+        world.MoveForTest(wolf, 35, 17);
+        var starts = new List<(ActionKind Kind, long Target)>();
+        for (int t = 0; t < 12 && !starts.Any(s => s.Kind is ActionKind.Flee or ActionKind.Defend); t++)
+        {
+            starts.AddRange(StepStarts(world, [owner])[owner]);
+            var scan = world.ThreatScanForTest(owner);
+            Check(!(scan.Paused && scan.BestId == 0), $"the scan is not started again ({scan})");
+        }
+        Check(starts.Count > 0 && IsReactionTo(starts[0], wolf), $"it ends on the wolf as it was seen ([{string.Join(", ", starts)}]; wolf {wolf})");
+    }
+
+    // By day, one candidate per scan slice: the scan takes four ticks (the dragon D 7 tiles off, this person, an idle wolf, a
+    // deer). D fights this person and its health is forced strong and weak on alternate ticks, so D is taken at rank 0 and
+    // ranks 1 when the scan ends, every time. The scan runs again once; the second pick is used as it is, and D is fled. Run
+    // again without limit, the scan would never end and this person would never decide (one of the two phases).
+    private static void RankSwingStillDecides()
+    {
+        int restarts = 0;
+        foreach (int phase in new[] { 0, 1 })
+        {
+            var (world, owner, other) = Village(Realistic, MindConfig.Default with { FatiguePerTick = 0, QuerySliceBudget = 1 }, (28, 12), (41, 12), (41, 17));
+            world.KillForTest(other);
+            while (world.LastCompletedTick < 600) world.Step(); // by day, past the sleep window
+            long d = Spawn(world, 28, 12, Dragon);
+            Spawn(world, 41, 12, Wolf);
+            Spawn(world, 41, 17, Deer);
+            world.MoveForTest(owner, 35, 12);
+            var starts = new List<(ActionKind Kind, long Target)>();
+            bool heldD = false;
+            int seen = 0;
+            for (int t = 0; t < 16 && !starts.Any(s => s.Kind is ActionKind.Flee or ActionKind.Defend); t++)
+            {
+                if (world.ActionOf(d) != ActionKind.Defend) world.StartFightForTest(d, owner);
+                world.SetHealthForTest(d, (t + phase) % 2 == 0 ? 1_000_000 : 200_000);
+                starts.AddRange(StepStarts(world, [owner])[owner]);
+                var scan = world.ThreatScanForTest(owner);
+                if (heldD && scan == (true, 0, long.MaxValue)) seen++;
+                heldD = scan.Paused && scan.BestId == d;
+            }
+            Check(seen <= 1, $"phase {phase}: the scan runs again at most once ({seen})");
+            Check(starts.Count > 0 && IsReactionTo(starts[0], d), $"phase {phase}: the first thing started is the reaction to the dragon, within 16 ticks ([{string.Join(", ", starts)}]; D {d}; run again {seen})");
+            restarts += seen;
+        }
+        Check(restarts >= 1, "setup: in one phase the pick's rank had fallen when the scan ended, and it ran again");
+    }
+
+    // One candidate per scan slice. The scan is paused holding an idle wolf 5 tiles off (rank 2) before it reaches an unhurt
+    // dragon 8 tiles off (rank 0). A save from before K19 holds a bare distance there, which reads as rank 0, so the wolf would
+    // keep the lead and then be overlooked. It no longer ranks when the scan ends, so the scan runs again and finds the
+    // dragon, as from K19's own save. A paused best outside the format (a rank 0-2 above a distance, or nothing yet) does not
+    // load; the check is of the format only, so a well-formed but wrong best still loads, as on main.
+    private static void PreK19PausedScan()
+    {
+        PreK19PausedScanAt(day: true);
+        var (world, owner) = PreK19PausedScanAt(day: false);
+        foreach (long good in new[] { 0L, 2 * (1L << 32) + int.MaxValue })
+        {
+            world.SetThreatScanBestMetricForTest(owner, good);
+            Check(Loads(world), $"a paused threat scan holding a best at {good} (a rank 0-2 above a distance) loads");
+        }
+        PreK19DamagedSaves(world, owner);
+    }
+
+    // Run at night and by day: a person who overlooks the dragon starts something else first (Sleep at night, Read by day).
+    private static (SimulationWorld World, long Owner) PreK19PausedScanAt(bool day)
+    {
+        string when = day ? "by day" : "at night";
+        var (world, owner, _, wolf, dragon) = WolfAndDragon(Realistic, MindConfig.Default with { FatiguePerTick = 0, QuerySliceBudget = 1 });
+        if (day) while (world.LastCompletedTick < 700) world.Step(); // past the sleep window (ticks 1999 to 499 of 2400)
+        for (int t = 0; t < 60 && world.ThreatScanForTest(owner).Paused; t++) world.Step();
+        world.MoveForTest(owner, 35, 12);
+        bool held = false;
+        for (int t = 0; t < 40 && !held; t++)
+        {
+            world.Step();
+            held = world.ThreatScanForTest(owner) is { Paused: true } s && s.BestId == wolf;
+        }
+        Check(held, $"{when}, setup: the paused scan holds the idle wolf ({world.ThreatScanForTest(owner)}; wolf {wolf})");
+        Check(world.ThreatScanForTest(owner).BestMetric == 2 * (1L << 32) + 5, $"{when}, setup: at rank 2 ({world.ThreatScanForTest(owner)})");
         byte[] own = SaveBytes(world);
         world.SetThreatScanBestMetricForTest(owner, 5); // as a save from before K19 holds it: the bare distance
         byte[] old = SaveBytes(world);
         foreach (var (name, bytes) in new[] { ("its own", own), ("a pre-K19", old) })
         {
-            var loaded = SimulationWorld.Load(new MemoryStream(bytes));
-            var seen = Reactions(loaded, [owner], 12)[owner];
-            Check(seen.Count > 0 && seen[0] == dragon, $"from {name} save: reacts to the dragon first ([{string.Join(",", seen)}]; wolf {wolf}, dragon {dragon})");
+            var starts = StartsUntilReaction(SimulationWorld.Load(new MemoryStream(bytes)), owner, 12);
+            Check(starts.Count > 0 && IsReactionTo(starts[0], dragon), $"{when}, from {name} save: the first thing started is the reaction to the dragon, within 12 ticks ([{string.Join(", ", starts)}]; wolf {wolf}, dragon {dragon})");
         }
+        return (world, owner);
+    }
+
+    private static void PreK19DamagedSaves(SimulationWorld world, long owner)
+    {
         foreach (long bad in new[] { -5L, (1L << 31) + 5, 3 * (1L << 32) + 5, long.MaxValue })
         {
             world.SetThreatScanBestMetricForTest(owner, bad);
-            bool rejected = false;
-            try { SimulationWorld.Load(new MemoryStream(SaveBytes(world))); }
-            catch (SaveFormatException) { rejected = true; }
-            Check(rejected, $"a paused threat scan holding a best at {bad} does not load");
+            Check(!Loads(world), $"a paused threat scan holding a best at {bad} does not load");
         }
+
+        // A scan paused before it has a best holds nothing there (long.MaxValue); anything else does not load either. The
+        // wolf has a higher id than the owner and shares the owner's scan bucket, so the first slice meets only the owner.
+        var (w2, o2, _) = Village(Realistic, MindConfig.Default with { FatiguePerTick = 0, QuerySliceBudget = 1 }, (32, 12));
+        Spawn(w2, 32, 12, Wolf);
+        for (int t = 0; t < 60 && w2.ThreatScanForTest(o2).Paused; t++) w2.Step();
+        w2.MoveForTest(o2, 35, 12);
+        w2.Step();
+        Check(w2.ThreatScanForTest(o2) == (true, 0, long.MaxValue), $"setup: paused before it has a best ({w2.ThreatScanForTest(o2)})");
+        Check(Loads(w2), "a scan paused before it has a best loads");
+        foreach (long bad in new[] { 0L, 5L })
+        {
+            w2.SetThreatScanBestMetricForTest(o2, bad);
+            Check(!Loads(w2), $"a paused threat scan with no best but a metric of {bad} does not load");
+        }
+    }
+
+    private static bool Loads(SimulationWorld w)
+    {
+        try { SimulationWorld.Load(new MemoryStream(SaveBytes(w))); return true; }
+        catch (SaveFormatException) { return false; }
+    }
+
+    // One candidate per scan slice. The scan is paused holding an idle wolf 5 tiles off (rank 2) when the wolf turns on this
+    // person (rank 1). A pick that matters more by the end is kept, not scanned for again: the scan ends on its own and the
+    // wolf is fled without a new scan first.
+    private static void RankRoseMidScan()
+    {
+        var (world, owner, _) = Village(Realistic, MindConfig.Default with { FatiguePerTick = 0, QuerySliceBudget = 1 }, (30, 12));
+        long wolf = Spawn(world, 30, 12, Wolf);
+        for (int t = 0; t < 60 && world.ThreatScanForTest(owner).Paused; t++) world.Step();
+        world.MoveForTest(owner, 35, 12);
+        bool held = false;
+        for (int t = 0; t < 40 && !held; t++)
+        {
+            world.Step();
+            held = world.ThreatScanForTest(owner) is { Paused: true } s && s.BestId == wolf;
+        }
+        Check(held && world.ThreatScanForTest(owner).BestMetric == 2 * (1L << 32) + 5, $"setup: the paused scan holds the idle wolf at rank 2 ({world.ThreatScanForTest(owner)}; wolf {wolf})");
+        world.StartFightForTest(wolf, owner);
+        bool fled = false;
+        for (int t = 0; t < 6 && !fled; t++)
+        {
+            fled = StepStarts(world, [owner])[owner].Any(s => s.Kind is ActionKind.Flee or ActionKind.Defend && s.Target == wolf);
+            var scan = world.ThreatScanForTest(owner);
+            Check(!(scan.Paused && scan.BestId == 0), $"the scan is not started again ({scan})");
+        }
+        Check(fled, $"the wolf is fled ({world.ActionOf(owner)})");
     }
 
     private static void BodyOff()

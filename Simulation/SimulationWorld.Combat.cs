@@ -419,13 +419,14 @@ public sealed partial class SimulationWorld
         return (m.ScanPhase == ScanPhase.NearestThreat, m.ScanBestId, m.ScanBestMetric);
     }
 
-    /// <summary>K19: overwrites a paused threat scan's best metric, as a save from before K19 (a bare distance) or a damaged
-    /// save would hold it. Test only.</summary>
-    internal void SetThreatScanBestMetricForTest(long id, long metric)
+    /// <summary>K19: overwrites a paused threat scan's best metric (and, if given, whose it is), as a save from before K19 (a
+    /// bare distance; for a sleeper, perhaps of a creature beyond its reach) or a damaged save would hold it. Test only.</summary>
+    internal void SetThreatScanBestMetricForTest(long id, long metric, long? bestId = null)
     {
         var e = entities[FindLive(id)];
         if (e.Mind.ScanPhase != ScanPhase.NearestThreat) throw new InvalidOperationException("no threat scan is paused");
         e.Mind.ScanBestMetric = metric;
+        if (bestId is long best) e.Mind.ScanBestId = best;
     }
 
     internal void SetTamedForTest(long id, int settlementId)

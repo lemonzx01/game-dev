@@ -223,10 +223,6 @@ public sealed partial class SimulationWorld
         long wake = WakeTick(e, now);
         e.Mind.CommitUntil = wake;              // stays asleep unless a threat comes very close or a fight is heard
         ScheduleStep(e, wake);
-        // K19: a threat scan paused while awake counted what a sleeper cannot notice; where a sleeper's reach is its own
-        // (ThreatReach), the scan starts again. The other way needs nothing: a sleeper wakes through StartIdle, which drops
-        // any paused scan, or by a choice made once its threat scan has finished.
-        if (e.Mind.ScanPhase == ScanPhase.NearestThreat && ThreatReach(e) != int.MaxValue) ClearScanCursor(ref e.Mind);
     }
 
     /// <summary>Leaving sleep (any switch): closes the sleep-rate segments before the action changes.</summary>
