@@ -157,6 +157,7 @@ public sealed partial class SimulationWorld
         public ScanPhase Phase;
         public long Now;
         public int Radius;
+        public int MaxDistance; // NearestThreat: farthest counted, in steps (see ThreatReach)
         public long BestId;
         public long BestMetric;
         public bool SawActiveClaim;
@@ -176,7 +177,7 @@ public sealed partial class SimulationWorld
                         && Math.Max(Math.Abs(other.X - Actor.X), Math.Abs(other.Y - Actor.Y)) <= Radius)
                     {
                         int d = Math.Abs(other.X - Actor.X) + Math.Abs(other.Y - Actor.Y);
-                        m = World.ThreatRank(Actor, other, d, Now) * ThreatRankStep + d; // K19: what matters first, then the nearest
+                        if (d <= MaxDistance) m = World.ThreatRank(Actor, other, d, Now) * ThreatRankStep + d; // K19: what matters first, then the nearest
                     }
                     break;
                 }
@@ -270,6 +271,7 @@ public sealed partial class SimulationWorld
         var visitor = new BestScanVisitor
         {
             World = this, Actor = e, Town = town, Phase = phase, Now = now, Radius = radius,
+            MaxDistance = phase == ScanPhase.NearestThreat ? ThreatReach(e) : int.MaxValue,
             BestId = bestId, BestMetric = bestMetric,
         };
         bool done = grid.QueryRange(qx, qy, radius, startBucket, lastId, slice, ref nextBucket, ref nextId, ref visitor, out _);
@@ -329,6 +331,15 @@ public sealed partial class SimulationWorld
     private const long ThreatRankStep = 1L << 32; // K19: the threat rank sits above any distance in the scan metric
 
     /// <summary>
+    /// K19: how far, in steps, a threat scan counts what it sees. A sleeper notices only within AwareDistance (R1). While
+    /// that is within flee range, everything a sleeper can notice ranks 0 and the nearest of it wins the shared scan. Past
+    /// flee range, a farther beast that matters to the awake could win and hide a nearer one the sleeper can notice, so such
+    /// a sleeper counts only what it can notice, in a scan of its own (not shared).
+    /// </summary>
+    private int ThreatReach(EntityState e) =>
+        BodyCfg.Enabled && BodyCfg.AwareDistance > DangerCfg.VillagerFleeDistance && IsAsleep(e) ? BodyCfg.AwareDistance : int.MaxValue;
+
+    /// <summary>
     /// Metered scan for the nearest living feared entity within the perception radius (Manhattan distance, then lower ID),
     /// among those of the lowest <see cref="ThreatRank"/> (K19; all rank 0 with Body off). The distance is the true one.
     /// </summary>
@@ -339,7 +350,7 @@ public sealed partial class SimulationWorld
         if (!HasFears(e)) return true;
         int r = MindCfg.PerceptionRadius;
         int townKey = e.SettlementId != 0 ? e.SettlementId : e.TamedTo;
-        bool share = !(SpeciesOf(e)?.Fears.Contains(e.Species) ?? false);
+        bool share = ThreatReach(e) == int.MaxValue && !(SpeciesOf(e)?.Fears.Contains(e.Species) ?? false);
         bool done = RunCachedBestScan(
             e, ScanPhase.NearestThreat, null, ScanCacheKind.NearestThreat, e.Species, townKey,
             e.X, e.Y, e.X, e.Y, r, long.MaxValue, now, share,

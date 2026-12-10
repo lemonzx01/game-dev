@@ -401,15 +401,22 @@ public sealed partial class SimulationWorld
     }
 
     /// <summary>K19: the threat scan's winner for this entity now, and whether FIX-R4 overlooks it. Test only: it drops any
-    /// scan in progress and the scan cache.</summary>
-    internal (long Id, int Distance, bool Overlooked) NearestThreatForTest(long id)
+    /// scan in progress and, unless told to keep it, the scan cache.</summary>
+    internal (long Id, int Distance, bool Overlooked) NearestThreatForTest(long id, bool keepCache = false)
     {
         var e = entities[FindLive(id)];
-        scanResultCache.Clear();
+        if (!keepCache) scanResultCache.Clear();
         ClearScanCursor(ref e.Mind);
         candidateVisitsThisTick = 0;
         if (!TryScanNearestThreat(e, tick, out var threat, out int distance)) throw new InvalidOperationException("the scan did not finish");
         return threat is null ? (0, 0, false) : (threat.Id.Value, distance, IsDistantAndHarmless(e, threat, distance, tick));
+    }
+
+    /// <summary>K19: whether this entity has a threat scan paused between ticks, and its best metric so far (rank above distance).</summary>
+    internal (bool Paused, long BestMetric) ThreatScanForTest(long id)
+    {
+        var m = entities[FindLive(id)].Mind;
+        return (m.ScanPhase == ScanPhase.NearestThreat, m.ScanBestMetric);
     }
 
     internal void SetTamedForTest(long id, int settlementId)

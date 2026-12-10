@@ -19,8 +19,10 @@ internal static class K19Tests
         ("K19 two townsfolk on one cell (shared scan) both flee the dragon", SharedCell),
         ("K19 a wolf fighting this person outranks a nearer idle one or one busy with a deer; to a neighbour it is still overlooked", BusyWolf),
         ("K19 FIX-R4 unchanged: an idle wolf alone five tiles off is left alone and remembered", WolfAlone),
+        ("K19 FIX-R4 unchanged: an idle wolf four tiles off is close, ranks first and is fled", WolfClose),
+        ("K19 a sleeper that notices past flee range ranks only what it can notice", SleeperReach),
         ("K19 Body off: the nearest is the threat, as before", BodyOff),
-        ("K19 live equals saved and loaded across the scan", LiveEqualsLoaded),
+        ("K19 live equals saved and loaded across the scan, saved while threat scans are paused", LiveEqualsLoaded),
     ];
 
     private static void Check(bool ok, string message)
@@ -30,7 +32,10 @@ internal static class K19Tests
 
     // 48x28 open grass, a town at (12,12) with two townsmen of bravery 500 (K2 courting stays out). Each pen is a one-tile
     // pen: whoever stands in it cannot leave. Mild weather, no needs.
-    private static (SimulationWorld World, long Owner, long Other) Village(BodyConfig body, params (int X, int Y)[] pens)
+    private static (SimulationWorld World, long Owner, long Other) Village(BodyConfig body, params (int X, int Y)[] pens) =>
+        Village(body, MindConfig.Default with { FatiguePerTick = 0 }, pens);
+
+    private static (SimulationWorld World, long Owner, long Other) Village(BodyConfig body, MindConfig mind, params (int X, int Y)[] pens)
     {
         const int width = 48, height = 28;
         var rows = Enumerable.Range(0, height).Select(y => y == 0 || y == height - 1 ? new string('^', width) : "^" + new string('.', width - 2) + "^").ToArray();
@@ -44,7 +49,7 @@ internal static class K19Tests
             WorldId = W, Seed = 17, MapWidth = width, MapHeight = height, Map = MapOverride.FromRows(rows, []),
             Species = Default, Climate = climate, Weather = weather, Calendar = new CalendarConfig(2400, 1),
             Vitals = new VitalsConfig(0, 0, 0, 0, 200, 250_000, 100_000, 4),
-            Mind = MindConfig.Default with { FatiguePerTick = 0 },
+            Mind = mind,
             Settlements = SettlementConfig.Default with { FarmPlots = 0, FoodTarget = 0, WoodTarget = 0, HouseCost = 20 },
             Body = body,
             Magic = MagicConfig.Default with { MinScholarshipLevel = 10 },
@@ -71,9 +76,9 @@ internal static class K19Tests
 
     // An idle wolf penned at (30,12) and an unhurt dragon penned at (43,12), 13 tiles apart (out of each other's sight). From
     // (35,12) the wolf is 5 tiles off and the dragon 8 (Chebyshev 8, in sight).
-    private static (SimulationWorld World, long Owner, long Other, long Wolf, long Dragon) WolfAndDragon(BodyConfig body)
+    private static (SimulationWorld World, long Owner, long Other, long Wolf, long Dragon) WolfAndDragon(BodyConfig body, MindConfig? mind = null)
     {
-        var (world, owner, other) = Village(body, (30, 12), (43, 12));
+        var (world, owner, other) = Village(body, mind ?? MindConfig.Default with { FatiguePerTick = 0 }, (30, 12), (43, 12));
         long wolf = Spawn(world, 30, 12, Wolf), dragon = Spawn(world, 43, 12, Dragon);
         return (world, owner, other, wolf, dragon);
     }
@@ -147,6 +152,45 @@ internal static class K19Tests
         Check(world.ReadEntityMind(W, new EntityId(owner))!.Memories.Any(m => m.Kind == MemoryKind.SawThreat && m.Subject == wolf), "and remembered");
     }
 
+    // The edge of FIX-R4's "close": four tiles is close, so the idle wolf ranks 0 and is fled, not overlooked.
+    private static void WolfClose()
+    {
+        var (world, owner, _) = Village(Realistic, (30, 12));
+        long wolf = Spawn(world, 30, 12, Wolf);
+        world.MoveForTest(owner, 34, 12);
+        var t = world.NearestThreatForTest(owner);
+        Check(t == (wolf, 4, false), $"four tiles off: close, not overlooked ({t}; wolf {wolf})");
+        var seen = Reactions(world, [owner], 12)[owner];
+        Check(seen.Contains(wolf), $"fled or fought ([{string.Join(",", seen)}])");
+    }
+
+    // AwareDistance 6, past flee range (4). Asleep 5 tiles from a wolf fighting it and 8 from an unhurt dragon: the shared
+    // ranked pick is the dragon, which a sleeper cannot notice, so the sleeper ranks only what it can notice and finds the
+    // wolf; the awake neighbour on the same cell still sees the dragon first.
+    private static void SleeperReach()
+    {
+        var (world, owner, other, wolf, dragon) = WolfAndDragon(Realistic with { AwareDistance = 6 });
+        world.MoveForTest(owner, 35, 12);
+        world.MoveForTest(other, 35, 12);
+        world.StartFightForTest(wolf, owner);
+        world.SetMindForTest(owner, ActionKind.Sleep, resting: true);
+        Check(world.IsAsleepForTest(owner), "asleep");
+        var awake = world.NearestThreatForTest(other);
+        Check(awake == (dragon, 8, false), $"awake: the dragon first ({awake}; wolf {wolf}, dragon {dragon})");
+        var asleep = world.NearestThreatForTest(owner, keepCache: true);
+        Check(asleep == (wolf, 5, false), $"asleep: the wolf fighting it, within reach, not the neighbour's shared pick ({asleep})");
+        asleep = world.NearestThreatForTest(owner);
+        awake = world.NearestThreatForTest(other, keepCache: true);
+        Check(awake == (dragon, 8, false), $"the sleeper's own pick is not shared with the awake ({awake})");
+        bool fled = false;
+        for (int t = 0; t < 60 && !fled; t++)
+        {
+            if (world.ActionOf(wolf) != ActionKind.Defend) world.StartFightForTest(wolf, owner);
+            fled = Reactions(world, [owner], 1)[owner].Contains(wolf);
+        }
+        Check(fled, $"the sleeper reacts to the wolf ({world.ActionOf(owner)})");
+    }
+
     private static void BodyOff()
     {
         var (world, owner, _, wolf, _) = WolfAndDragon(BodyConfig.Default);
@@ -155,23 +199,33 @@ internal static class K19Tests
         Check(t == (wolf, 5, false), $"Body off: the nearest, the wolf, is the threat ({t})");
     }
 
+    // One candidate per scan slice, so a threat scan spans ticks and its best so far (rank above distance) is saved.
     private static void LiveEqualsLoaded()
     {
-        var (world, owner, other, _, _) = WolfAndDragon(Realistic);
+        var (world, owner, other, _, _) = WolfAndDragon(Realistic, MindConfig.Default with { FatiguePerTick = 0, QuerySliceBudget = 1 });
         world.MoveForTest(owner, 35, 12);
         world.MoveForTest(other, 35, 12);
         SimulationWorld? twin = null;
+        int paused = 0, rankedPaused = 0;
         for (int t = 1; t <= 60; t++)
         {
             world.Step();
             twin?.Step();
             if (twin is not null && t % 5 == 0) Check(twin.StateHash() == world.StateHash(), $"tick {world.LastCompletedTick}: live and loaded diverge");
             if (t > 12) continue;
+            foreach (long id in new[] { owner, other })
+            {
+                var scan = world.ThreatScanForTest(id);
+                if (!scan.Paused) continue;
+                paused++;
+                if (scan.BestMetric is >= 1L << 32 and < long.MaxValue) rankedPaused++;
+            }
             using var ms = new MemoryStream();
             world.Save(ms);
             var loaded = SimulationWorld.Load(new MemoryStream(ms.ToArray()));
             Check(loaded.StateHash() == world.StateHash(), $"tick {world.LastCompletedTick}: hash after load");
             if (t == 3) twin = loaded;
         }
+        Check(paused > 0 && rankedPaused > 0, $"saved while a threat scan was paused ({paused}), with a ranked best so far ({rankedPaused})");
     }
 }
