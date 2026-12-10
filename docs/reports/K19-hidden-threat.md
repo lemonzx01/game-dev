@@ -61,7 +61,8 @@ Each rule was checked by breaking it on purpose; every one of these broke at lea
 
 The last six were added after the review (see Review below).
 
-Full suite: 276/276 (main 268 + 8). Game build: 0 warnings. Godot acceptance scenes: 7/7 pass.
+Full suite: 276/276 (main 268 + 8). Game build: 0 warnings. Godot acceptance scenes: 7/7 pass, on 3e62b18 and again on
+1b2aea7 (28b51a0's code, rebuilt).
 
 ## After
 Realism preset, seeds 1–20 × 240 days, main 66244f4 → this branch (run on 3e62b18, and again on the final code 28b51a0,
@@ -108,7 +109,8 @@ with the same worlds):
   being nearer, wins).
 
 ## Review
-An independent review (2026-12-10) found no fault with the default options. Its five findings and what was done:
+A review by separate Claude Code agents (2026-12-10) found no fault with the default options. Its five findings and what
+was done:
 - With `AwareDistance` set beyond flee range, the shared ranked pick could be a farther strong creature that a sleeper
   cannot notice. The sleeper would drop it and miss a nearer creature fighting it, which main's nearest pick would have
   found. Fixed: such a sleeper ranks only what it can notice, in a scan of its own (see Fix). There is a new test, and
