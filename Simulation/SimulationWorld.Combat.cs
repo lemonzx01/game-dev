@@ -412,11 +412,20 @@ public sealed partial class SimulationWorld
         return threat is null ? (0, 0, false) : (threat.Id.Value, distance, IsDistantAndHarmless(e, threat, distance, tick));
     }
 
-    /// <summary>K19: whether this entity has a threat scan paused between ticks, and its best metric so far (rank above distance).</summary>
-    internal (bool Paused, long BestMetric) ThreatScanForTest(long id)
+    /// <summary>K19: whether this entity has a threat scan paused between ticks, and its best so far (rank above distance).</summary>
+    internal (bool Paused, long BestId, long BestMetric) ThreatScanForTest(long id)
     {
         var m = entities[FindLive(id)].Mind;
-        return (m.ScanPhase == ScanPhase.NearestThreat, m.ScanBestMetric);
+        return (m.ScanPhase == ScanPhase.NearestThreat, m.ScanBestId, m.ScanBestMetric);
+    }
+
+    /// <summary>K19: overwrites a paused threat scan's best metric, as a save from before K19 (a bare distance) or a damaged
+    /// save would hold it. Test only.</summary>
+    internal void SetThreatScanBestMetricForTest(long id, long metric)
+    {
+        var e = entities[FindLive(id)];
+        if (e.Mind.ScanPhase != ScanPhase.NearestThreat) throw new InvalidOperationException("no threat scan is paused");
+        e.Mind.ScanBestMetric = metric;
     }
 
     internal void SetTamedForTest(long id, int settlementId)

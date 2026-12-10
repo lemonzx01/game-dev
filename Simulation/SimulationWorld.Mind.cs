@@ -234,10 +234,11 @@ public sealed partial class SimulationWorld
         }
     }
 
-    private bool ValidateScanWinner(EntityState e, ScanPhase phase, Settlement? town, int radius, long now, EntityState best) => phase switch
+    private bool ValidateScanWinner(EntityState e, ScanPhase phase, Settlement? town, int radius, long now, EntityState best, long metric) => phase switch
     {
         ScanPhase.NearestThreat => best.Id.Value != e.Id.Value && best.LifeState == LifeStates.Alive && ThreatTo(e, best)
-                                   && Math.Max(Math.Abs(best.X - e.X), Math.Abs(best.Y - e.Y)) <= radius,
+                                   && Math.Max(Math.Abs(best.X - e.X), Math.Abs(best.Y - e.Y)) <= radius
+                                   && StillRanks(e, best, metric, now),
         ScanPhase.Heal => CanHeal(e, best, now),
         ScanPhase.TownThreat => best.LifeState == LifeStates.Alive && ThreatTo(e, best)
                                 && Math.Max(Math.Abs(best.X - town!.X), Math.Abs(best.Y - town.Y)) <= radius,
@@ -284,13 +285,13 @@ public sealed partial class SimulationWorld
         }
         ClearScanCursor(ref e.Mind);
         if (visitor.BestId == 0) return true;
-        if (FindLive(visitor.BestId) is int bi and >= 0 && ValidateScanWinner(e, phase, town, radius, now, entities[bi]))
+        if (FindLive(visitor.BestId) is int bi and >= 0 && ValidateScanWinner(e, phase, town, radius, now, entities[bi], visitor.BestMetric))
         {
             result = entities[bi];
             resultMetric = visitor.BestMetric;
             return true;
         }
-        // Winner died or became invalid during a multi-tick scan: restart cleanly next tick.
+        // Winner died, became invalid or (K19) matters less during a multi-tick scan: restart cleanly next tick.
         SaveScanCursor(e, phase, 0, 0, 0, initialMetric, 0, now);
         ScheduleThink(e, now + 1);
         return false;
@@ -313,7 +314,7 @@ public sealed partial class SimulationWorld
                 resultMetric = 0;
                 return true;
             }
-            if (FindLive(cached.Id) is int ci and >= 0 && ValidateScanWinner(e, phase, town, radius, now, entities[ci]))
+            if (FindLive(cached.Id) is int ci and >= 0 && ValidateScanWinner(e, phase, town, radius, now, entities[ci], cached.Metric))
             {
                 result = entities[ci];
                 resultMetric = cached.Metric;
@@ -329,6 +330,16 @@ public sealed partial class SimulationWorld
     }
 
     private const long ThreatRankStep = 1L << 32; // K19: the threat rank sits above any distance in the scan metric
+
+    /// <summary>
+    /// K19: whether a threat pick made earlier (a neighbour's scan this tick, a scan over several ticks, or one paused in a
+    /// save) still matters at least as much as when it won: its rank now, at the distance it was seen at, is no higher. A
+    /// pick that matters less may no longer beat what it beat (a dragon that stopped fighting, or was wounded), so the scan
+    /// runs again. A save from before K19 holds a bare distance there, read as rank 0, so its paused pick is checked too. In
+    /// a scan finished within the tick the rank is the one just counted, so this always holds.
+    /// </summary>
+    private bool StillRanks(EntityState e, EntityState threat, long metric, long now) =>
+        ThreatRank(e, threat, (int)(metric % ThreatRankStep), now) <= metric / ThreatRankStep;
 
     /// <summary>
     /// K19: how far, in steps, a threat scan counts what it sees. A sleeper notices only within AwareDistance (R1). While
@@ -954,6 +965,11 @@ public sealed partial class SimulationWorld
         m.PendingTownThreatId = r.ReadInt64();
         m.PendingMateId = r.ReadInt64();
         m.PendingTameId = r.ReadInt64();
+        // K19: a paused threat scan's best so far is a rank (0-2) above a distance, or nothing yet (long.MaxValue).
+        Require(m.ScanPhase != ScanPhase.NearestThreat
+                || (m.ScanBestId == 0 ? m.ScanBestMetric == long.MaxValue
+                    : m.ScanBestMetric >= 0 && m.ScanBestMetric % ThreatRankStep <= int.MaxValue && m.ScanBestMetric / ThreatRankStep <= 2),
+            "Mind threat scan best invalid.");
         Require(m.ScanBucketOffset >= 0 && m.ScanLastId >= 0
                 && m.ScanBestId >= 0 && m.ScanBestId < nextId && m.ScanExtraCount >= 0
                 && m.PendingThreatId >= 0 && m.PendingThreatId < nextId && m.PendingThreatDist >= 0
