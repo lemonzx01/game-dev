@@ -64,7 +64,8 @@ The last six were added after the review (see Review below).
 Full suite: 276/276 (main 268 + 8). Game build: 0 warnings. Godot acceptance scenes: 7/7 pass.
 
 ## After
-Realism preset, seeds 1–20 × 240 days, main 66244f4 → this branch:
+Realism preset, seeds 1–20 × 240 days, main 66244f4 → this branch (run on 3e62b18, and again on the final code 28b51a0,
+with the same worlds):
 
 | Criterion | main | K19 | Needed | Met |
 |---|---|---|---|---|
@@ -76,10 +77,10 @@ Realism preset, seeds 1–20 × 240 days, main 66244f4 → this branch:
 | 5. Starvation share of all deaths | 5.1% | 5.1% | at most 10.1% | yes |
 | 5. Both towns lived in on day 240 | 20 worlds | 20 | at least 20 | yes |
 | 5. People alive on day 240 | 5,202 | 5,202 | at least 4,682 | yes |
-| 6. Mean step time, seeds 1–3, one run at a time | TIMING-PENDING | | at most +10% | |
+| 6. Mean step time, seeds 1–3, one run at a time | 0.3869 ms | 0.3785 ms (−2.2%) | at most +10% | yes |
 
 - **The 20 worlds are identical to main.** Every daily CSV row (all columns except step time) and every end-of-run
-  summary match, including flee starts (3,477,167) and deaths by cause.
+  summary match, including flee starts (3,477,167) and deaths by cause. The same on the final code 28b51a0.
 - Why they are identical: with the built-in species, nothing in the opening can rank 0 beyond 4 tiles or rank 1.
   - No creature hunts people: wolves hunt deer, sheep and rabbits.
   - None fights people: only dragons fight back when hurt, and the opening has none (no dragon alive on any day of
@@ -90,6 +91,10 @@ Realism preset, seeds 1–20 × 240 days, main 66244f4 → this branch:
 - Guards do fight wolves (1,256 Defend starts on main), but a wolf does not fight back, so it stays at rank 2.
 - So the change shows in the tests. In the game it applies when a dragon or another strong creature, or a creature that
   hunts or fights people (a dragon fighting back, or a modded species), comes near a town.
+- Step time (criterion 6), on the final code 28b51a0: seeds 1–3 × 240 days, one run at a time with no other simulation
+  or test running, alternating with main within each seed. Mean step time 0.3785 ms against main's 0.3869 ms (−2.2%);
+  per seed −1.2%, +4.6% and −8.8%. The worlds being identical to main's, that spread is run-to-run noise on this
+  machine. Each timed run produced the same world as the 20-world runs.
 
 ## Still open
 - The guards' town-threat scan is also nearest-only: a wolf in the grounds still hides a dragon from a guard's outmatch
@@ -114,4 +119,4 @@ An independent review (2026-12-10) found no fault with the default options. Its 
   covered. It now uses one candidate per scan slice and checks that such saves happen. A mutation that drops the rank
   on load breaks it.
 - No test pinned the 4-tile edge of "close". There is a new case, and changing `<=` to `<` breaks it.
-- Step time (criterion 6) was not yet measured; the runs were queued.
+- Step time (criterion 6) was not yet measured; it was measured afterwards (After, criterion 6: met).
