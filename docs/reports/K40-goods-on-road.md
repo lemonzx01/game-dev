@@ -2,7 +2,7 @@
 
 Need-driven trade (MKT, the realism preset) let two sellers each send a load to the same buyer before the first arrived,
 so the buyer bought one load more than it lacked. This branch counts the goods already on the road to a buyer. Measured
-with the K40 unit tests (three-town markets) and with `Tests/WorldReport` (the two-town opening, realism preset, seeds
+with the K40 unit tests (two- to four-town markets) and with `Tests/WorldReport` (the two-town opening, realism preset, seeds
 1–20 × 240 days), against main 66244f4 with the same command.
 
 ## Before
@@ -11,7 +11,8 @@ with the K40 unit tests (three-town markets) and with `Tests/WorldReport` (the t
   - A buyer short of 4 food gets two loads of 4 and buys 8 (its store ends at 44, not 40); the same for wood.
   - A buyer short of 12 gets two full loads of 8 (16 bought, not 12).
   - A second short town waits while both sellers serve the first.
-  - When the first load is lost (the trader dies, or the trip fails), nothing changes, because nothing was counted.
+  - In the two cases where the first load is lost (the trip fails, or the trader dies), main has already booked a second
+    load while the first is on the road, before anything is lost.
 - The two cases that pass on main pass by design: one seller alone fills a shortfall in turn, and legacy trade (the
   default) is not changed.
 
@@ -22,7 +23,7 @@ with the K40 unit tests (three-town markets) and with `Tests/WorldReport` (the t
 - A second seller therefore computes the same shortfall and sends a second load. On arrival `SellTrade` sells whatever the
   buyer can pay for, so the buyer pays for both loads.
 - With one trader out per town (the default and the preset) this needs two sellers and one buyer of the same good. That
-  means three or more towns (God-founded towns, or colonies); the two-town opening cannot show it.
+  means three or more towns (on main only God founds a third town); the two-town opening cannot show it.
 
 ## Fix (need-driven trade only; legacy trade unchanged)
 - **Goods on the road.** `Inbound(town, good)` is the cargo of the living traders whose trade partner is that town.
@@ -33,6 +34,11 @@ with the K40 unit tests (three-town markets) and with `Tests/WorldReport` (the t
 - **Loads are capped after goods on the road.** `LoadTrade` caps a load at the buyer's shortfall net of goods on the road.
 - **The market revision moves with the goods.** It moves on every booking, sale and failed trip (need-driven trade only).
   The test hooks that set cargo or trade state move it too.
+- **A load the player holds does not count.** A trader the player has taken over may never deliver, so its cargo is left
+  out of the count, and taking a trader over or handing it back moves the market revision (found in review).
+- **Cutting wood to sell follows cover.** MKT sends members of towns with trees to cut wood to sell while a town with no
+  trees would buy it. A treeless buyer that wood on the road already covers no longer counts (`HasTreelessWoodBuyer`;
+  found in review).
 - **Cache purity.** A cached deal must depend only on what moves the market revision. Otherwise a loaded world, whose
   caches start cold, decides differently from the live one.
   - The first version skipped covered buyers in `FindTradeDeal` only. A cached deal then depended on the buyer's exact
@@ -42,7 +48,7 @@ with the K40 unit tests (three-town markets) and with `Tests/WorldReport` (the t
   - The live-equals-loaded case failed on the first version and passes now. Mutation runs exposed the flaw.
 
 ## Tests
-Group K40 has 9 cases, in three-town markets with need-driven trade on (the legacy case has it off):
+Group K40 has 14 cases, in two- to four-town markets with need-driven trade on (the legacy case has it off):
 - A buyer short of 4 food (or 4 wood) is sent exactly 4, by one seller.
 - Short of 12: loads of 8 and 4, one from each seller, exactly 12 bought.
 - One seller alone sends 8, 8 and then 3. The buyer's stock changes while the first load is on the road, so the load in
@@ -50,6 +56,10 @@ Group K40 has 9 cases, in three-town markets with need-driven trade on (the lega
 - A second short town is served at once by the second seller instead of the covered buyer. Both trips are booked before
   the first sale.
 - A covered buyer that uses food is sent the rest at once. A copy saved and loaded then lives the same life, tick for tick.
+- The same for wood, and a second town short of wood is served at once by the second seller.
+- While wood on the road covers a treeless buyer, no town is asked to cut wood for it; once it is short again, they are.
+- A trader the player takes over no longer covers its buyer: the other seller serves it, and a copy loaded meanwhile
+  decides the same. Handed straight back, it covers the buyer again and delivers, and no second load is sent.
 - A trip that cannot reach the buyer uncovers it, and the other seller serves it.
 - A trader lost on the road uncovers the buyer, which is then served.
 - A world saved with loads on the road continues identically to the live one.
@@ -57,7 +67,7 @@ Group K40 has 9 cases, in three-town markets with need-driven trade on (the lega
 
 Food in stores and cargo, and coins in treasuries, add up before and after in the cases that move them.
 
-Each rule was broken on purpose (10 mutations). Every mutation broke at least one K40 test except XM7:
+Each rule was broken on purpose (16 mutations). Every mutation broke at least one K40 test except XM7 and MP3:
 
 | Mutation | Fails |
 |---|---|
@@ -71,11 +81,20 @@ Each rule was broken on purpose (10 mutations). Every mutation broke at least on
 | XM8 the buyer signature ignores cover | uses food (the loaded copy diverges at tick 19) |
 | XM9 the count is never refreshed | 7 cases |
 | XM10 wood on the road is not counted | short of 4 (the wood case) |
+| MB the buyer signature ignores wood cover | uses wood (the loaded copy diverges at tick 19) |
+| ML the deal skip looks at food cover only | 4 cases, the wood ones |
+| MP1 a held trader's load still counts | the player takes a trader over |
+| MP2 no revision move on taking a trader over | the player takes a trader over (the loaded copy diverges) |
+| MP3 no revision move on handing it back | none (see below) |
+| MC1 cutting wood to sell ignores cover | cutting wood while covered |
 
 XM7 is equivalent. A dying trader drops its cargo (`DropCarry`) and leaves its town, which clears its trade partner, before
 the count can see it. So a dead trader never has both cargo and a partner.
 
-- Full suite: 277/277 (main 268 + 9).
+MP3 survives: no test reads the count in the moment between the release and the market's next move. The move is kept so
+that the live world never holds a stale count that a loaded copy would not have.
+
+- Full suite: 282/282 (main 268 + 14).
 - Game build: 0 warnings.
 - Godot acceptance scenes: 7/7 pass. Each scene printed its pass marker; Effects printed `EFFECTS_ACCEPTANCE_PASS`
   after engine stack lines it always logs.
@@ -85,6 +104,9 @@ The two-town opening, realism preset, seeds 1–20 × 240 days: all 20 worlds ar
 and every end-of-run SUMMARY field except step time (no event dropped on any day). With one buyer and one seller of each
 good, a town has one trader out at a time, so when a load is booked nothing else is on the road to that buyer, and no
 deal or load changed (383 sales on both).
+
+These worlds ran on d3bca79, before the review fixes. The possession change cannot act there (WorldReport has no
+player). The cut-for-sale change acts only when a treeless town buys wood while wood on the road covers it. The 20 worlds are being run again on the final code (pending).
 
 Acceptance:
 
@@ -96,6 +118,16 @@ Acceptance:
 | 4. Saved mid-trip, continues identically | Met (test) |
 | 5. Legacy trade unchanged, golden hash unchanged, no schema change, every test passes | Met (277/277) |
 | 6. The two-town opening identical to main except step time | Met (20 of 20 worlds) |
+
+## Review
+An independent review (2026-12-10) found no fault in the code that was measured. Its four findings and what was done:
+- The wood half of the cover rule had no test (the buyer signature's wood bit, and the deal skip for wood). Fixed: wood
+  versions of the "uses food" and "second town" cases; the two mutations the reviewer used (MB, ML) now break them.
+- A trader the player took over kept its buyer covered for as long as the player held it, so no one else served the
+  buyer. Fixed: such a load no longer counts, and taking a trader over or handing it back moves the market revision.
+  Two new cases.
+- Cutting wood to sell still answered a treeless buyer that wood on the road already covered. Fixed, with a new case.
+- Wording: the lost-load cases on main, "two- to four-town markets", and colonies (not on main) are corrected.
 
 ## Still open
 - **Owner: a town trades only with its nearest buyer** (K40-nearest). A seller now passes a covered buyer and serves the

@@ -35,6 +35,7 @@ public sealed partial class SimulationWorld
         e.Mind.ThinkToken++; // the pending think is superseded
         e.Mind.CommitUntil = now;
         e.PossessedBy = issuer; // the walking and acting delays stay with the body, so leaving and retaking skips nothing
+        if (e.TradePartner > 0) GoodsOnRoadChanged(); // K40: a load the player holds no longer counts as on its way
         perceptionVersion++;
         Emit(new WorldEvent(0, now, EventKinds.Possessed, 0, issuer, entityId, e.X, e.Y));
         return CommandReason.None;
@@ -44,6 +45,7 @@ public sealed partial class SimulationWorld
     {
         long issuer = e.PossessedBy;
         e.PossessedBy = 0;
+        if (e.TradePartner > 0) GoodsOnRoadChanged(); // K40: the AI takes the load on again
         perceptionVersion++;
         Emit(new WorldEvent(0, now, EventKinds.Released, 0, issuer, e.Id.Value, e.X, e.Y, (int)reason));
         if (reason != ReleaseReason.Died) FinishAction(e, now); // the AI decides again on the next tick

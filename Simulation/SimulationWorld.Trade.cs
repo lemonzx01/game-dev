@@ -85,9 +85,9 @@ public sealed partial class SimulationWorld
     private bool Covered(Settlement p, ResourceKind kind) => TradeCfg.NeedTrade && Stock(p, kind) + Inbound(p, kind) >= BuyLevel(p, kind);
 
     /// <summary>
-    /// K40: goods booked for a town and still on the road (a living trader with this partner and cargo). Derived from the traders
-    /// and never saved; recounted when the market revision moves, which every booking, sale, failed trip and death of a member
-    /// bumps (NeedTrade).
+    /// K40: goods booked for a town and still on the road (a living trader with this partner and cargo, not held by a player, who
+    /// may never deliver it). Derived from the traders and never saved; recounted when the market revision moves, which every
+    /// booking, sale, failed trip, death of a member, possession and release of a trader bumps (NeedTrade).
     /// </summary>
     private long Inbound(Settlement p, ResourceKind kind)
     {
@@ -97,7 +97,7 @@ public sealed partial class SimulationWorld
             else { Array.Clear(inboundFood); Array.Clear(inboundWood); }
             foreach (var e in entities)
             {
-                if (e.LifeState != LifeStates.Alive || e.TradePartner <= 0 || e.TradePartner > settlements.Count || e.CarryAmount <= 0) continue;
+                if (e.LifeState != LifeStates.Alive || e.PossessedBy != 0 || e.TradePartner <= 0 || e.TradePartner > settlements.Count || e.CarryAmount <= 0) continue;
                 if (e.CarryKind == ResourceKind.Food) inboundFood[e.TradePartner - 1] += e.CarryAmount;
                 else if (e.CarryKind == ResourceKind.Wood) inboundWood[e.TradePartner - 1] += e.CarryAmount;
             }
@@ -191,15 +191,17 @@ public sealed partial class SimulationWorld
         buyersCacheRevision = marketRevision;
     }
 
-    /// <summary>MKT: whether a town with no trees in reach would buy wood from <paramref name="s"/> now. Not cached:
-    /// BlockedBuyers can change without a market revision.</summary>
+    /// <summary>MKT: whether a town with no trees in reach would buy wood from <paramref name="s"/> now (K40: not one that wood on
+    /// the road already covers). Not cached: BlockedBuyers can change without a market revision.</summary>
     private bool HasTreelessWoodBuyer(Settlement s)
     {
         RefreshBuyers();
         foreach (var p in woodBuyers)
-            if (p != s && p.NoTimber && !s.BlockedBuyers.ContainsKey(p.Id)) return true;
+            if (p != s && p.NoTimber && !s.BlockedBuyers.ContainsKey(p.Id) && !Covered(p, ResourceKind.Wood)) return true;
         return false;
     }
+
+    internal bool HasTreelessWoodBuyerForTest(int town) => HasTreelessWoodBuyer(settlements[town - 1]);
 
     /// <summary>
     /// MKT: a member of a town with trees in reach cuts wood to sell while a town with no trees would buy it, until the town has

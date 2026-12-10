@@ -6,11 +6,12 @@ using static FantasyWorld.Simulation.SpeciesCatalog;
 /// K40 need-driven trade (MKT): goods already on the road to a buyer count as bought, so two sellers never send it more than it
 /// lacks; the second seller serves another short town at once instead. A load counts only while it is on the road (sold, failed
 /// or lost, it stops counting), and a covered buyer that uses some of its stock is served the rest at once. Cached deals follow
-/// all of it, so a loaded world decides as the live one. Legacy trade is unchanged.
+/// all of it, so a loaded world decides as the live one. A load the player holds does not count. Legacy trade is unchanged.
 /// </summary>
 internal static class K40Tests
 {
     private const long God = 7;
+    private const long Player = 8;
     private const int Day = 200;
     private static readonly WorldId W = new(1);
     private static readonly TradeConfig Need = TradeConfig.Default with { NeedTrade = true, FoodBuyPerMember = 4, FoodKeepPerMember = 7, CutForSaleEvery = 3 };
@@ -22,6 +23,11 @@ internal static class K40Tests
         ("K40 a sold load stops counting: one seller fills the shortfall with full loads, then the rest", OneSeller),
         ("K40 the second seller serves another short town at once instead of the covered one", Elsewhere),
         ("K40 a covered buyer that uses food is sent the rest at once; a copy loaded then lives the same life", UsesFood),
+        ("K40 wood: a covered buyer that uses wood is sent the rest at once; a copy loaded then lives the same life", UsesWood),
+        ("K40 wood: the second seller serves another town short of wood at once", ElsewhereWood),
+        ("K40 a covered treeless wood buyer does not send towns with trees cutting wood to sell", CutForSaleCovered),
+        ("K40 a trader the player takes over no longer covers its buyer: the other seller serves it", Possessed),
+        ("K40 a trader handed back covers its buyer again; a copy loaded then lives the same life", HandedBack),
         ("K40 a trip that cannot reach the buyer uncovers it, and the other seller serves it", TripFails),
         ("K40 a trader lost on the road uncovers the buyer, which is then served", TraderLost),
         ("K40 a world saved with loads on the road continues identically", SaveMidTrip),
@@ -55,7 +61,7 @@ internal static class K40Tests
             Trade = trade,
             Magic = MagicConfig.Default with { MinScholarshipLevel = 10 },
             Skills = SkillConfig.Default with { ReadSessionTicks = readTicks },
-            Grants = ImmutableSortedDictionary<long, AuthorityGrant>.Empty.Add(God, AuthorityGrant.God),
+            Grants = ImmutableSortedDictionary<long, AuthorityGrant>.Empty.Add(God, AuthorityGrant.God).Add(Player, AuthorityGrant.Possess),
         });
         for (int i = 0; i < towns.Length; i++)
             world.SubmitCommand(new FoundSettlementCommand(W, God, CommandModes.God, towns[i].X, towns[i].Y, towns[i].Buyer ? Faction.Demon : Faction.Human, $"Town{i + 1}"));
@@ -203,6 +209,106 @@ internal static class K40Tests
         var sold = Sales(seen, 2).OrderBy(u => u).ToList();
         Check(sold.SequenceEqual([1, 4]) && Town(world, 2).Food == 40, $"4 and the 1 it lacked ([{string.Join(",", sold)}]; food {Town(world, 2).Food})");
         Check(FoodInStores(world) == 635 && Coins(world) == 250, $"food and coins add up ({FoodInStores(world)}, {Coins(world)})");
+    }
+
+    // The wood version of UsesFood: short of 4 wood (26 of 30) with 4 on the road, it then spends 1. Its food is enough.
+    private static void UsesWood()
+    {
+        var (world, seen) = Market(Need, [new(6, 8, false, 300), new(26, 8, true, 40, Wood: 26), new(46, 8, false, 300)], readTicks: 4);
+        Run(world, 2 * Day, seen, () => Loads(seen) > 0);
+        Run(world, 5, seen);
+        Check(Loads(seen) == 1, $"covered: no second load ({Loads(seen)})");
+        var t = Town(world, 2);
+        world.SetStorageForTest(2, t.Food, 25, t.Coins);
+        var copy = Reload(world);
+        for (int i = 0; i < 6 * Day; i++)
+        {
+            Run(world, 1, seen);
+            copy.Step();
+            Check(copy.StateHash() == world.StateHash(), $"tick {world.LastCompletedTick}: the loaded copy diverges");
+        }
+        var sold = Sales(seen, 2, ResourceKind.Wood).OrderBy(u => u).ToList();
+        Check(sold.SequenceEqual([1, 4]) && Town(world, 2).Wood == 30, $"4 and the 1 it lacked ([{string.Join(",", sold)}]; wood {Town(world, 2).Wood})");
+        Check(world.ReadSettlements().Sum(s => s.Wood) == 225 && Coins(world) == 250, $"wood and coins add up ({world.ReadSettlements().Sum(s => s.Wood)}, {Coins(world)})");
+    }
+
+    // The wood version of Elsewhere: two towns short of wood, both 20 tiles from both sellers.
+    private static void ElsewhereWood()
+    {
+        var (world, seen) = Market(Need, [new(6, 8, false, 300), new(26, 8, true, 40, Wood: 26), new(46, 8, false, 300), new(26, 28, true, 40, Wood: 20)]);
+        Run(world, 12 * Day, seen);
+        long firstSale = FirstSaleTick(seen);
+        var early = seen.Where(e => e.Kind == EventKinds.TradeLoaded && e.Tick < firstSale).Select(e => e.Actor).ToList();
+        var firstBuyers = early.Select(t => seen.First(e => e.Kind == EventKinds.TradeSold && e.Actor == t).Target).OrderBy(b => b).ToList();
+        Check(firstBuyers.SequenceEqual([2L, 4L]), $"both sellers set out before the first sale, to different towns ({string.Join(",", firstBuyers)})");
+        Check(Town(world, 2).Wood == 30 && Town(world, 4).Wood == 30, $"both bought their shortfall (wood {Town(world, 2).Wood}, {Town(world, 4).Wood})");
+        Check(world.ReadSettlements().Sum(s => s.Wood) == 246, $"wood adds up ({world.ReadSettlements().Sum(s => s.Wood)})");
+    }
+
+    // No town here has trees in reach, so after the first daily timber check all of them are treeless (MKT). While the wood on
+    // the road covers the buyer, no town is told a treeless town would buy wood from it, so none would send members to cut wood
+    // to sell; once the buyer spends some and is short again, they are.
+    private static void CutForSaleCovered()
+    {
+        var (world, seen) = Market(Need, [new(6, 8, false, 300), new(26, 8, true, 40, Wood: 30), new(46, 8, false, 300)]);
+        Run(world, Day + 10, seen);
+        Check(Loads(seen) == 0 && !world.HasTreelessWoodBuyerForTest(3), "no wood wanted yet");
+        var t = Town(world, 2);
+        world.SetStorageForTest(2, t.Food, 26, t.Coins);
+        Check(world.HasTreelessWoodBuyerForTest(1) && world.HasTreelessWoodBuyerForTest(3), "short of 4 wood: both sellers are asked for wood");
+        Run(world, 2 * Day, seen, () => Loads(seen) > 0);
+        Check(Loads(seen) == 1 && !world.HasTreelessWoodBuyerForTest(1) && !world.HasTreelessWoodBuyerForTest(3), "covered by the load on the road: neither is");
+        t = Town(world, 2);
+        world.SetStorageForTest(2, t.Food, 25, t.Coins);
+        Check(world.HasTreelessWoodBuyerForTest(3), "it spends 1, so the load no longer covers it: asked again");
+    }
+
+    // The player takes over the first trader on the road and keeps it: the load may never arrive, so it no longer counts, and
+    // the other seller sends the 4. A copy loaded while the player holds the trader decides the same.
+    private static void Possessed()
+    {
+        var (world, seen) = TwoSellers(36);
+        Run(world, 2 * Day, seen, () => Loads(seen) > 0);
+        var first = seen.First(e => e.Kind == EventKinds.TradeLoaded);
+        Run(world, 5, seen);
+        Check(Loads(seen) == 1, $"covered ({Loads(seen)})");
+        world.SubmitCommand(new PossessCommand(W, Player, CommandModes.Player, first.Actor));
+        Run(world, 1, seen);
+        Check(world.ReadPossession(Player) == first.Actor, "the player holds the first trader");
+        var copy = Reload(world);
+        for (int i = 0; i < 6 * Day; i++)
+        {
+            Run(world, 1, seen);
+            copy.Step();
+            if (i % 20 == 0) Check(copy.StateHash() == world.StateHash(), $"tick {world.LastCompletedTick}: the loaded copy diverges");
+        }
+        Check(Sales(seen, 2).SequenceEqual([4]) && PaidTo(seen, 2).SequenceEqual([3L]) && Town(world, 2).Food == 40,
+            $"the other seller sent the 4 ([{string.Join(",", Sales(seen, 2))}] paid to {string.Join(",", PaidTo(seen, 2))}; food {Town(world, 2).Food})");
+        Check(FoodInStores(world) == 632 && Coins(world) == 250, $"food and coins add up, 4 still in the held trader's hands ({FoodInStores(world)}, {Coins(world)})");
+    }
+
+    // Held and handed straight back before the other seller books: the load counts again, so no second load is sent, and the
+    // trader delivers it. A copy loaded just after the release decides the same.
+    private static void HandedBack()
+    {
+        var (world, seen) = TwoSellers(36, readTicks: 4);
+        Run(world, 2 * Day, seen, () => Loads(seen) > 0);
+        var first = seen.First(e => e.Kind == EventKinds.TradeLoaded);
+        world.SubmitCommand(new PossessCommand(W, Player, CommandModes.Player, first.Actor));
+        Run(world, 1, seen);
+        Check(world.ReadPossession(Player) == first.Actor && Loads(seen) == 1, "held, and no second load yet");
+        world.SubmitCommand(new ReleaseCommand(W, Player, CommandModes.Player));
+        Run(world, 1, seen);
+        Check(world.ReadPossession(Player) == 0, "handed back");
+        var copy = Reload(world);
+        for (int i = 0; i < 6 * Day; i++)
+        {
+            Run(world, 1, seen);
+            copy.Step();
+            if (i % 20 == 0) Check(copy.StateHash() == world.StateHash(), $"tick {world.LastCompletedTick}: the loaded copy diverges");
+        }
+        Check(Loads(seen) == 1 && Sales(seen, 2).SequenceEqual([4]) && PaidTo(seen, 2).SequenceEqual([1L]) && Town(world, 2).Food == 40,
+            $"the first trader delivered; no second load ({Loads(seen)} loads; [{string.Join(",", Sales(seen, 2))}] paid to {string.Join(",", PaidTo(seen, 2))}; food {Town(world, 2).Food})");
     }
 
     private static void TripFails()
