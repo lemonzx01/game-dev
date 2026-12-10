@@ -68,8 +68,10 @@ public sealed partial class SimulationWorld
         ReanchorBody(e, now); // R1: healing is faster while resting or asleep
         // K19: a paused threat scan counted what its reach let it. Where a sleeper's reach is its own (ThreatReach), falling
         // asleep or waking changes it, and the scan starts again. Most wakings drop the scan anyway (StartIdle), but being
-        // woken into a fight (StartFight) does not.
-        if (e.Mind.ScanPhase == ScanPhase.NearestThreat && ThreatReach(e) != reach) ClearScanCursor(ref e.Mind);
+        // woken into a fight (StartFight) does not. All of the scan goes, as in StartIdle: a threat scan is a think's first,
+        // so no picks are pending beside it, but a hand-made save may hold some. A think paused in a later scan keeps the
+        // threat it has decided on, as on main.
+        if (e.Mind.ScanPhase == ScanPhase.NearestThreat && ThreatReach(e) != reach) ClearScanState(ref e.Mind);
     }
 
     // ---- Scheduling helpers --------------------------------------------------------------------
@@ -319,19 +321,27 @@ public sealed partial class SimulationWorld
         var cacheKey = (cacheKind, p1, p2, keyX, keyY);
         if (shareInCache && scanResultCache.TryGetValue(cacheKey, out var cached))
         {
-            ClearScanCursor(ref e.Mind);
-            if (cached.Id == 0)
+            int ci = cached.Id == 0 ? -1 : FindLive(cached.Id);
+            bool valid = ci >= 0 && ValidateScanWinner(e, phase, town, radius, now, entities[ci]);
+            // K19: a neighbour's threat pick that counts for less by now is not taken (a scan that has run again shares
+            // its pick as it is). It was never this actor's, so a scan of its own that is paused goes on where it was,
+            // with its mark that it has run again.
+            bool countsLess = valid && phase == ScanPhase.NearestThreat && !StillRanks(e, entities[ci], cached.Metric, now);
+            if (!countsLess)
             {
-                result = null;
-                resultMetric = 0;
-                return true;
-            }
-            if (FindLive(cached.Id) is int ci and >= 0 && ValidateScanWinner(e, phase, town, radius, now, entities[ci])
-                && (phase != ScanPhase.NearestThreat || StillRanks(e, entities[ci], cached.Metric, now)))
-            {
-                result = entities[ci];
-                resultMetric = cached.Metric;
-                return true;
+                ClearScanCursor(ref e.Mind);
+                if (cached.Id == 0)
+                {
+                    result = null;
+                    resultMetric = 0;
+                    return true;
+                }
+                if (valid)
+                {
+                    result = entities[ci];
+                    resultMetric = cached.Metric;
+                    return true;
+                }
             }
             scanResultCache.Remove(cacheKey);
         }

@@ -429,6 +429,31 @@ public sealed partial class SimulationWorld
         if (bestId is long best) e.Mind.ScanBestId = best;
     }
 
+    /// <summary>K19: puts picks beside a paused threat scan, as only a hand-made save could hold them (a threat scan is a
+    /// think's first, so a real one has none pending). Test only.</summary>
+    internal void SetPendingPicksForTest(long id, long threatId, int threatDistance, long mateId)
+    {
+        var e = entities[FindLive(id)];
+        if (e.Mind.ScanPhase != ScanPhase.NearestThreat) throw new InvalidOperationException("no threat scan is paused");
+        e.Mind.PendingThreatId = threatId;
+        e.Mind.PendingThreatDist = threatDistance;
+        e.Mind.PendingMateId = mateId;
+    }
+
+    /// <summary>K19: the scan this entity's think is paused in between ticks (None when it is not). Test only.</summary>
+    internal ScanPhase PausedScanForTest(long id) => entities[FindLive(id)].Mind.ScanPhase;
+
+    /// <summary>K19: has this entity think that many steps from now (1: on the next step), in place of the think it had due.
+    /// Test only.</summary>
+    internal void ThinkInForTest(long id, int steps) => ScheduleThink(entities[FindLive(id)], tick + steps);
+
+    /// <summary>K19: whether a paused threat scan has already run again once (the mark kept in the cursor). Test only.</summary>
+    internal bool ThreatScanRanAgainForTest(long id)
+    {
+        var m = entities[FindLive(id)].Mind;
+        return m.ScanPhase == ScanPhase.NearestThreat && m.ScanExtraCount != 0;
+    }
+
     internal void SetTamedForTest(long id, int settlementId)
     {
         var e = entities[FindLive(id)];
