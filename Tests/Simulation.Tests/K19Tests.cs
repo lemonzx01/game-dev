@@ -532,7 +532,8 @@ internal static class K19Tests
     // By day, one candidate per scan slice: the scan takes four ticks (the dragon D 7 tiles off, this person, an idle wolf, a
     // deer). D fights this person and its health is forced strong and weak on alternate ticks, so D is taken at rank 0 and
     // ranks 1 when the scan ends, every time. The scan runs again once; the second pick is used as it is, and D is fled. Run
-    // again without limit, the scan would never end and this person would never decide (one of the two phases).
+    // again without limit, the scan would never end and this person would never decide (one of the two phases). That the
+    // scan has run again is kept in the paused scan, so it is saved: a world saved at that moment loads.
     private static void RankSwingStillDecides()
     {
         int restarts = 0;
@@ -554,7 +555,11 @@ internal static class K19Tests
                 world.SetHealthForTest(d, (t + phase) % 2 == 0 ? 1_000_000 : 200_000);
                 starts.AddRange(StepStarts(world, [owner])[owner]);
                 var scan = world.ThreatScanForTest(owner);
-                if (heldD && scan == (true, 0, long.MaxValue)) seen++;
+                if (heldD && scan == (true, 0, long.MaxValue))
+                {
+                    seen++;
+                    Check(Loads(world), $"phase {phase}: a world saved just after the scan ran again loads (the mark that it did is saved)");
+                }
                 heldD = scan.Paused && scan.BestId == d;
             }
             Check(seen <= 1, $"phase {phase}: the scan runs again at most once ({seen})");
