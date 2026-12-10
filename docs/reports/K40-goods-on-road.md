@@ -105,8 +105,9 @@ and every end-of-run SUMMARY field except step time (no event dropped on any day
 good, a town has one trader out at a time, so when a load is booked nothing else is on the road to that buyer, and no
 deal or load changed (383 sales on both).
 
-These worlds ran on d3bca79, before the review fixes. The possession change cannot act there (WorldReport has no
-player). The cut-for-sale change acts only when a treeless town buys wood while wood on the road covers it. The 20 worlds are being run again on the final code (pending).
+These worlds first ran on d3bca79, before the review fixes, and were run again on the final code (afd75fa): again all
+20 are identical to main except step time, with 383 sales. The possession change cannot act there (WorldReport has no
+player), and the cut-for-sale change acts only when a treeless town buys wood while wood on the road covers it.
 
 Acceptance:
 
@@ -116,8 +117,8 @@ Acceptance:
 | 2. A second short town is served by the second seller | Met (test) |
 | 3. Food and coins add up | Met (tests) |
 | 4. Saved mid-trip, continues identically | Met (test) |
-| 5. Legacy trade unchanged, golden hash unchanged, no schema change, every test passes | Met (277/277) |
-| 6. The two-town opening identical to main except step time | Met (20 of 20 worlds) |
+| 5. Legacy trade unchanged, golden hash unchanged, no schema change, every test passes | Met (282/282) |
+| 6. The two-town opening identical to main except step time | Met (20 of 20 worlds, on d3bca79 and on afd75fa) |
 
 ## Review
 An independent review (2026-12-10) found no fault in the code that was measured. Its four findings and what was done:
