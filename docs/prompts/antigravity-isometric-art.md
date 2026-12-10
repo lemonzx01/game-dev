@@ -1211,3 +1211,169 @@ buildings. Saying so more strongly (39b) made it worse. Gemini's 30b, a redraw a
 try, got the door right. Next, with the owner: accept 39 as the cottage; try the slate and tile houses in Gemini (text
 only, in the chat that holds 30b); or have the importer raise a house's walls by repeating rows of its wall band (an
 edit of the drawn art, so only with the owner's agreement).
+
+## Batch 10 (2026-12-10): houses in Gemini
+Gemini web in the app's built-in browser, text only, after Antigravity's houses came out at 63-85 % of the asked height
+(batch 9). Targets as in batch 9 (V = the villager's height): the cottage 3.5 x 4.5 V (eaves 1.5, ridge 3.2) and the
+two-storey slate house 3.5 x 6.0 V (eaves 2.8, ridge 4.7); new, the L-shaped one-storey stone house with a red clay-tile
+roof (`house_tile`, the tile house of `03-houses.png`; 36 was never made) at 3.5 x 4.5 V (eaves 1.8, ridge 3.2). In each,
+the door a little taller than the villager. Gemini's 9:16 picture is 768 x 1376 on the page (1536 x 2752 when downloaded).
+Measured on the page: blob boxes keyed off the magenta, against the villager, and the art-pixel period by the phase
+alignment of colour edges.
+
+**The pictures are not in the repo.** This time the built-in browser saved none of Gemini's downloads (the menu said the
+full size was downloading, but no file arrived), so the two kept houses wait in the Gemini chat "Pixel Art Dragon Sheet"
+(the one that holds 30b) for the owner to download: 40b, the fifth picture from the end of that chat, and 39d, the third.
+
+### 40b. `40b-house-slate-204-cell.png` (9:16, Gemini)
+Sent in the chat that holds 30b, after its cottage pictures, as a new picture that uses them only for the style, the
+pixel size, the view and the villager.
+```
+Create a NEW, separate image on a TALL portrait 9:16 canvas (taller than wide). Do not edit or reuse any earlier image:
+use the cottage images above only as the reference for the pixel art style, the pixel size, the 2:1 isometric view and
+the villager. Isometric 2:1 pixel art, ONE building for the same medieval village simulation: a NARROW, TALL two-storey
+timber-framed house drawn at TRUE SIZE next to the same villager. The house: a low pale stone plinth, cream plaster
+walls between dark oak beams, a ground floor and an upper floor, small dark windows, a dark wooden plank door in the
+wall that faces down-right, and a steep grey slate roof with a straight ridge; the plastered gable end faces down-left.
+Its footprint is a SMALL SQUARE, only 3.7 m on a side: the two walls we see are exactly the same length. True sizes: the
+villager is 1.7 m tall. The door is 2 m tall, a little TALLER than the man: its top is clearly above his head. Each
+storey is 2.4 m high, so the walls are 4.8 m high at the eaves, almost 3 times the man's height, and the roof ridge is 8
+m above the ground, 4.7 times his height. In the picture the house is 3.5 times his height wide, from its left corner to
+its right corner, and 6 times his height tall, from the bottom of its front corner to the top of the roof. The villager
+stands well in front of the house's right corner, idle, facing down-right, with a clear magenta gap between him and the
+house: no part of him overlaps it. Draw the man about 58 art pixels tall, about one eighth of the canvas height, with
+every art pixel the same size for the man and the house; the house fills about three quarters of the canvas height.
+View: classic 2:1 isometric three-quarter view from above, the front corner of the house toward the viewer. The walls
+stand directly on the background: no ground patch, no grass, no path. Pixel art: limited palette of about 16 colours,
+1-pixel dark outlines, every art pixel a sharp square block, no smooth shading, no gradients, no anti-aliased edges, no
+blur. Light from the upper left. Nothing else in the picture: no shadow, no text, no frame. Flat solid magenta #FF00FF
+background with a clear magenta margin so nothing touches the canvas edge.
+```
+
+Result of 40b (2026-12-10): **the best house so far; kept, to be downloaded.** Against the villager (218 px): 3.27 V wide
+and 5.50 tall (6.0 asked, 92 %); the walls about 2.8 V at the front corner, as asked; the ridge about 4.3 V (4.7, 92 %);
+the footprint nearly square (the two visible walls 322 and 358 px across; 40 had 255 and 365) and 3.12 V along its base;
+the door 0.98 V, outline to outline. The house is drawn on a coarser grid than the villager (4.22 against 3.64 page px,
+1.16x). On its own grid the footprint is 161 art px and the picture 284 tall; at the people's scale (V = 58 art px) 181
+by 319, the footprint 89 % of the 204 px cell.
+
+### 39c. `39c-cottage-204-cell.png` (9:16, Gemini)
+```
+Create a NEW, separate image on a TALL portrait 9:16 canvas (taller than wide). Do not edit or reuse any earlier image:
+use the images above only as the reference for the pixel art style, the pixel size, the 2:1 isometric view and the
+villager. Isometric 2:1 pixel art, ONE building for the same medieval village simulation: the same small stone cottage
+with the thick brown thatched roof as in the cottage images above, but NARROW and TALL, drawn at TRUE SIZE next to the
+same villager. The cottage: walls of rough grey fieldstone, a timber-framed gable end with cream plaster between dark
+oak beams, a plain wooden plank door in the wall that faces down-right, one small square window with a wooden frame, and
+a thick brown thatched roof with a straight ridge; the gable end faces down-left. Its footprint is a SMALL SQUARE, only
+3.7 m on a side: the two walls we see are exactly the same length. True sizes: the villager is 1.7 m tall. The door is 2
+m tall, a little TALLER than the man: its top is clearly above his head. The stone walls are 2.5 m high at the eaves,
+1.5 times the man's height, and the roof ridge is 5.5 m above the ground, 3.2 times his height: a steep roof. In the
+picture the cottage is 3.5 times his height wide, from its left corner to its right corner, and 4.5 times his height
+tall, from the bottom of its front corner to the top of the roof. The villager stands well in front of the cottage's
+right corner, idle, facing down-right, with a clear magenta gap between him and the cottage: no part of him overlaps it.
+Draw the man about 58 art pixels tall, about one eighth of the canvas height, with every art pixel the same size for the
+man and the cottage. View: classic 2:1 isometric three-quarter view from above, the front corner of the cottage toward
+the viewer. The walls stand directly on the background: no ground patch, no grass, no path. Pixel art: limited palette
+of about 16 colours, 1-pixel dark outlines, every art pixel a sharp square block, no smooth shading, no gradients, no
+anti-aliased edges, no blur. Light from the upper left. Nothing else in the picture: no shadow, no text, no frame. Flat
+solid magenta #FF00FF background with a clear magenta margin so nothing touches the canvas edge.
+```
+
+Result of 39c: not usable. It copied 40b's two-storey shape, thatched (the same blob boxes).
+
+### 39d. `39d-cottage-204-cell.png` (9:16, Gemini, a redraw asked in the same chat)
+```
+Redraw the cottage image above as a NEW image. It copied the two-storey house before it, so the cottage came out two
+storeys tall, which is wrong. The cottage has ONE storey only: its stone walls are only 1.5 times the man's height at
+the eaves (he reaches two thirds of the way up the wall), the plank door is a little taller than he is and reaches
+almost up to the eaves, and there is no upper floor and no upper windows. Above the low walls there is only the steep
+thick thatched roof, its ridge 3.2 times his height above the ground. The whole cottage is 4.5 times his height tall in
+the picture, from the bottom of its front corner to the top of the roof: clearly lower than the two-storey house, with
+much more empty magenta above it. Keep everything else: the same small square footprint 3.5 times his height across, the
+same villager at the same size and place in front of the right corner with a clear gap, the timber-framed gable end with
+cream plaster facing down-left, the plank door in the stone wall facing down-right, one small square window, the thick
+brown thatched roof with a straight ridge, the same pixel size for the man and the cottage, 1-pixel dark outlines, no
+smooth shading, flat solid magenta #FF00FF background, nothing else in the picture.
+```
+
+Result of 39d (2026-12-10): one storey now; **kept as the cottage, to be downloaded** (better than Antigravity's 39).
+Against the villager (240 px): 3.17 V wide with the eaves (the thatch nearly touches the canvas sides) and 3.94 tall
+(4.5 asked, 88 %); the footprint square, about 2.93 V along its base; the stone wall about 1.25 V at the front corner
+below the thatch (1.5 asked); the door about 1.0 V (39: 0.77). House and villager nearly share one grid (4.30 against
+4.06 page px, 1.06x). At the people's scale the footprint is about 170 art px (83 % of the cell) and the picture 229 tall
+(263 wanted).
+
+### 41. `41-house-tile-204-cell.png` (9:16, Gemini)
+```
+Create a NEW image in the same style, scale and layout as the one-storey cottage above: the same small square footprint
+3.5 times the man's height across, the same villager at the same size and place in front of the right corner with a
+clear magenta gap, the same pixel size for the man and the building. This time the building is an L-SHAPED one-storey
+stone house with a red clay-tile roof: walls of grey dressed stone in smooth cut blocks, small arched windows, a red
+clay-tile roof. Its two wings run along the two BACK sides of the square footprint, each wing a little more than half
+the footprint wide, so the inside corner of the L faces the viewer and a small open square notch is left at the front
+corner of the footprint. Each wing has its own straight roof ridge, the two ridges meet at a right angle above the back
+corner, and each wing ends in a stone gable at its front end. One wooden plank door, a little taller than the man, in
+the inside corner of the L. The walls are 1.8 times his height at the eaves, and the roof ridges are 3.2 times his
+height above the ground. Classic 2:1 isometric three-quarter view from above. 1-pixel dark outlines, limited palette, no
+smooth shading, no gradients, no anti-aliased edges, light from the upper left. The walls stand directly on the
+background: no ground patch, no grass, no shadow, no text, nothing else in the picture. Flat solid magenta #FF00FF
+background with a clear magenta margin so nothing touches the canvas edge.
+```
+
+Result of 41: not usable. A good L-shaped house, but small: 3.08 V wide and 2.87 tall (4.5 asked, 64 %), the door about
+0.7 V.
+
+### 41b. (a redraw asked in the same chat)
+```
+Redraw the L-shaped house above as a NEW image: the same design (grey dressed stone, small arched windows, red clay-tile
+roof, two wings along the back sides with the notch and the door at the front) and the same villager at the same size
+and place, but the house is TOO SMALL for the man. Its door is shorter than he is and its walls barely reach above his
+head. Real sizes: the man is 1.7 m tall. The door is 2 m tall, a little TALLER than the man: its top is clearly above
+his head. The stone walls are 3 m high at the eaves, 1.8 times his height: he reaches only just over half way up the
+wall. The roof ridges are 5.5 m above the ground, 3.2 times his height. In the picture the house is about 4.5 times his
+height tall, from the lowest wall corner to the top of the roof, and its footprint stays 3.5 times his height across, so
+the house is TALL and NARROW: grow it upward, not wider. Keep the same pixel size for the man and the house, 1-pixel
+dark outlines, no smooth shading, flat solid magenta #FF00FF background with a clear margin, nothing else in the
+picture.
+```
+
+Result of 41b: the same picture as 41 (the same blob boxes).
+
+### 41c and 41d (9:16, Gemini, each in a new chat)
+Without earlier pictures in the chat, the prompt describes the villager. 41d is 41c with the size sentences changed
+(below the block).
+```
+Create an image: isometric 2:1 pixel art on a TALL portrait 9:16 canvas, ONE building for a medieval village simulation
+game, drawn at TRUE SIZE next to one villager for scale. The building: an L-SHAPED one-storey stone house with a red
+clay-tile roof: walls of grey dressed stone in smooth cut blocks, small arched windows, a red clay-tile roof. It stands
+on a SMALL SQUARE footprint 3.7 m on a side; its two wings run along the two BACK sides of that square, each wing 2.2 m
+wide, so the inside corner of the L faces the viewer and a small open square notch, 1.5 m on a side, is left at the
+front corner. Each wing has its own straight roof ridge, the two ridges meet at a right angle above the back corner, and
+each wing ends in a stone gable at its front end. One wooden plank door in the inside corner of the L. The villager: a
+medieval peasant man with short brown hair, a brown tunic with a belt, light grey trousers and brown shoes, standing
+idle and facing down-right, well in front of the house's right side with a clear magenta gap: no part of him overlaps
+the house. True sizes: the man is 1.7 m tall. The door is 2 m tall, a little TALLER than the man: its top is clearly
+above his head. The stone walls are 3 m high at the eaves, 1.8 times his height. The roof ridges are 5.5 m above the
+ground, 3.2 times his height. The house is TALL and NARROW: in the picture it is 3.5 times his height wide and about 4.5
+times his height tall, from its lowest wall corner to the top of the roof. Draw the man about 58 art pixels tall, about
+one eighth of the canvas height, with every art pixel the same size for the man and the house; the house fills more than
+half of the canvas height. View: classic 2:1 isometric three-quarter view from above. The walls stand directly on the
+background: no ground patch, no grass, no path. Pixel art: limited palette of about 16 colours, 1-pixel dark outlines,
+every art pixel a sharp square block, no smooth shading, no gradients, no anti-aliased edges, no blur. Light from the
+upper left. Nothing else in the picture: no shadow, no text, no frame. Flat solid magenta #FF00FF background with a
+clear magenta margin so nothing touches the canvas edge.
+```
+
+41d instead: "The house is TALL and NARROW: in the picture it is 3.5 times his height wide and 4.5 times his height tall, from its lowest wall corner to the top of the roof. Draw the man about 58 art pixels tall, one seventh of the canvas height, with every art pixel the same size for the man and the house. The house fills TWO THIRDS of the canvas height and almost the whole canvas width: the man is small beside it, and standing next to its wall he would reach only just over half way up to the eaves."
+
+Result of 41c: 3.58 V wide and 3.34 tall (74 %), the door about 0.65 V. Result of 41d: 4.21 V wide and 3.53 tall (78 %),
+the door 0.63-0.71 V; asked to fill two thirds of the canvas height, the house filled the width instead.
+
+**What batch 10 shows.** Gemini, like Antigravity, draws a house low against the villager, with a door about two thirds
+of his height, unless corrected in a chat that holds its earlier pictures: in new chats the L-house came out at 74-78 %
+of the asked height. In the chat with the earlier cottages, the slate house (40b) came out at 92 % with a door as tall as
+the man, and the one-storey cottage (39d) at 88 % after one correction. A redraw of a picture that is wrong only in size
+can come back unchanged (41b). Kept: 40b and 39d, once downloaded. The tile house is still open: try it in the chat that
+holds 40b, as a new picture after 40b; or draw it at about 75 % and raise its walls in the importer (an edit of the drawn
+art, so only with the owner's agreement).

@@ -30,6 +30,15 @@ Task ID: ISO | agent: Claude Code (Antigravity drew the art and made a first imp
 - All 7 Godot acceptances pass.
 
 ## Next step
+- **Art session, 2026-12-10 morning (Gemini web, prompts 39c-41d, batch 10 of the prompts doc).** Kept: the two-storey
+  slate house 40b (92 % of the asked height, walls 2.8 villager heights as asked, the door as tall as a person, a
+  nearly square footprint) and the one-storey thatched cottage 39d (88 %, the door about a person's height; better than
+  39). They are only in the Gemini chat "Pixel Art Dragon Sheet": the built-in browser saved no download this time, so
+  the owner downloads them (40b is the fifth picture from the end of that chat, 39d the third) into the art folder as
+  `40b-house-slate-204-cell.png` and `39d-cottage-204-cell.png`. The L-shaped tile house came out at 64-78 % of the
+  asked height in four tries (41-41d), its door about two thirds of a person. Open with the owner: the tile house
+  (another try in the chat that holds 40b, as a new picture after it, or a smaller house with its walls raised in the
+  importer, which edits the drawn art); then import the houses on 204 px cells.
 - **Art session, 2026-12-09 evening (Antigravity, prompts 35-37c): nothing usable yet; two limits found.** The
   measurements are in the prompts doc after prompt 35. The images stay untracked in the main checkout's art folder.
   - Size: the generators draw about 240-270 art pixels along an image's short side and 430-480 along its long side. A
