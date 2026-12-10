@@ -1,0 +1,106 @@
+# K40 — Goods on the road count as bought
+
+Need-driven trade (MKT, the realism preset) let two sellers each send a load to the same buyer before the first arrived,
+so the buyer bought one load more than it lacked. This branch counts the goods already on the road to a buyer. Measured
+with the K40 unit tests (three-town markets) and with `Tests/WorldReport` (the two-town opening, realism preset, seeds
+1–20 × 240 days), against main 66244f4 with the same command.
+
+## Before
+- KNOWN_ISSUES K40 (MKT, "Not done"): two sellers can each send a load to the same buyer before it arrives.
+- On main, 7 of the 9 K40 tests fail:
+  - A buyer short of 4 food gets two loads of 4 and buys 8 (its store ends at 44, not 40); the same for wood.
+  - A buyer short of 12 gets two full loads of 8 (16 bought, not 12).
+  - A second short town waits while both sellers serve the first.
+  - When the first load is lost (the trader dies, or the trip fails), nothing changes, because nothing was counted.
+- The two cases that pass on main pass by design: one seller alone fills a shortfall in turn, and legacy trade (the
+  default) is not changed.
+
+## Cause
+- `LoadTrade` caps a load at what the buyer lacks, but reads only the buyer's stock.
+- Booking a load changes only the seller's store. The buyer's store changes when the load arrives.
+- So until then the buyer stays on the buyer list, and other sellers' cached deals still point at it.
+- A second seller therefore computes the same shortfall and sends a second load. On arrival `SellTrade` sells whatever the
+  buyer can pay for, so the buyer pays for both loads.
+- With one trader out per town (the default and the preset) this needs two sellers and one buyer of the same good. That
+  means three or more towns (God-founded towns, or colonies); the two-town opening cannot show it.
+
+## Fix (need-driven trade only; legacy trade unchanged)
+- **Goods on the road.** `Inbound(town, good)` is the cargo of the living traders whose trade partner is that town.
+  - It is derived from the traders and never saved.
+  - It is recounted only when the market revision moves.
+- **Covered buyers are skipped.** A buyer whose stock plus goods on the road reaches its buy level is skipped in
+  `FindTradeDeal`. The next-nearest buyer that still lacks the good gets the trip.
+- **Loads are capped after goods on the road.** `LoadTrade` caps a load at the buyer's shortfall net of goods on the road.
+- **The market revision moves with the goods.** It moves on every booking, sale and failed trip (need-driven trade only).
+  The test hooks that set cargo or trade state move it too.
+- **Cache purity.** A cached deal must depend only on what moves the market revision. Otherwise a loaded world, whose
+  caches start cold, decides differently from the live one.
+  - The first version skipped covered buyers in `FindTradeDeal` only. A cached deal then depended on the buyer's exact
+    stock, which the buyer signature did not include.
+  - The fix adds "covered" (food and wood) to `BuyerSignature`, so a change in cover moves the revision like any other
+    buyer change.
+  - The live-equals-loaded case failed on the first version and passes now. Mutation runs exposed the flaw.
+
+## Tests
+Group K40 has 9 cases, in three-town markets with need-driven trade on (the legacy case has it off):
+- A buyer short of 4 food (or 4 wood) is sent exactly 4, by one seller.
+- Short of 12: loads of 8 and 4, one from each seller, exactly 12 bought.
+- One seller alone sends 8, 8 and then 3. The buyer's stock changes while the first load is on the road, so the load in
+  hand must stop counting at the sale.
+- A second short town is served at once by the second seller instead of the covered buyer. Both trips are booked before
+  the first sale.
+- A covered buyer that uses food is sent the rest at once. A copy saved and loaded then lives the same life, tick for tick.
+- A trip that cannot reach the buyer uncovers it, and the other seller serves it.
+- A trader lost on the road uncovers the buyer, which is then served.
+- A world saved with loads on the road continues identically to the live one.
+- Legacy trade is unchanged: with need-driven trade off, both sellers still send.
+
+Food in stores and cargo, and coins in treasuries, add up before and after in the cases that move them.
+
+Each rule was broken on purpose (10 mutations). Every mutation broke at least one K40 test except XM7:
+
+| Mutation | Fails |
+|---|---|
+| XM1 `FindTradeDeal` ignores goods on the road | another short town is served |
+| XM2 the load cap ignores goods on the road | short of 12; uses food; save mid-trip |
+| XM3 no revision move on booking | 7 cases |
+| XM4 no revision move on sale | one seller (8, 8, 3) |
+| XM5 no revision move on a failed trip | the trip fails |
+| XM6 goods on the road counted in legacy trade too | legacy unchanged |
+| XM7 the count keeps dead traders | none: equivalent (see below) |
+| XM8 the buyer signature ignores cover | uses food (the loaded copy diverges at tick 19) |
+| XM9 the count is never refreshed | 7 cases |
+| XM10 wood on the road is not counted | short of 4 (the wood case) |
+
+XM7 is equivalent. A dying trader drops its cargo (`DropCarry`) and leaves its town, which clears its trade partner, before
+the count can see it. So a dead trader never has both cargo and a partner.
+
+- Full suite: 277/277 (main 268 + 9).
+- Game build: 0 warnings.
+- Godot acceptance scenes: 7/7 pass. Each scene printed its pass marker; Effects printed `EFFECTS_ACCEPTANCE_PASS`
+  after engine stack lines it always logs.
+
+## After
+The two-town opening, realism preset, seeds 1–20 × 240 days: all 20 worlds are identical to main in every daily CSV column
+and every end-of-run SUMMARY field except step time (no event dropped on any day). With one buyer and one seller of each
+good, a town has one trader out at a time, so when a load is booked nothing else is on the road to that buyer, and no
+deal or load changed (383 sales on both).
+
+Acceptance:
+
+| Criterion | Result |
+|---|---|
+| 1. Short of 4: exactly 4 bought; short of 12: 8 and 4 from both sellers | Met (tests) |
+| 2. A second short town is served by the second seller | Met (test) |
+| 3. Food and coins add up | Met (tests) |
+| 4. Saved mid-trip, continues identically | Met (test) |
+| 5. Legacy trade unchanged, golden hash unchanged, no schema change, every test passes | Met (277/277) |
+| 6. The two-town opening identical to main except step time | Met (20 of 20 worlds) |
+
+## Still open
+- **Owner: a town trades only with its nearest buyer** (K40-nearest). A seller now passes a covered buyer and serves the
+  next-nearest one that still lacks the good, but the wider question of choosing buyers is a design decision.
+- **Owner: return cargo, barter, and coins that move between treasuries by themselves.** These are design questions and
+  are not touched.
+- **Small loads.** A load is capped at the remaining shortfall, so a seller may walk the whole way for 1 unit (MKT's cap
+  already allowed small loads). A minimum load size would be a balance choice.
