@@ -178,27 +178,56 @@ public sealed partial class SimulationWorld
     }
 
     private bool WantsToSleep(EntityState e, VitalsView v, long now) =>
-        InSleepWindow(e, now) && (v.Hunger < MindCfg.EatStartNeed || NothingToEat(e, now)) && v.Thirst < MindCfg.DrinkStartNeed
+        InSleepWindow(e, now) && (v.Hunger < MindCfg.EatStartNeed || NothingToEat(e, v, now)) && v.Thirst < MindCfg.DrinkStartNeed
         && !(BodyCfg.GuardsKeepWatch && e.Job == Job.Guard);
 
     /// <summary>
-    /// K38: a town member with nothing to eat that it knows of: its last food search found nothing in reach (the cooldown
-    /// still runs), its town's store is empty, it holds no food, and its town has no ripe crop it would go and harvest.
+    /// K38: a town member with nothing to eat that it would go and get: its last food search found nothing in reach (the
+    /// cooldown still runs), its town's store is empty, and it has no food to fetch next. Food to fetch is food in hand that
+    /// the walk home takes to the store (<see cref="TakesFoodHome"/>), or, for a member that would work before it rests
+    /// (<see cref="WorksFirst"/>), food in hand that work delivers and a ripe crop within reach that work harvests. A badly
+    /// hurt, feverish or worn-out member rests rather than work, and children and guards are given no work, so for them
+    /// those do not count: they do not keep it out of bed or out of the cold.
     /// Hungry as it is, it may sleep at home and go indoors in the cold rather than stand outside. When the cooldown ends it
     /// gets up to search again once its hunger outweighs the bed it is in (SleepScore + InertiaBonus: from 430k by default).
-    /// With food in store it walks to the store; food in hand it takes home first; ripe crops it harvests.
     /// </summary>
-    private bool NothingToEat(EntityState e, long now) =>
-        e.Mind.NoFoodUntil > now && SettlementOf(e) is { Food: <= 0 } town && !CarriesFood(e) && !WouldHarvest(e, town, now);
+    private bool NothingToEat(EntityState e, VitalsView v, long now) =>
+        e.Mind.NoFoodUntil > now && SettlementOf(e) is { Food: <= 0 } town && !TakesFoodHome(e, town)
+        && !(WorksFirst(e, v, now) && (CarriesFood(e) || RipeCropInReach(e, town)));
 
     private static bool CarriesFood(EntityState e) => e.CarryKind == ResourceKind.Food && e.CarryAmount > 0;
 
-    /// <summary>K38: an adult worker, not a guard, whose town has a ripe crop (PlanWork's harvest; an empty store has room).</summary>
-    private bool WouldHarvest(EntityState e, Settlement town, long now)
+    /// <summary>
+    /// K38: food in hand that the walk home for needs takes to the store (<see cref="HomeForNeedsScore"/>, which outranks
+    /// any rest but a worn-out one): its own load, from beyond the town centre, with no hungry child of its own in reach to
+    /// feed it to first (R7, as work).
+    /// </summary>
+    private bool TakesFoodHome(EntityState e, Settlement home) =>
+        CarriesFood(e) && !e.OnTrip && e.TradePartner == 0
+        && Math.Max(Math.Abs(e.X - home.X), Math.Abs(e.Y - home.Y)) > AtTownCentre && HungryChild(e, e.X, e.Y) is null;
+
+    /// <summary>
+    /// K38: a town worker (PlanWork gives children and guards no work) that Think would send to its work before it rests: not
+    /// badly hurt (Body on), not feverish, not worn out.
+    /// </summary>
+    private bool WorksFirst(EntityState e, VitalsView v, long now) =>
+        StageOf(e, now) != LifeStage.Juvenile && e.Job != Job.Guard
+        && (!BodyCfg.Enabled || v.Health >= BodyCfg.InjuredRestHealth) && !IsSick(e, now)
+        && FatigueAt(e.Mind, now) < MindCfg.RestStartFatigue;
+
+    /// <summary>
+    /// K38: a ripe crop in the member's town that its work would harvest (PlanWork's harvest; an empty store has room): one
+    /// within the harvest search's reach (PerceptionRadius), or any when the member is beyond the town grounds, as PlanWork
+    /// then walks it home first.
+    /// </summary>
+    private bool RipeCropInReach(EntityState e, Settlement town)
     {
-        if (StageOf(e, now) == LifeStage.Juvenile || e.Job == Job.Guard) return false;
+        bool homeFirst = Math.Max(Math.Abs(e.X - town.X), Math.Abs(e.Y - town.Y)) > TownCfg.Radius;
+        int width = options.MapWidth;
         foreach (var p in town.Plots)
-            if (p.Crop >= TownCfg.HarvestMinCrop) return true;
+            if (p.Crop >= TownCfg.HarvestMinCrop
+                && (homeFirst || Math.Max(Math.Abs(p.Cell % width - e.X), Math.Abs(p.Cell / width - e.Y)) <= MindCfg.PerceptionRadius))
+                return true;
         return false;
     }
 
@@ -292,6 +321,16 @@ public sealed partial class SimulationWorld
     internal bool IsAsleepForTest(long id) => FindLive(id) is int i and >= 0 && IsAsleep(entities[i]);
 
     internal (WorkGoal Goal, long NoFoodUntil) FoodSearchForTest(long id) => entities[FindLive(id)] is var e ? (e.WorkGoal, e.Mind.NoFoodUntil) : default;
+
+    /// <summary>As if its food search had just found nothing: the search waits until `until`.</summary>
+    internal void SetFoodSearchForTest(long id, long until) => entities[FindLive(id)].Mind.NoFoodUntil = until;
+
+    internal void MoveIntoHouseForTest(long id, int houseId) => MoveInto(entities[FindLive(id)], houses.First(h => h.Id == houseId));
+
+    internal void SetCropForTest(int settlementId, int plotIndex, int crop) => settlements[settlementId - 1].Plots[plotIndex].Crop = crop;
+
+    internal (int X, int Y, int Crop)[] PlotsForTest(int settlementId) =>
+        settlements[settlementId - 1].Plots.Select(p => (p.Cell % options.MapWidth, p.Cell / options.MapWidth, p.Crop)).ToArray();
 
     internal bool ForceStartForTest(long id, ActionKind kind) =>
         TryStart(entities[FindLive(id)], kind, null, null, null, null, tick, out _);

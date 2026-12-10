@@ -78,7 +78,7 @@ public sealed partial class SimulationWorld
         if (HouseOf(e) is not { } house || !IsBuilt(house) || house.Cell == Cell(e.X, e.Y)) return false;
         if (SpeciesOf(e) is not { } species || TemperatureAt(Cell(e.X, e.Y), now) >= species.ColdLimit) return false;
         var v = e.Vitals.At(now, options.Vitals);
-        return v.Health < BodyCfg.InjuredRestHealth && (v.Hunger < MindCfg.EatStartNeed || NothingToEat(e, now))
+        return v.Health < BodyCfg.InjuredRestHealth && (v.Hunger < MindCfg.EatStartNeed || NothingToEat(e, v, now))
             && v.Thirst < MindCfg.DrinkStartNeed; // K38: hungry with nothing to eat, indoors all the same
     }
 
@@ -90,7 +90,7 @@ public sealed partial class SimulationWorld
     private bool RestsOnIndoors(EntityState e, VitalsView v, long now) =>
         BodyCfg.Enabled && WeatherCfg.Enabled && v.Health < BodyCfg.RecoveredHealth && v.Hunger >= MindCfg.EatStartNeed
         && IsSheltered(e) && SpeciesOf(e) is { } species && TemperatureAt(Cell(e.X, e.Y), now) < species.ColdLimit
-        && NothingToEat(e, now);
+        && NothingToEat(e, v, now);
 
     /// <summary>A walk to bed that needs the long search: home is out of sight, or there is danger to go round.</summary>
     private bool IsLongWalkToBed(EntityState e, long now) =>
