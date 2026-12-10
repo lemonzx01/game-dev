@@ -813,13 +813,14 @@ internal static class K38Tests
             $"asleep where it stood with the food (carry {Of(world, m).CarryAmount} at {world.PositionOf(m)})");
     }
 
-    // A hungry parent holding 4 food, its search just failed, the store empty, a tile from the centre; its hungry child
-    // (250k) is at home, in reach. Worn out (fatigue past RestStartFatigue), it rests rather than work, but only a while:
-    // then its work feeds the child from its hands (R7). So it keeps the food for the child: it rests and feeds the child
-    // before any food goes to the store (627871c took it all to the store at once and ate it, and the child went unfed).
+    // A hungry parent holding 4 food, its search just failed, the store empty; its hungry child (250k), of its household,
+    // is in reach. Worn out (fatigue past RestStartFatigue), it rests rather than work, but only a while: then its work
+    // feeds the child from its hands (R7). So it keeps the food for the child: it rests and feeds the child before any food
+    // goes to the store. 627871c took all 4 to the store at once and ate 3 (hunger 600k; the child got the last one some
+    // 600 ticks later) or all 4 (800k). Six tiles out main did the same; a tile from the centre main has no walk home.
     private static void WornParentFeedsChild()
     {
-        foreach (long hunger in new[] { 600_000L, 800_000L })
+        foreach (var (dx, hunger) in new[] { (1, 600_000L), (1, 800_000L), (6, 600_000L), (6, 800_000L) })
         {
             var (world, _, _) = Village(12, parents: true);
             RunTo(world, 3000);
@@ -828,7 +829,7 @@ internal static class K38Tests
             long child = world.SpawnChildForTest(CentreX + 7, CentreY, p);
             world.MoveIntoHouseForTest(child, house.Id);
             world.SetHungerForTest(child, 250_000);
-            world.MoveForTest(p, CentreX + 1, CentreY);
+            world.MoveForTest(p, CentreX + dx, CentreY);
             world.SetHungerForTest(p, hunger);
             world.SetCarryForTest(p, ResourceKind.Food, 4);
             world.SetFoodSearchForTest(p, world.LastCompletedTick + 100);
@@ -847,7 +848,7 @@ internal static class K38Tests
                 }
             }
             Check(rested > 0 && fed > rested && deposited < 0,
-                $"hunger {hunger}: rested at {rested}, then fed the child at {fed}; nothing deposited before (at {deposited})");
+                $"{dx} tiles out, hunger {hunger}: rested at {rested}, then fed the child at {fed}; nothing deposited before (at {deposited})");
         }
     }
 

@@ -203,9 +203,11 @@ public sealed partial class SimulationWorld
     /// before it rests (<see cref="WorksFirst"/>) takes it from beyond the town centre (at the centre its work delivers it);
     /// one that rests instead takes it from anywhere, the centre included, as its work would not deliver it. Neither while a
     /// hungry child of its own is in reach and its work would feed the child from its hands (R7) now or after a fatigue rest
-    /// (<see cref="WorksOnceRested"/>): a worn-out parent rests a while, then feeds the child. A badly hurt or feverish one
+    /// (<see cref="WorksOnceRested"/>): a worn-out parent rests a while, then feeds the child (if the rest, in the cold or
+    /// starving, hurts it below InjuredRestHealth first, it takes the food home after all). A badly hurt or feverish one
     /// takes the food home child or not: its rest is long, its work would not feed the child meanwhile, and held, the food
-    /// fed no one.
+    /// fed no one. The child holds back the walk as it is chosen: a parent already on its way home, or walking home for
+    /// water, goes on to the store.
     /// </summary>
     private bool TakesFoodHome(EntityState e, Settlement home, VitalsView v, long now) =>
         CarriesFood(e) && !e.OnTrip && e.TradePartner == 0
