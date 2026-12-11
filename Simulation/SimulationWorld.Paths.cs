@@ -214,6 +214,7 @@ public sealed partial class SimulationWorld
         if (HouseOnCell(cell) is not null && c.Terrain != Terrain.Grass) return CommandReason.Occupied;
         if (!TerrainRules.IsPassable(c.Terrain) && NearbyIds(c.X, c.Y, 0).Count > 0) return CommandReason.Occupied;
         terrain[cell] = c.Terrain;
+        houseSiteRevision++; // a tile may have become a house site, or a way to one, or stopped being either
         map = new MapView(options.MapWidth, options.MapHeight, System.Collections.Immutable.ImmutableArray.Create(terrain));
         return CommandReason.None;
     }

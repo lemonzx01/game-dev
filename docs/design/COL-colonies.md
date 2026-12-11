@@ -29,7 +29,7 @@ id order:
    members ≥ `MinMembers`; wood ≥ `WoodCarried`; its last colony attempt (or its own founding) at least `CooldownDays` ago;
    **grounds full** — unsettled adults at the last household pass, no unfinished house and no house site left.
 2. **Settlers:** the unsettled grown members (homeless, or grown and still living with a parent) who can leave (alive, not
-   played, not on a trade trip, carrying or building, not pregnant), paired female and male in id order, at most `Couples`
+   played, not on a trade trip, carrying or building, not pregnant, not old), paired female and male in id order, at most `Couples`
    pairs; no pair, no colony (the town tries again the next day). Their young children go with them (R5's rule: with the
    mother, or with the father if the mother is not in the town). They move with MoveTo (event Migrated) and walk to the new
    centre as migrants do.
@@ -90,7 +90,7 @@ the reserved first house site (and R ≥ 4 with it) and refused god Found on a f
   measurements; per-town tables already cope with towns that appear.
 
 ## Tests
-`Tests/Simulation.Tests/COLTests.cs` (11 groups): every gate above with its boundary, who goes and who stays, each site
+`Tests/Simulation.Tests/COLTests.cs` (17 groups): every gate above with its boundary, who goes and who stays, each site
 check and ring, the reserved first house site (two parents sharing one tile; snowfields at radius 9 and 10), plots off
 centres and no town on a plot, names, conservation over days, the R5 gates, save/load mid-walk, refused saves, option
 bounds and hashing, bounded work counted exactly. Each rule was shown to catch a deliberate mutation

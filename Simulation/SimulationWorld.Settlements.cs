@@ -90,6 +90,10 @@ internal sealed class Settlement
     internal long CachedDealRevision = -1;
     internal Settlement? CachedDealPartner;
     internal ResourceKind CachedDealKind;
+    // Derived runtime cache (not saved or hashed): the last FindHouseSite answer, good while houseSiteRevision is the one it
+    // was found at (-1: nothing kept yet, as in a town just founded or just loaded).
+    internal long CachedSiteRevision = -1;
+    internal int CachedSite;
 }
 
 /// <summary>God tool: found a settlement of a faction at a passable tile, at least two radii from any other settlement.</summary>
@@ -168,6 +172,7 @@ public sealed partial class SimulationWorld
         foreach (int cell in FreePlotCells(x, y).Take(TownCfg.FarmPlots))
             town.Plots.Add(new FarmPlot { Cell = cell, Crop = crop });
         settlements.Add(town);
+        houseSiteRevision++; // its plots take tiles another town may have counted as house sites
         marketRevision++;
         settlementViews = null;
         for (int i = 0; i < town.Plots.Count; i++) ScheduleCrop(town, i, now);
@@ -467,6 +472,16 @@ public sealed partial class SimulationWorld
             if (s.ParentId < 0 || s.ParentId > i || s.LastColonyTick < 0 || s.LastColonyTick > tick
                 || ((s.ParentId > 0 || s.LastColonyTick > 0) && !ColonyCfg.Enabled)
                 || (s.ParentId > 0 && settlements[s.ParentId - 1].Faction != s.Faction))
+                throw new InvalidDataException("Settlement colony state invalid.");
+            // The order of things. A town is founded in a tick that has been (the first is tick 1) and tries for a colony only
+            // after its cooldown, so later than that. A colony is founded by a try of its parent: the parent is the older
+            // town, its last try is that one or a later one, and it was no ruin before that tick, since a ruin sends no
+            // settlers and is never lived in again. A parent that empties in the founding tick itself is allowed: a test
+            // that kills its last people between ticks stamps the tick just completed.
+            var parent = s.ParentId > 0 ? settlements[s.ParentId - 1] : null;
+            if (s.FoundedTick < 1 || s.FoundedTick > tick || (s.LastColonyTick > 0 && s.LastColonyTick <= s.FoundedTick)
+                || (parent is not null && (parent.FoundedTick >= s.FoundedTick || parent.LastColonyTick < s.FoundedTick
+                    || (parent.Abandoned && parent.AbandonedTick < s.FoundedTick))))
                 throw new InvalidDataException("Settlement colony state invalid.");
             if (s.Id != i + 1 || s.Faction is not (Faction.Human or Faction.Demon) || !InBounds(s.X, s.Y)
                 || !TerrainRules.IsPassable(terrain[Cell(s.X, s.Y)]) || s.Food < 0 || s.Wood < 0)

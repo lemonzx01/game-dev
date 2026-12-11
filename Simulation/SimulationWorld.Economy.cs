@@ -139,7 +139,9 @@ public sealed partial class SimulationWorld
 
     private void MoveTo(EntityState e, Settlement from, Settlement to, long now)
     {
-        // Whatever they were doing belonged to the old town; a sleeper sleeps on and sets out on waking.
+        // Whatever they were doing belonged to the old town, except the night's sleep: a sleeper sleeps on, and someone on the
+        // way to bed goes to bed where they were going, beside those who sleep on, rather than walk to the new town alone in
+        // the dark. Both set out on waking. (A way to bed still to be searched is searched for the new town: ProcessPaths.)
         if (e.Mind.Kind != ActionKind.Sleep) FinishAction(e, now);
         MoveInto(e, null);
         from.Members--;

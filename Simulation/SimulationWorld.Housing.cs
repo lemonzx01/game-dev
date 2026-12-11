@@ -102,9 +102,28 @@ public sealed partial class SimulationWorld
     /// <summary>
     /// The first free grass tile in walking order from the town centre (inside the grounds and within a work path of the
     /// centre): at least two tiles out, no plot or resource, and not touching another house. -1 when the town has no room.
+    /// The answer follows from the terrain, the farm plots, the resource tiles (which never move) and the houses alone, so a
+    /// town keeps it until one of those changes: a full town asks on every member's decision, and each walk over the grounds
+    /// compares every tile with every house.
     /// </summary>
-    private int FindHouseSite(Settlement s) =>
-        FirstWalkable(s.X, s.Y, Math.Min(TownCfg.Radius, MindCfg.PerceptionRadius), cell => IsHouseSite(s, cell));
+    private int FindHouseSite(Settlement s)
+    {
+        if (s.CachedSiteRevision != houseSiteRevision || HouseSiteCacheOff)
+        {
+            HouseSiteSearches++;
+            s.CachedSite = FirstWalkable(s.X, s.Y, Math.Min(TownCfg.Radius, MindCfg.PerceptionRadius), cell => IsHouseSite(s, cell));
+            s.CachedSiteRevision = houseSiteRevision;
+        }
+        return s.CachedSite;
+    }
+
+    // Moves on whenever something FindHouseSite reads changes: a tile's terrain, a new town's plots, a house's tile.
+    // Derived (not saved or hashed); a loaded world starts with no answers kept.
+    private long houseSiteRevision;
+
+    /// <summary>House-site walks really made (derived, never saved or hashed), and a switch that walks every time (for tests).</summary>
+    internal long HouseSiteSearches { get; private set; }
+    internal bool HouseSiteCacheOff { get; set; }
 
     /// <summary>A site that can no longer be walked to from the centre (terrain changed) moves; its wood and labour go with it.</summary>
     private void MoveCutOffSites(long now)
@@ -115,6 +134,7 @@ public sealed partial class SimulationWorld
             var s = settlements[h.SettlementId - 1];
             if (CanWalk(s.X, s.Y, c => c == h.Cell) || FindHouseSite(s) is not (>= 0 and var cell)) continue;
             h.Cell = cell;
+            houseSiteRevision++; // the new tile is taken and the old one is free again
             Emit(new WorldEvent(0, now, EventKinds.HouseMoved, 0, 0, s.Id, cell % options.MapWidth, cell / options.MapWidth, h.Id));
         }
     }
@@ -139,6 +159,7 @@ public sealed partial class SimulationWorld
         s.Wood -= TownCfg.HouseCost;
         InvalidateSettlementEconomy(s, before);
         houses.Add(new House { Id = houses.Count + 1, SettlementId = s.Id, Cell = cell });
+        houseSiteRevision++; // the tile and the tiles round it are no longer house sites, for any town
         Emit(new WorldEvent(0, now, EventKinds.HouseStarted, 0, builder.Id.Value, s.Id, cell % options.MapWidth, cell / options.MapWidth, (int)ResourceKind.Wood, TownCfg.HouseCost));
     }
 
@@ -379,7 +400,12 @@ public sealed partial class SimulationWorld
     internal int AddHouseForTest(int settlementId, int x, int y, bool built = true)
     {
         houses.Add(new House { Id = houses.Count + 1, SettlementId = settlementId, Cell = Cell(x, y), Labour = built ? TownCfg.HouseLabourTicks : 0 });
+        houseSiteRevision++;
         settlementViews = null;
         return houses.Count;
     }
+
+    /// <summary>Where a town would start its next house; null when it has no room (for tests).</summary>
+    internal (int X, int Y)? HouseSiteForTest(int settlementId) =>
+        FindHouseSite(settlements[settlementId - 1]) is >= 0 and var cell ? (cell % options.MapWidth, cell / options.MapWidth) : null;
 }

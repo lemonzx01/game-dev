@@ -18,8 +18,8 @@ decision A020.
   alarmed; it has at least `MinMembers` (30) members and `WoodCarried` (20) wood; its founding, last colony or last
   fruitless site search was at least `CooldownDays` (28) ago; and its **grounds are full**: the last household pass found
   no home for some adult, no house is going up and no house site is left.
-- **Settlers:** unsettled grown members (homeless, or grown and still in a parent's house) who can leave and are not
-  pregnant, paired female and male in id order, at most `Couples` (3) pairs, with their young children (with the mother, or
+- **Settlers:** unsettled grown members (homeless, or grown and still in a parent's house) who can leave and are
+  neither pregnant nor old, paired female and male in id order, at most `Couples` (3) pairs, with their young children (with the mother, or
   the father when she is not in the town). No pair, or nobody left behind: try again the next day.
 - **Site:** 48 candidates on three square rings (2R, 2R+R/2, 3R), nearest ring first; walkable grass two radii from every
   town and ruin, with room for the farm plots and for the settlers' first house, water and a tree within a walk, and
@@ -55,49 +55,56 @@ rule changed before the final measurement:
   every 97 ticks.
 
 ## Results (realism preset, seeds 1–20 × 240 days, this branch against main 66244f4, same WorldReport command)
+Measured again on 2026-12-12 with the third review's fixes (Review, below). With colonies on, 16 of the 20 worlds are
+day for day those of the first measurement (77ae890); seeds 5, 7, 9 and 12 differ late, where the old no longer go.
+With colonies off all 20 are main's, as before.
+
 | Criterion | Needed | Result |
 |---|---|---|
 | 1. Colonies happen | a colony on ≥ 15 of 20 worlds; a tested grounds-full rule | **20 of 20**: 119 colonies, 6 a world (5 on seed 19), the first on day 84–147 (median 116); the rule is tested in COLTests (Gates) |
-| 2. Colonies live | ≥ half of those founded by day 200 lived in on day 240 | **107 of 107**; all 119 colonies lived in on day 240 (3–203 people) |
+| 2. Colonies live | ≥ half of those founded by day 200 lived in on day 240 | **106 of 106**; all 119 colonies lived in on day 240 |
 | 3. Nothing from nothing | tests | COLTests Founding and Ledger: the parent's food, wood and coins fall by exactly what `ColonySupplied` and `ColonyFounded` report, crops start at 0, and the T015 ledger holds over the following days |
-| 4. Animals gone | each ≤ main + 2 worlds | deer 3 (main 6), sheep 2 (main 2), rabbits **7** (main 5; at the limit) |
+| 4. Animals gone | each ≤ main + 2 worlds | deer 3 (main 6), sheep 2 (main 2), rabbits 6 (main 5; 7 in the first measurement, the limit) |
 | 4. Starvation share | ≤ main + 5 points | 5.8% of all deaths (main 5.1%), pooled |
 | 4. Opening towns | both lived in on ≥ main's count | 20 worlds (main 20) |
 | 4. Wolves (K36, reported) | — | gone on 20 of 20 worlds, as on main; on 3 worlds the last wolf was seen sooner (day 95, 119, 129 against 102, 140, 152) |
 | 5. Default options | no colony; colonies off = main | the Defaults test; realism with colonies off: every daily WorldReport row identical to main's on 20 of 20 worlds, all 240 days (the digest compared: living animals and people by species, births, deaths by cause, each town's food, wood, coins, people, guards, houses and homeless, action starts by kind, events and trade; the four new columns stay 0), and the SUMMARY on its common fields; the binary state hash cannot match main's, since schema 33 adds fields, and the golden hash moved once, with schema 33 |
 | 6. Save/load | identical hashes | SaveLoad test (saved while settlers walk); the seed-3 sweep saving and loading every 97 ticks over 160 days (5 colonies) matches the straight run hash for hash |
-| 7. Bounded cost | work counted in a test; step time reported | BoundedWork asserts exact counts (flood box, cells flooded, candidates, path checks, site-check cells); step time below |
+| 7. Bounded cost | work counted in a test; step time reported | BoundedWork asserts exact counts (flood box, cells flooded, candidates, path checks, site-check cells; when the path checks are spent the search ends, at 5 candidates and 872 cells); step time below |
 
 Per world, paired (mean main, mean COL, mean difference with its standard error):
 
 | | main | COL | difference |
 |---|---|---|---|
-| people, day 240 | 260.1 | 831.3 | +571.2 (26.4) |
-| people born | 312.4 | 898.9 | +586.4 (28.3) |
+| people, day 240 | 260.1 | 833.9 | +573.8 (25.4) |
+| people born | 312.4 | 901.4 | +589.0 (27.3) |
 | people died | 72.3 | 87.5 | +15.2 (11.3) |
 | people starved | 6.5 | 6.3 | −0.2 (3.1) |
-| all deaths | 826.2 | 850.2 | +24.1 (12.2) |
-| all deaths by starvation | 41.9 | 49.1 | +7.2 (4.9) |
-| deer, day 240 | 51.7 | 49.1 | −2.6 (9.6) |
-| sheep, day 240 | 171.9 | 162.6 | −9.3 (9.2) |
-| rabbits, day 240 | 13.3 | 15.2 | +1.9 (2.7) |
+| all deaths | 826.2 | 850.6 | +24.4 (12.1) |
+| all deaths by starvation | 41.9 | 49.4 | +7.5 (4.9) |
+| deer, day 240 | 51.7 | 49.8 | −1.9 (9.7) |
+| sheep, day 240 | 171.9 | 159.8 | −12.2 (8.5) |
+| rabbits, day 240 | 13.3 | 15.6 | +2.2 (2.7) |
 | last day with a wolf | 96.2 | 93.7 | −2.5 (1.5) |
 
-On day 240 the 20 COL worlds have 159 towns lived in and no ruin. Over the run there were 4,966 R5 migrations (none with colonies
-off, as on main, where each faction has one town) and 588 colonists. No event was dropped on any day of the 60 runs (COL, colonies
-off, main), so the R5 count (Migrated events less colonists) is exact.
+On day 240 the 20 COL worlds have 159 towns lived in and no ruin. Over the run there were 4,940 R5 migrations (none with colonies
+off, as on main, where each faction has one town) and 585 colonists (4,966 and 588 in the first measurement, where no event was
+dropped on any day of the 60 runs; dropped events were not counted again for this one).
 
 **Step time** (criterion 7: reported, not judged). Seeds 1–3 × 240 days, main and COL run one at a time on an otherwise
-idle machine.
-- Before any colony the two cost the same: 0.094 against 0.093 ms a step over days 1–80.
-- Over the whole run COL costs 2.45 times main: 0.930 against 0.380 ms.
-- Over days 161–240 COL costs 3.6 times main (2.100 against 0.587 ms) while holding 2.4 times the people (602 against
-  253 on average).
-- A person costs 3.10 µs a step against 2.17.
-- The slowest day averaged 6.4 ms a step (main 1.7), and the slowest 1% of a day's steps reached 13.0 ms (main 3.9).
+idle machine, on 2026-12-12 with the third review's fixes (no other simulation or test ran in any sample). That night
+the machine ran main at 0.646 ms a step, against 0.380 in the first measurement, so only the ratios compare.
+- Over the whole run COL costs 1.12 times main: 0.725 against 0.646 ms (per seed +13.5%, +14.4%, +9.1%). The first
+  measurement, before a town kept its house site, was 2.45 times.
+- Over days 161–240 COL costs 1.55 times main (1.527 against 0.983 ms) while holding 2.4 times the people (603 against
+  253 on average). It was 3.6 times.
+- Over days 1–80, before any colony, COL measured 0.119 against main's 0.152 ms: the same work, so that gap is noise.
+- A person costs 2.42 µs a step against main's 3.68.
+- The slowest day averaged 7.4 ms a step (main 3.8). The slowest 1% of a day's steps reached 92.9 ms on one day (main
+  16.5); that tail was not looked into.
 
-The colony pass itself is bounded (BoundedWork) and runs at most once every 28 days in a town. The rest of the extra cost
-per person (more towns, more people) was not broken down.
+The colony pass itself is bounded (BoundedWork) and runs at most once every 28 days in a town. The third review found
+where the first measurement's extra cost went (finding 1).
 
 ## Review
 Two adversarial reviews ran on the change. In each, reviewers with separate lenses (code, test validity, docs) looked for
@@ -160,8 +167,46 @@ other 10 were checked by hand and were real as well (test gaps and wording). Fix
    - Those who stay keep at least their share a head (more food when the FoodPerSettler cap applies).
    - The IsColonySite comment no longer claims more than holds.
 
+**Third review: independent, by Antigravity** (2026-12-10; branch `review/COL-antigravity`, a37390d, of 77ae890): changes
+requested, six findings (one High, two Medium, three Low). Each was given to a Claude Code agent to prove or refute with
+probes in a copy of its own. All six were confirmed, the High one as a cost and not a wrong result. The agents for
+findings 1, 2 and 6 were stopped before their final reports; their fixes, tests and logs were read and run again here.
+1. **(High) A full town walked its grounds for a house site at every member's decision.** `FindHouseSite` compares every
+   tile of the grounds with every house, and a town whose grounds are full asks it each time an idle adult plans work.
+   The reviewer measured 90% of step time there with four to eight full towns. This is main's code; colonies make it
+   show, because they multiply the towns and people. Fixed: a town keeps the answer until something it depends on
+   changes (a tile's terrain, a new town's plots, a house started or moved). The kept answer is derived, not saved or
+   hashed. Tests: one walk answers every decision of a full town; the kept site equals a fresh walk's on every tick over
+   houses started, built and moved, terrain edits, a colony and reloads; a site is dropped when a house goes on it or
+   another town's plot takes it. Seven mutations of the fix (never kept, and each of the points that drop the answer)
+   each fail a COL group. The reviewer's other proposals (planning work once per start, house lists per town) are not
+   taken here.
+2. **(Medium) Old women could be picked as settlers ahead of younger ones**, by id order, and bear no children. Fixed:
+   the old stay, women and men alike (only adults mate). Tests: two young couples go though three old people come first
+   by id; a town whose unsettled people are all old founds nothing and counts no attempt; people who do not age go as
+   before. In the measured worlds an old settler was first possible late: 16 of the 20 worlds are day for day the first
+   measurement's, and seeds 5, 7, 9 and 12 differ from day 228, 175, 168 and 173.
+3. **(Medium; confirmed Low) A save with impossible colony times loaded.** Fixed: on load a town's founding tick must be
+   in 1..tick, its last colony try later than its founding, and a colony's parent older, with a try at or after the
+   colony's founding and no ruin from before it. 18 refused saves in the test (8 before) and two valid controls. No
+   real save is refused: the rule follows from how foundings are stamped.
+4. **(Low) A site search went on checking sites after its path checks were spent.** Fixed: the search ends there.
+   BoundedWork now pins 5 candidates and 872 site-check cells in that case (6 and 1,337 before).
+5. **(Low) No test had a share with a remainder**, so rounding up passed. Tests added: 34 food and 100 coins with four
+   of six moving give the colony 22 and 66; with a child, five of seven take 50 food (the cap) and 85 of 120 coins. Nine
+   one-line mutations of the share, the cap, the species of a colony and a sleeper's move that passed before now fail.
+6. **(Low) A founding at midnight: a settler on the way to bed sleeps at the parent, and settlers fear the parent's
+   tamed wolves.** Both confirmed, neither changed. A settler walking to bed goes to bed where it was going, beside
+   those who sleep on, and sets out on waking, rather than walk to the new town alone at night (the comment in `MoveTo`
+   now says so); the reviewer's change would send it at once. A wolf tamed to the parent stays the parent's, and K34
+   has people outside its town fear it. Both are now tested, with reloads, for colonies and for lean-year migration.
+   Whether a tamer's own wolf should follow is the owner's question.
+
+After these fixes: 17 COL groups, full suite 285/285. The 133 earlier mutations were not run again. The game build
+(0 warnings) and the 7 Godot scenes were run again and pass. The seed-3 reload sweep was run on 77ae890, not again.
+
 ## Tests
-- `Tests/Simulation.Tests/COLTests.cs`, 11 groups:
+- `Tests/Simulation.Tests/COLTests.cs`, 17 groups (11 before the third review):
   - each gate at its boundary;
   - who goes and who stays;
   - each site check and ring, and the reserved first house site;
@@ -171,10 +216,12 @@ other 10 were checked by hand and were real as well (test gaps and wording). Fix
   - the R5 gates;
   - save/load while settlers walk, and refused saves;
   - option bounds and hashing;
-  - bounded work, counted exactly.
+  - bounded work, counted exactly;
+  - a founding and a lean-year migration at midnight, and the parent's tamed wolf (third review, 6);
+  - the kept house site (third review, 1).
 
-  Full suite 279/279 test groups; `Game/Game.sln` builds with 0 warnings; the 7 Godot acceptance scenes pass.
-- **Mutations:** 133 one-line mutations of the COL rules, and of the shared checks they rely
+  Full suite 285/285 test groups; `Game/Game.sln` builds with 0 warnings; the 7 Godot acceptance scenes pass.
+- **Mutations:** (the 133 below were run on 77ae890 and not again; the third review's own are in its entries) 133 one-line mutations of the COL rules, and of the shared checks they rely
   on (stocked water and trees, plots, Found), all caught. Each was applied alone to the final code, built, and run against
   its COL group, then against every COL group.
   - The second review added 25 of them: the reserved house site and its formula, the house walk's cap, every walk radius
@@ -190,24 +237,27 @@ other 10 were checked by hand and were real as well (test gaps and wording). Fix
     searches or never does.
 
 ## Limits and open questions
-- **Rabbits are at the limit:** 7 worlds without rabbits on day 240, against main's 5 and a limit of 7. Rabbits alive
-  are not fewer (305 against 267 over the 20 worlds; +1.9 a world, SE 2.7).
-- **The world now grows:** 3.2 times main's people on day 240 (16,626 against 5,202). Sapient starvation is unchanged
+- **Rabbits are near the limit:** 6 worlds without rabbits on day 240 (7 in the first measurement), against main's 5
+  and a limit of 7. Rabbits alive are not fewer (311 against 267 over the 20 worlds; +2.2 a world, SE 2.7).
+- **The world now grows:** 3.2 times main's people on day 240 (16,677 against 5,202). Sapient starvation is unchanged
   (127 against 131 deaths). All deaths rise by 24 a world (SE 12), and starvation deaths of all species by 7 a world
   (SE 5).
 - **Deaths from the cold almost double:** 616 exposure deaths against main's 330 over the 20 worlds (612 against 329
-  humans and demons). That is more than the people grow: 0.451 against 0.387 deaths per 1,000 days lived by humans and
-  demons (1,357,324 against 850,450 such days, summed over the daily rows). On main they come almost all from winter
+  humans and demons, the same in both measurements). That is more than the people grow: 0.451 against 0.387 deaths per
+  1,000 days lived by humans and demons (1,357,324 against 850,450 such days, summed over the first measurement's daily
+  rows). On main they come almost all from winter
   famine die-offs (K38); the fix for those is on its own branch (`fix/K38-famine`), not here.
 - **Wolves still die out on every world (K36)**, a little earlier on 3.
-- **Steps grow heavier with the people:** late in a run a COL world steps 3.6 times slower than main, a little faster than
-  its people grow. The slowest days reach 6.4 ms a step on average and 13 ms at p99 (main 1.7 and 3.9).
+- **Steps grow heavier with the people:** late in a run a COL world steps 1.55 times slower than main with 2.4 times
+  the people (3.6 times before a town kept its house site). One day's slowest 1% of steps reached 93 ms in the timing
+  run; not looked into.
 - **Ruins still do not happen:** no ruin in 240 days on 20 worlds, because every colony lived. Migration now happens.
   What a failed colony should become (K22) stays the owner's question.
 - **The 8-town cap is reached on 19 of 20 worlds**, between day 168 and 231. After that, towns again stop growing once
   their grounds are full, as before COL, only later.
 - **Other limits of the rule:**
-  - Colonies need a female and male pair; a town of one sex never founds one.
+  - Colonies need a female and male pair who are not old; a town of one sex, or whose unsettled are all old, never
+    founds one.
   - Only the first house site is kept for the settlers.
   - The town radius must be 4 or more.
   - Measured on one opening (WorldReport's two towns of two factions) and its map generator.

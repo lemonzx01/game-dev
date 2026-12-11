@@ -1,6 +1,6 @@
 # Handoff COL — towns found daughter towns (Claude Code)
 
-State: REVIEW (2026-12-10). Branch `feat/COL-colonies`, worktree `worktrees/COL-claude`, built on main 66244f4; committed on
+State: REVIEW (2026-12-10; the third review's fixes 2026-12-12). Branch `feat/COL-colonies`, worktree `worktrees/COL-claude`, built on main 66244f4; committed on
 the branch only: not merged, not pushed.
 
 Goal: K21. Migration and ruins never happen in the opening, which has one town per faction, and towns stop growing once
@@ -29,13 +29,13 @@ Measured with `Tests/WorldReport`, realism preset, seeds 1–20 × 240 days, thi
    test); step time is reported against main.
 
 ## Result
-All seven criteria are met on the final code; the numbers and how each was measured are in the report.
+All seven criteria are met on the final code (measured again on 2026-12-12 with the third review's fixes); the numbers and how each was measured are in the report.
 1. A colony on **20 of 20** worlds: 119 colonies, the first on day 84–147. The grounds-full rule is tested (COLTests, the
    "no colony while…" group).
-2. **107 of 107** colonies founded by day 200 lived in on day 240; all 119 were.
+2. **106 of 106** colonies founded by day 200 lived in on day 240; all 119 were.
 3. COLTests Founding and Ledger: exact transfers as reported by `ColonySupplied` and `ColonyFounded`, crops at 0, the
    T015 ledger over the following days.
-4. Deer gone on 3 worlds (main 6), sheep 2 (2), rabbits **7 (5; at the limit of main + 2)**; starvation 5.8% of deaths
+4. Deer gone on 3 worlds (main 6), sheep 2 (2), rabbits 6 (5; the limit is main + 2, and the first measurement had 7); starvation 5.8% of deaths
    (main 5.1%); both opening towns lived in on 20 worlds (main 20). Wolves gone on 20 of 20, as on main (K36).
 5. The Defaults test. With colonies off, every daily WorldReport row was identical to main's on 20 of 20 worlds: animals
    and people by species, births, deaths by cause, each town's stocks, people and houses, action starts, events and
@@ -44,10 +44,10 @@ All seven criteria are met on the final code; the numbers and how each was measu
 6. The SaveLoad test; the seed-3 sweep saving and loading every 97 ticks over 160 days (5 colonies) is identical to the
    straight run.
 7. BoundedWork asserts exact work counts. Step time, measured on seeds 1–3 one run at a time:
-   - equal before colonies (0.094 against 0.093 ms a step);
-   - 2.45 times main over the whole run (0.930 against 0.380 ms);
-   - 3.6 times main over days 161–240, with 2.4 times the people;
-   - the worst p99 of a day was 13.0 ms (main 3.9).
+   - no more than main before colonies (0.119 against 0.152 ms a step, the same work);
+   - 1.12 times main over the whole run (0.725 against 0.646 ms; 2.45 times before the third review's fix);
+   - 1.55 times main over days 161–240, with 2.4 times the people (3.6 times before);
+   - the worst p99 of a day was 92.9 ms on one day (main 16.5), not looked into.
 
 The 20 worlds ran on the build after the first review. The second review's fixes do not change the realism preset: the
 final build's seed-3 daily state hashes over 160 days are byte-identical to that build's, straight and reloading.
@@ -81,20 +81,37 @@ final build's seed-3 daily state hashes over 160 days are byte-identical to that
 - `docs/DECISIONS.md` A020; `docs/design/COL-colonies.md`; `docs/reports/COL-colonies.md`.
 
 ## Tests
-- `dotnet run --project Tests/Simulation.Tests -c Release`: 279/279 groups, including the 11 COL groups.
+- `dotnet run --project Tests/Simulation.Tests -c Release`: 285/285 groups, including the 17 COL groups (279 and 11
+  before the third review).
 - `Game/Game.sln`: 0 warnings, 0 errors.
 - The 7 Godot acceptance scenes pass. Effects also prints a stack trace from loading an image (not COL code). The
   `.import` noise was reverted.
-- Mutations: 133 one-line mutations of the COL rules, each applied alone to the final code; all 133 caught.
+- Mutations: 133 one-line mutations of the COL rules, each applied alone to 77ae890; all 133 caught (not run again).
+  The third review's fixes have their own: 7 of the kept house site, 14 of the load check, 9 of the share and the
+  move, and the unfixed code and four variants of the settlers' age rule, each failing a COL group (run by the verifying agents in their copies).
 - `Tests/WorldReport` runs:
   - COL, colonies off and main, 20 worlds × 240 days each; no event dropped on any day;
   - the seed-3 sweep reloading every 97 ticks is identical to the straight run;
   - the final build's daily hashes are identical to the measured build's.
 - Step time: in the Result above.
 
+## Third review (independent, Antigravity, 2026-12-10; fixes 2026-12-12)
+Branch `review/COL-antigravity` (a37390d) of 77ae890: changes requested, six findings (one High, two Medium, three
+Low). All confirmed by Claude Code agents with probes; four fixed in code (a full town keeps its house site; the old do
+not go as settlers; impossible colony times are refused on load; a site search ends when its path checks are spent),
+one in tests (shares with a remainder), and one tested and left as it is (a founding at midnight). Each is in the
+report's Review. Measured again: 20 worlds with colonies on (16 day for day as before, 4 differ late; every criterion
+met, rabbits gone on 6 worlds against 7) and off (all 20 main's); step time 1.12 times main over the run and 1.55 times
+over days 161–240 (2.45 and 3.6 before). Game build 0 warnings, Godot scenes 7/7. Changed files: `Colonies.cs`,
+`Housing.cs`, `Paths.cs`, `Settlements.cs`, `Economy.cs` (a comment), `COLTests.cs`. No agent other than Claude Code
+has reviewed these fixes.
+
 ## Unresolved
-- **Rabbits are at their limit:** 7 worlds without rabbits against main's 5, with a limit of main + 2. Rabbits alive are
-  not fewer (305 against 267).
+- **From the third review, for the owner:** whether a tamer's own wolf should follow it to a colony (K34 keeps it the
+  parent's and feared); the reviewer's other cost proposals (plan work once per start, house lists per town) are not
+  taken; one day's slowest 1% of steps reached 93 ms in the timing run and was not looked into.
+- **Rabbits are near their limit:** 6 worlds without rabbits (7 in the first measurement) against main's 5, with a
+  limit of main + 2. Rabbits alive are not fewer (311 against 267).
 - **Ruins still do not happen:** every colony lived, and no town fell in 240 days. Migration now happens (4,966 R5 moves
   on 20 worlds). What a failed colony should become (K22) is still the owner's question.
 - **The 8-town cap is reached on 19 of 20 worlds** (day 168–231). After that, towns again stop growing once their
@@ -102,8 +119,8 @@ final build's seed-3 daily state hashes over 160 days are byte-identical to that
 - **The world holds 3.2 times main's people on day 240.** Deaths of all kinds rise by 24 a world (SE 12); sapient
   starvation is unchanged.
 - **K36:** wolves die out on every world, as on main.
-- **Steps get heavier as the population grows:** late in a run a step costs 3.6 times main's, and the slowest days reach
-  6.4 ms a step on average and 13 ms at p99.
+- **Steps get heavier as the population grows:** late in a run a step costs 1.55 times main's with 2.4 times the
+  people (3.6 times before the third review's fix).
 - **Limits of the rule:**
   - colonies need a female and male pair;
   - only the first house site is kept for the settlers;
@@ -114,6 +131,7 @@ final build's seed-3 daily state hashes over 160 days are byte-identical to that
   - record the rabbit margin and the town cap.
 
 ## Next step
-The owner reviews `feat/COL-colonies` (report, design, A020) and decides whether to merge it into main. Merging and pushing
+Another agent rechecks the third review's fixes (the diff from 77ae890). Then the owner reviews `feat/COL-colonies`
+(report, design, A020) and decides whether to merge it into main. Merging and pushing
 each need the owner's approval. After a merge, integration updates TASKS, PROGRESS and KNOWN_ISSUES as above and puts K22
 to the owner.

@@ -129,8 +129,8 @@ public sealed partial class SimulationWorld
     }
 
     /// <summary>
-    /// Unsettled grown members (homeless, or grown and still with a parent) who can leave and are not pregnant, paired female
-    /// and male in id order, at most Couples pairs: the women, then the men. Empty when no pair exists.
+    /// Unsettled grown members (homeless, or grown and still with a parent) who can leave and are neither pregnant nor old,
+    /// paired female and male in id order, at most Couples pairs: the women, then the men. Empty when no pair exists.
     /// </summary>
     private List<EntityState> PickSettlers(Settlement s, long now)
     {
@@ -140,6 +140,9 @@ public sealed partial class SimulationWorld
         {
             if (females.Count >= ColonyCfg.Couples && males.Count >= ColonyCfg.Couples) break;
             if (!CanEmigrate(e, s, now) || !IsGrown(e, now) || e.PregnantUntil != 0) continue;
+            // The old stay: an old woman conceives no more, the old have at most a fifth of their lives left, and by id the
+            // oldest would go first.
+            if (StageOf(e, now) == LifeStage.Elder) continue;
             if (HouseOf(e) is { } home && !LivesWithParent(e, home)) continue; // settled in a home of their own
             if (e.Sex == Sex.Female && females.Count < ColonyCfg.Couples) females.Add(e);
             else if (e.Sex == Sex.Male && males.Count < ColonyCfg.Couples) males.Add(e);
@@ -192,10 +195,11 @@ public sealed partial class SimulationWorld
         foreach (int d in new[] { 2 * r, 2 * r + r / 2, 3 * r })
             foreach (var (dx, dy) in Ring(d))
             {
+                // Once the path checks are spent no later site can be chosen: the search ends rather than check one for nothing.
+                if (LastColonyPathChecks >= ColonyCfg.SiteChecksPerDay) return null;
                 int x = parent.X + dx, y = parent.Y + dy;
                 LastColonyCandidates++;
                 if (!InBounds(x, y) || !walkable[Index(x, y)] || !IsColonySite(x, y)) continue;
-                if (LastColonyPathChecks >= ColonyCfg.SiteChecksPerDay) return null;
                 LastColonyPathChecks++;
                 navigation ??= new Navigation(terrain.Length);
                 if (navigation.FindPath(terrain, options.MapWidth, options.MapHeight, parent.X, parent.Y, x, y, budget, out _) is not null)
@@ -269,11 +273,12 @@ public sealed partial class SimulationWorld
 
     internal static string RomanForTest(int n) => Roman(n);
 
-    /// <summary>Sets a town's colony state as a save would carry it, valid or not (for the load checks).</summary>
-    internal void SetColonyStateForTest(int settlementId, int parentId, long lastColonyTick)
+    /// <summary>Sets a town's colony state (and founding tick) as a save would carry it, valid or not (for the load checks).</summary>
+    internal void SetColonyStateForTest(int settlementId, int parentId, long lastColonyTick, long? foundedTick = null)
     {
         settlements[settlementId - 1].ParentId = parentId;
         settlements[settlementId - 1].LastColonyTick = lastColonyTick;
+        if (foundedTick is { } founded) settlements[settlementId - 1].FoundedTick = founded;
     }
 
     /// <summary>A town alarm with no threat that lasts until the given tick (it is cleared then, as a lost threat is).</summary>
