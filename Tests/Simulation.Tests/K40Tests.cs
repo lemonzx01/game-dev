@@ -220,6 +220,7 @@ internal static class K40Tests
         Check(Loads(seen) == 1, $"covered: no second load ({Loads(seen)})");
         var t = Town(world, 2);
         world.SetStorageForTest(2, t.Food, 25, t.Coins);
+        long t0 = world.LastCompletedTick;
         var copy = Reload(world);
         for (int i = 0; i < 6 * Day; i++)
         {
@@ -227,6 +228,9 @@ internal static class K40Tests
             copy.Step();
             Check(copy.StateHash() == world.StateHash(), $"tick {world.LastCompletedTick}: the loaded copy diverges");
         }
+        var loads = seen.Where(e => e.Kind == EventKinds.TradeLoaded).Select(e => (e.Tick, Town: e.Target, Kind: (ResourceKind)e.Reason, e.Amount)).ToList();
+        Check(loads.Count == 2 && loads[1].Town == 3 && loads[1].Kind == ResourceKind.Wood && loads[1].Amount == 1 && loads[1].Tick < FirstSaleTick(seen),
+            $"the other seller sent the 1 wood it lacked before the first load arrived (spent at {t0}; loads {string.Join(",", loads)}; first sale {FirstSaleTick(seen)})");
         var sold = Sales(seen, 2, ResourceKind.Wood).OrderBy(u => u).ToList();
         Check(sold.SequenceEqual([1, 4]) && Town(world, 2).Wood == 30, $"4 and the 1 it lacked ([{string.Join(",", sold)}]; wood {Town(world, 2).Wood})");
         Check(world.ReadSettlements().Sum(s => s.Wood) == 225 && Coins(world) == 250, $"wood and coins add up ({world.ReadSettlements().Sum(s => s.Wood)}, {Coins(world)})");
@@ -287,20 +291,35 @@ internal static class K40Tests
         Check(FoodInStores(world) == 632 && Coins(world) == 250, $"food and coins add up, 4 still in the held trader's hands ({FoodInStores(world)}, {Coins(world)})");
     }
 
-    // Held and handed straight back before the other seller books: the load counts again, so no second load is sent, and the
-    // trader delivers it. A copy loaded just after the release decides the same.
+    // The player holds the first trader while the other seller, whose members look for work every few ticks, plans a load for
+    // the buyer (a held load does not cover it), and hands the trader back before that load is booked. The load on the road
+    // counts again, so the plan is dropped: no second load is sent, and the trader delivers. A copy saved while the trader was
+    // held, and handed back at the same tick, decides the same.
     private static void HandedBack()
     {
         var (world, seen) = TwoSellers(36, readTicks: 4);
         Run(world, 2 * Day, seen, () => Loads(seen) > 0);
         var first = seen.First(e => e.Kind == EventKinds.TradeLoaded);
+        Run(world, 5, seen);
+        Check(Loads(seen) == 1, $"covered: no second load ({Loads(seen)})");
         world.SubmitCommand(new PossessCommand(W, Player, CommandModes.Player, first.Actor));
-        Run(world, 1, seen);
-        Check(world.ReadPossession(Player) == first.Actor && Loads(seen) == 1, "held, and no second load yet");
-        world.SubmitCommand(new ReleaseCommand(W, Player, CommandModes.Player));
-        Run(world, 1, seen);
-        Check(world.ReadPossession(Player) == 0, "handed back");
+        long held = world.LastCompletedTick + 1;
+        // A seller here has no other work (no farm, no trees, full stores): a member of town 3 that starts work as a trader has
+        // planned a load for a buyer. It books the load at its store, at the earliest on the next tick.
+        bool Planned() => seen.Any(e => e.Kind == EventKinds.ActionStarted && e.Reason == (int)ActionKind.Work && e.Tick >= held
+            && world.ReadEntityDetails(W, new EntityId(e.Actor)) is { SettlementId: 3, Job: Job.Trader });
+        Run(world, Day, seen, Planned);
+        Check(world.ReadPossession(Player) == first.Actor && Planned() && Loads(seen) == 1,
+            $"held: the other seller has planned a load for the buyer and not booked it yet (planned: {Planned()}; {Loads(seen)} loads)");
         var copy = Reload(world);
+        world.SubmitCommand(new ReleaseCommand(W, Player, CommandModes.Player));
+        copy.SubmitCommand(new ReleaseCommand(W, Player, CommandModes.Player));
+        Run(world, 1, seen);
+        copy.Step();
+        Check(world.ReadPossession(Player) == 0, "handed back");
+        bool same = copy.StateHash() == world.StateHash();
+        Check(Loads(seen) == 1 && same,
+            $"tick {world.LastCompletedTick}: handed back, so the other seller's plan is dropped ({Loads(seen)} loads; the copy saved while held {(same ? "agrees" : "differs")})");
         for (int i = 0; i < 6 * Day; i++)
         {
             Run(world, 1, seen);

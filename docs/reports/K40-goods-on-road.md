@@ -59,7 +59,9 @@ Group K40 has 14 cases, in two- to four-town markets with need-driven trade on (
 - The same for wood, and a second town short of wood is served at once by the second seller.
 - While wood on the road covers a treeless buyer, no town is asked to cut wood for it; once it is short again, they are.
 - A trader the player takes over no longer covers its buyer: the other seller serves it, and a copy loaded meanwhile
-  decides the same. Handed straight back, it covers the buyer again and delivers, and no second load is sent.
+  decides the same. Held until the other seller has planned a load for the buyer, and handed back before that load is
+  booked, it covers the buyer again: the plan is dropped, no second load is sent, and the trader delivers. A copy saved
+  while it was held, and handed back at the same tick, lives the same life.
 - A trip that cannot reach the buyer uncovers it, and the other seller serves it.
 - A trader lost on the road uncovers the buyer, which is then served.
 - A world saved with loads on the road continues identically to the live one.
@@ -67,32 +69,47 @@ Group K40 has 14 cases, in two- to four-town markets with need-driven trade on (
 
 Food in stores and cargo, and coins in treasuries, add up before and after in the cases that move them.
 
-Each rule was broken on purpose (16 mutations). Every mutation broke at least one K40 test except XM7 and MP3:
+Each rule was broken on purpose (16 mutations). Every mutation broke at least one K40 test except XM7:
 
 | Mutation | Fails |
 |---|---|
-| XM1 `FindTradeDeal` ignores goods on the road | another short town is served |
-| XM2 the load cap ignores goods on the road | short of 12; uses food; save mid-trip |
-| XM3 no revision move on booking | 7 cases |
+| XM1 `FindTradeDeal` ignores goods on the road | another short town is served (food and wood); a trader handed back |
+| XM2 the load cap ignores goods on the road | short of 12; uses food; uses wood; another town short of wood; save mid-trip |
+| XM3 no revision move on booking | 12 cases: all but one seller alone and legacy |
 | XM4 no revision move on sale | one seller (8, 8, 3) |
 | XM5 no revision move on a failed trip | the trip fails |
 | XM6 goods on the road counted in legacy trade too | legacy unchanged |
 | XM7 the count keeps dead traders | none: equivalent (see below) |
-| XM8 the buyer signature ignores cover | uses food (the loaded copy diverges at tick 19) |
-| XM9 the count is never refreshed | 7 cases |
-| XM10 wood on the road is not counted | short of 4 (the wood case) |
+| XM8 the buyer signature ignores cover | uses food and uses wood (the loaded copy diverges at tick 19) |
+| XM9 the count is never refreshed | 12 cases: all but one seller alone and legacy |
+| XM10 wood on the road is not counted | 4 cases, the wood ones |
 | MB the buyer signature ignores wood cover | uses wood (the loaded copy diverges at tick 19) |
 | ML the deal skip looks at food cover only | 4 cases, the wood ones |
-| MP1 a held trader's load still counts | the player takes a trader over |
-| MP2 no revision move on taking a trader over | the player takes a trader over (the loaded copy diverges) |
-| MP3 no revision move on handing it back | none (see below) |
+| MP1 a held trader's load still counts | the player takes a trader over; a trader handed back |
+| MP2 no revision move on taking a trader over | the player takes a trader over (the loaded copy diverges); a trader handed back |
+| MP3 no revision move on handing it back | a trader handed back (2 loads; the copy saved while the trader was held differs) |
 | MC1 cutting wood to sell ignores cover | cutting wood while covered |
 
 XM7 is equivalent. A dying trader drops its cargo (`DropCarry`) and leaves its town, which clears its trade partner, before
 the count can see it. So a dead trader never has both cargo and a partner.
 
-MP3 survives: no test reads the count in the moment between the release and the market's next move. The move is kept so
-that the live world never holds a stale count that a loaded copy would not have.
+The table is from a run of all 16 on the final tests (2026-12-11). Its first ten rows name more cases than they did:
+they were last filled in when the group had 9 cases, before the wood, held-trader and cut-for-sale cases were added.
+
+MP3 used to survive, and the reason this report gave for it was wrong (the second review found both). The count is read
+a tick after the release; what the old case lacked was a read while the trader was held. It held the trader for a
+single tick, in which nothing reads the count, so the move made by taking the trader over was enough for the next read
+to count the load again. The case now holds the trader until a member of the other seller has planned a load for the
+buyer, and hands it back before that load is booked. With the move on release the plan is dropped: one load, and a copy
+saved while the trader was held and handed back at the same tick stays identical. Without it the other seller books a
+second load from its stale deal and count while the copy books none, and the case fails (`tick 20: handed back, so the
+other seller's plan is dropped (2 loads; the copy saved while held differs)`). The move is kept so that the live world
+never holds a stale count that a loaded copy would not have.
+
+Two more mutations, of the wood path, passed all 14 cases before the second review: MW1 (a wood buyer with wood on the
+road is passed over until it arrives) and MW2 (no wood load is booked while wood is on the road to the buyer). Both
+delay the second wood load until the first sale. The uses-wood case now checks what the uses-food case did, that the
+other seller's load of 1 is booked before the first sale, and both fail it.
 
 - Full suite: 282/282 (main 268 + 14).
 - Game build: 0 warnings.
@@ -129,6 +146,18 @@ An independent review (2026-12-10) found no fault in the code that was measured.
   Two new cases.
 - Cutting wood to sell still answered a treeless buyer that wood on the road already covered. Fixed, with a new case.
 - Wording: the lost-load cases on main, "two- to four-town markets", and colonies (not on main) are corrected.
+
+A second review, by another agent (Antigravity, 2026-12-10; branch `review/K40-antigravity`, 0514016, of 3868adb):
+approved, no fault in the code, and two low findings on the strength of the tests. It ran the suite (282/282); it did
+not run the game build, the Godot scenes or the 20 worlds. Both findings were checked here by a verifier, which ran the
+mutations on the tests as they were and as they are now, and the 16 and the wood ones were then run once more on the
+final tests (2026-12-11):
+- The handed-back case passed without the revision move on release (MP3). True, and this report's reason for it was
+  wrong. The case is rewritten in place (above); MP3 now fails it, and so do XM1, XM3, MP1 and MP2.
+- The uses-wood case did not check that the second load is sent before the first sale, as the uses-food case does.
+  True: MW1 and MW2 passed all 14 cases. The check is added.
+Only `K40Tests.cs` changed: still 14 cases, and no file of the simulation differs from 3868adb, so the worlds are the
+same.
 
 ## Still open
 - **Owner: a town trades only with its nearest buyer** (K40-nearest). A seller now passes a covered buyer and serves the
