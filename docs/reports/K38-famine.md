@@ -507,7 +507,11 @@ only TakesFoodHome, a few boolean tests made only for a member carrying food.
 - **Side effect: herbivores starve more in winter.** Starvation deaths of sheep, deer and rabbits rose from 380 to 585
   (sheep 162 → 267, deer 126 → 175, rabbits 92 → 143), mostly in winter. The one figure for all species, winter
   starvation 554 → 611, hides how much: 131 of main's 554 are people (36 humans, 95 demons) and none of this branch's
-  611, so the animals' winter starvation rose from 423 to 611 (+44%). Hungry townsfolk now forage the winter plants
+  611, so the animals' winter starvation rose from 423 to 611 (+44%). By species, on winter days (the 20 worlds run
+  again on b65f0af with a WorldReport that splits starvation deaths by season; every summary equal to the measured
+  run's): sheep 143 → 235, deer 114 → 162, rabbits 86 → 137, wolves 80 → 77, so the three herbivores' winter starvation
+  rose from 343 to 534 (+56%) and the wolves' did not rise. On the other days: sheep 19 → 32, deer 12 → 13, rabbits
+  6 → 6, wolves 247 → 246. Hungry townsfolk now forage the winter plants
   around them instead of standing at the centre, and the 460 people who died in the winters on main live through them.
   Herbivores alive on day 240 fell from 4,739 to 4,533 (−4%). The species criteria hold, rabbits at the limit (7 worlds
   without rabbits on day 240, 7 allowed).
