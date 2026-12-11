@@ -71,14 +71,22 @@ public sealed partial class SimulationWorld
             || v.Hunger >= (MindCfg.EatStartNeed + VitalsConfig.MaxNeed) / 2;
     }
 
-    /// <summary>Badly hurt, out in the cold, with a roof to go to and nothing more pressing.</summary>
-    private bool NeedsShelter(EntityState e, long now)
+    /// <summary>
+    /// Badly hurt, out in the cold, with a roof to go to and nothing more pressing. `forRoute`: asked for the route of a walk
+    /// home that is already chosen. The hungry then need no failed food search still on its cooldown: the walk makes no
+    /// search, and with the store empty and nothing to fetch the town centre has no food for them either. (The route is
+    /// searched when its turn comes, a tick or more after the walk was chosen when many set out together, and again when
+    /// the way is blocked or runs by a new danger. A cooldown that ended in between sent the walk past the house to the
+    /// empty store, and the member indoors only after another failed search there.)
+    /// </summary>
+    private bool NeedsShelter(EntityState e, long now, bool forRoute = false)
     {
         if (!BodyCfg.Enabled || !WeatherCfg.Enabled || e.OnTrip || e.TradePartner != 0 || SettlementOf(e) is null) return false;
         if (HouseOf(e) is not { } house || !IsBuilt(house) || house.Cell == Cell(e.X, e.Y)) return false;
         if (SpeciesOf(e) is not { } species || TemperatureAt(Cell(e.X, e.Y), now) >= species.ColdLimit) return false;
         var v = e.Vitals.At(now, options.Vitals);
-        return v.Health < BodyCfg.InjuredRestHealth && (v.Hunger < MindCfg.EatStartNeed || NothingToEat(e, v, now))
+        return v.Health < BodyCfg.InjuredRestHealth
+            && (v.Hunger < MindCfg.EatStartNeed || (forRoute ? NothingToFetch(e, v, now) : NothingToEat(e, v, now)))
             && v.Thirst < MindCfg.DrinkStartNeed; // K38: hungry with nothing to eat, indoors all the same
     }
 

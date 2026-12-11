@@ -62,7 +62,7 @@ public sealed partial class SimulationWorld
         WorkGoal.TradeTravel when e.TradePartner > 0 && e.TradePartner <= settlements.Count =>
             (settlements[e.TradePartner - 1].X, settlements[e.TradePartner - 1].Y),
         // FIX-R4: someone going indoors out of the cold heads for their house; every other return is to the centre.
-        WorkGoal.ReturnHome when SettlementOf(e) is { } home => NeedsShelter(e, tick + 1) ? HomeSpot(e, home) : (home.X, home.Y),
+        WorkGoal.ReturnHome when SettlementOf(e) is { } home => NeedsShelter(e, tick + 1, forRoute: true) ? HomeSpot(e, home) : (home.X, home.Y),
         _ => null,
     };
 

@@ -606,7 +606,7 @@ public sealed partial class SimulationWorld
         {
             case ActionKind.Eat:
             case ActionKind.Drink:
-                if (OnCooldown(e.Mind, kind, now)) return false; // recently unreachable: infeasible for now
+                if (OnCooldown(e.Mind, kind, now) && !(kind == ActionKind.Eat && WakesForStore(e))) return false; // recently unreachable: infeasible for now (K38: but a sleeper by its refilled store gets up)
                 break;
             case ActionKind.Flee:
                 if (threat is null || FleeStep(e, threat) < 0) return false;

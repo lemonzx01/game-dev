@@ -183,19 +183,32 @@ public sealed partial class SimulationWorld
 
     /// <summary>
     /// K38: a town member with nothing to eat that it would go and get: its last food search found nothing in reach (the
-    /// cooldown still runs), its town's store is empty, and it has no food to fetch next. Food to fetch is food in hand that
-    /// the walk home takes to the store (<see cref="TakesFoodHome"/>), or, for a member that would work before it rests
-    /// (<see cref="WorksFirst"/>), food in hand that work delivers and a ripe crop within reach that work harvests. A badly
-    /// hurt, feverish or worn-out member rests rather than work, and children and guards are given no work, so for them
-    /// those do not count: they do not keep it out of bed or out of the cold.
+    /// cooldown still runs), its town's store is empty, and it has no food to fetch next. Food to fetch is food of its own
+    /// in hand (<see cref="HoldsOwnFood"/>), whoever holds it: the walk home takes it to the store, or the member keeps it
+    /// for its work, which delivers it at the centre or feeds its hungry child, now or once a fatigue rest is over
+    /// (<see cref="TakesFoodHome"/>; asking only for the walk home here put a worn-out parent to bed with its child's food
+    /// in hand). For a member that would work before it rests (<see cref="WorksFirst"/>) it is also a trip's or a trade's
+    /// food in hand, which its work carries on, and a ripe crop within reach that work harvests. A badly hurt, feverish or
+    /// worn-out member rests rather than work, and children and guards are given no work, so for them these two do not
+    /// count: they do not keep it out of bed or out of the cold.
     /// Hungry as it is, it may sleep at home and go indoors in the cold rather than stand outside. When the cooldown ends it
     /// gets up to search again once its hunger outweighs the bed it is in (SleepScore + InertiaBonus: from 430k by default).
     /// </summary>
-    private bool NothingToEat(EntityState e, VitalsView v, long now) =>
-        e.Mind.NoFoodUntil > now && SettlementOf(e) is { Food: <= 0 } town && !TakesFoodHome(e, town, v, now)
+    private bool NothingToEat(EntityState e, VitalsView v, long now) => e.Mind.NoFoodUntil > now && NothingToFetch(e, v, now);
+
+    /// <summary>
+    /// K38: the rest of <see cref="NothingToEat"/>, without the failed search: the town's store is empty and the member has
+    /// no food to fetch next. Asked alone where no food search can come first: for a walk home that is already chosen
+    /// (<see cref="NeedsShelter"/>, for its route).
+    /// </summary>
+    private bool NothingToFetch(EntityState e, VitalsView v, long now) =>
+        SettlementOf(e) is { Food: <= 0 } town && !HoldsOwnFood(e)
         && !(WorksFirst(e, v, now) && (CarriesFood(e) || RipeCropInReach(e, town, now)));
 
     private static bool CarriesFood(EntityState e) => e.CarryKind == ResourceKind.Food && e.CarryAmount > 0;
+
+    /// <summary>K38: food in hand that is the member's own load: not a trip's, and not goods for a trade partner.</summary>
+    private static bool HoldsOwnFood(EntityState e) => CarriesFood(e) && !e.OnTrip && e.TradePartner == 0;
 
     /// <summary>
     /// K38: food in hand that the walk home for needs takes to the store (<see cref="HomeForNeedsScore"/>, which
@@ -213,7 +226,7 @@ public sealed partial class SimulationWorld
     /// nothing sends the parent to feed the child.
     /// </summary>
     private bool TakesFoodHome(EntityState e, Settlement home, VitalsView v, long now) =>
-        CarriesFood(e) && !e.OnTrip && e.TradePartner == 0
+        HoldsOwnFood(e)
         && (!WorksFirst(e, v, now) || Math.Max(Math.Abs(e.X - home.X), Math.Abs(e.Y - home.Y)) > AtTownCentre)
         && !(WorksOnceRested(e, v, now) && HungryChild(e, e.X, e.Y) is not null);
 
@@ -233,7 +246,9 @@ public sealed partial class SimulationWorld
     /// K38: a ripe crop in the member's town that its work would harvest (PlanWork's harvest; an empty store has room): one
     /// within the harvest search's reach (PerceptionRadius), or any when the member is on a trip or beyond the town grounds,
     /// as PlanWork then walks it home first. A plot by a danger the member remembers does not count: the harvest search
-    /// keeps clear of it (Paths).
+    /// keeps clear of it (Paths). In a town that keeps no food reserve (BirthFoodReserve 0, not a preset) PlanWork puts
+    /// house work that is wanted before the harvest even on an empty store: the member builds first and harvests after,
+    /// which still feeds it sooner than a night's sleep, so the crop counts there too.
     /// </summary>
     private bool RipeCropInReach(EntityState e, Settlement town, long now)
     {
@@ -249,6 +264,22 @@ public sealed partial class SimulationWorld
         }
         return false;
     }
+
+    /// <summary>
+    /// K38: asleep within a tile of its town centre while the store holds food (Body on: only then does anything sleep). A
+    /// hungry sleeper in its house is got up for a refilled store by the walk home (<see cref="HomeForNeedsScore"/>;
+    /// arriving clears the failed food search), but that walk starts only beyond the centre, and a member with no house
+    /// beds down on the centre tile: it lay beside the food until its cooldown ended, up to 100 ticks. For it Eat may
+    /// start while the cooldown runs. Only where the centre can be walked to from where it lies, so that the search finds
+    /// the store and does not fail into a new cooldown; and the cooldown itself is left alone, so with the store empty
+    /// again there is still no search, and no walk, until it ends. Awake at the centre a member is left to its cooldown,
+    /// as before K38: let through as well, a hungry harvester eats its first load and goes to bed, and the others go
+    /// without (RipeCropsBeforeBed).
+    /// </summary>
+    private bool WakesForStore(EntityState e) =>
+        IsAsleep(e) && SettlementOf(e) is { Food: > 0 } s
+        && Math.Max(Math.Abs(e.X - s.X), Math.Abs(e.Y - s.Y)) <= AtTownCentre
+        && CanWalk(e.X, e.Y, c => c == Cell(s.X, s.Y));
 
     /// <summary>Townsfolk (not on a trade trip) walk to their house, or to their town centre, before sleeping.</summary>
     private bool SleepsAtHome(EntityState e) => SettlementOf(e) is { } s && !e.OnTrip && (e.X, e.Y) != HomeSpot(e, s);
