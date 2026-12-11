@@ -1485,8 +1485,10 @@ villager; the art-pixel period by the phase alignment of colour edges). The page
 (the 240 px of batch 10 at twice the size), on a grid of about 8.1 px, and the buildings are on a grid of 8.5 px
 (1.05x).
 
-**Kept, all still only in the Gemini chat** (the built-in browser saved no download on 2026-12-10, and a download needs
-the owner's go-ahead): 39d (batch 10), 41k, 42, 43 and 44b. File names as in the headings below.
+**Kept:** the tile house 41k, the well 42, the stall 43, the storehouse 44b and a house going up in three stages, 45-47.
+The owner downloaded 42, 43, 44, 44b, 45, 46 and 47 on 2026-12-11 (Gemini's JPEGs, now 1530 x 2720, the size on the
+page); they are committed under the file names in the headings below, saved as PNG with no other change, and each
+measures as on the page (the same boxes to a pixel or two). 41k and 39d (batch 10) are still only in the Gemini chat.
 
 ### 41j. (9:16, Gemini, a redraw of 41i asked in the same chat)
 41i has the size but a full square plan. This asks for a change of plan only, and names the wings by what the viewer
@@ -1554,11 +1556,11 @@ shading, no gradients, no anti-aliased edges, no blur. Light from the upper left
 no frame. Flat solid magenta #FF00FF background with a clear magenta margin so nothing touches the canvas edge.
 ```
 
-Result of 42 (2026-12-11): **kept, to be downloaded.** The villager as in the house pictures (181 x 475 px, the same
-place). The well 1.35 V wide and 1.94 tall (1.3 x 1.8 asked): a fieldstone ring about 1.0 V across with its rim near
-half his height, two posts, a shingle roof, a windlass with rope, crank and bucket. 75 by 108 art px on its own grid
-(8.5 px); 78 by 113 at the people's scale. The real-proportions table gives the well 3 m; drawn true, it is about 2.3 m
-across with its roof and 2.8 m to the ridge, so the table's width goes down when it is imported.
+Result of 42 (2026-12-11): **kept (downloaded 2026-12-11).** The villager as in the house pictures (181 x 475 px, the
+same place). The well 1.35 V wide and 1.94 tall (1.3 x 1.8 asked): a fieldstone ring about 1.0 V across with its rim
+near half his height, two posts, a shingle roof, a windlass with rope, crank and bucket. 75 by 108 art px on its own
+grid (8.5 px); 78 by 113 at the people's scale. The real-proportions table gives the well 3 m; drawn true, it is about
+2.3 m across with its roof and 2.8 m to the ridge, so the table's width goes down when it is imported.
 
 ### 43. `43-market-stall-204-cell.png` (9:16, Gemini, the same chat)
 ```
@@ -1581,12 +1583,12 @@ edges, no blur. Light from the upper left. Nothing else in the picture: no text,
 background with a clear magenta margin so nothing touches the canvas edge.
 ```
 
-Result of 43 (2026-12-11): **kept, to be downloaded.** The villager unchanged. The stall 1.62 V wide and 2.01 tall (2 x
-a little over 2 asked): a trestle counter with bread, a basket of apples, a cheese and two jugs, four posts and a red
-and white striped awning, low at the front (about his height; 2 m asked) and about 1.5 V at the back. 90 by 112 art px
-on its own grid (8.5 px); 94 by 117 at the people's scale.
+Result of 43 (2026-12-11): **kept (downloaded 2026-12-11).** The villager unchanged. The stall 1.62 V wide and 2.01 tall
+(2 x a little over 2 asked): a trestle counter with bread, a basket of apples, a cheese and two jugs, four posts and a
+red and white striped awning, low at the front (about his height; 2 m asked) and about 1.5 V at the back. 90 by 112 art
+px on its own grid (8.5 px); 94 by 117 at the people's scale.
 
-### 44. (9:16, Gemini, a redraw of 40b asked in the same chat)
+### 44. `44-storehouse-204-cell.png` (9:16, Gemini, a redraw of 40b asked in the same chat)
 The storehouse is drawn one cell wide, like the houses, so it takes 40b's size: the largest building that fits the cell.
 ```
 Create a NEW, separate image: redraw the TALL two-storey timber-framed house with the grey slate roof (a picture far
@@ -1610,7 +1612,7 @@ Result of 44 (2026-12-11): a good barn, the door low. The villager as in the oth
 px), not 40b's. The barn 3.01 V wide and 4.77 tall (40b 3.27 x 5.50): dark plank walls with a mid-height rail on a pale
 plinth, a double door with iron strap hinges, ventilation slits under the eaves, a loft hatch with a hoist beam and
 rope in the gable, a steep red clay-tile roof; the wall about 2.2 V at the front corner. The door is 475 px, 1.0 V
-(1.5 asked): it stops under the mid-height rail.
+(1.5 asked): it stops under the mid-height rail. Downloaded with the others on 2026-12-11; 44b replaces it.
 
 ### 44b. `44b-storehouse-204-cell.png` (9:16, Gemini, a redraw of 44 asked in the same chat)
 ```
@@ -1625,10 +1627,76 @@ little wider too. It stays a double door of dark planks with iron strap hinges a
 changes: no ground patch, no cart, no shadow, no text, flat solid magenta #FF00FF background.
 ```
 
-Result of 44b (2026-12-11): **kept as the storehouse, to be downloaded.** The same picture as 44 (the same blob boxes:
-barn 1428 x 2262 px, villager 182 x 475) with the door now 705 px, 1.48 V: it cuts the mid-height rail and ends just
-below the ventilation slits. On its own grid the barn is 168 art px wide and 266 tall; at the people's scale 175 by 277,
-the footprint about 85 % of the 204 px cell.
+Result of 44b (2026-12-11): **kept as the storehouse (downloaded 2026-12-11).** The same picture as 44 (the same blob
+boxes: barn 1428 x 2262 px, villager 182 x 475) with the door now 705 px, 1.48 V: it cuts the mid-height rail and ends
+just below the ventilation slits. On its own grid the barn is 168 art px wide and 266 tall; at the people's scale 175 by
+277, the footprint about 85 % of the 204 px cell.
+
+### 45. `45-site-3-roof-frame-204-cell.png` (9:16, Gemini, a redraw of 39d asked in the same chat)
+The three stages of a house going up (`site_1`-`site_3` in the importer), on the cottage's footprint. The last stage
+first, as a redraw of the finished cottage; then each earlier stage as a redraw of the one before with one thing taken
+away, so that the three share one footing.
+```
+Create a NEW, separate image: redraw the one-storey thatched COTTAGE (a picture far above in this chat: the small
+cottage with cream plaster walls between dark oak beams and a thick straw thatched roof, with the villager in front of
+its right corner) with everything kept exactly the same: the same canvas, the same villager at the same size and place,
+the same pixel size, the same view, the same square footprint in the same place, the same wall height and the same roof
+ridge height. Change only what we see of the building: it is the same cottage while it is still BEING BUILT, a bare
+timber FRAME with no wall filling and no roof covering yet. On a knee-high footing of rough grey fieldstone that runs
+all round the footprint stands the frame of the walls: squared oak corner posts, posts beside the door opening and the
+window openings, horizontal beams at the top of the walls, and diagonal braces in the corners, all of fresh pale-brown
+wood. Between the timbers the walls are open: through them we see the bare brown earth floor inside the footing and the
+posts of the far walls. On top of the walls stands the complete frame of the roof: pairs of pale rafters at even spacing
+rising to a straight ridge beam, tied by a few thin horizontal battens, with nothing on them: no thatch. Through the
+open roof frame we see the rafters of the far slope. A wooden ladder leans against the top beam of the wall that faces
+down-right. The villager stands in front of the right corner as before, with a clear magenta gap: no part of him
+overlaps the frame. 1-pixel dark outlines, limited palette, every art pixel a sharp square block, no smooth shading, no
+gradients, no anti-aliased edges, light from the upper left. Wherever there is no timber, stone or earth floor, the flat
+magenta background shows, also through the open frame. No ground patch outside the footing, no grass, no tools, no
+workers, no scaffolding, no shadow, no text, nothing else in the picture. Flat solid magenta #FF00FF background with a
+clear magenta margin so nothing touches the canvas edge.
+```
+
+Result of 45 (2026-12-11): **kept as the third building stage (downloaded 2026-12-11).** The villager unchanged (182 x
+474 px). A bare timber frame on a grey fieldstone footing: corner posts, door posts, top beams, braces, a full roof
+frame of rafters, ridge beam and battens, an earth floor, a ladder; magenta shows through the frame. 3.09 V wide and
+3.93 tall (39d is 3.96 tall): 171 by 219 art px on its own grid (8.5 px), 179 by 228 at the people's scale.
+
+### 46. `46-site-2-wall-frame-204-cell.png` (9:16, Gemini, a redraw of 45 asked in the same chat)
+```
+Create a NEW, separate image: redraw the bare timber frame of the cottage just above (the last picture) with everything
+kept exactly the same: the same canvas, the same villager at the same size and place, the same pixel size, the same
+view, the same grey fieldstone footing, the same brown earth floor inside it, the same wall frame of posts, top beams
+and corner braces in the same places, and the same ladder. Change ONE thing only: this is an EARLIER stage of the same
+building, and the roof frame is not there yet. Remove the whole roof frame: all the rafters, the ridge beam, the battens
+and the two triangular gable frames at the ends. The building now ends at the horizontal beams that lie on top of the
+wall posts; above those beams there is only the flat magenta background. Put nothing in the roof's place. The ladder
+still leans against the top beam of the wall that faces down-right. Nothing else changes: no ground patch outside the
+footing, no tools, no workers, no shadow, no text, flat solid magenta #FF00FF background, also through the open frame.
+```
+
+Result of 46 (2026-12-11): **kept as the second building stage (downloaded 2026-12-11).** The wall frame of 45 alone, on
+the same footing (the same lower edge to a pixel, 1423 px wide where 45 is 1466 with its eaves), the ladder, the
+villager unchanged. 3.00 V wide and 2.84 tall: 166 by 158 art px on its own grid, 174 by 164 at the people's scale.
+
+### 47. `47-site-1-footing-204-cell.png` (9:16, Gemini, a redraw of 46 asked in the same chat)
+```
+Create a NEW, separate image: redraw the wall frame of the cottage just above (the last picture) with everything kept
+exactly the same: the same canvas, the same villager at the same size and place, the same pixel size, the same view, the
+same grey fieldstone footing in the same place with its door gap, and the same brown earth floor inside it. Change ONE
+thing only: this is the FIRST stage of the same building, and no timber stands yet. Remove the whole wall frame: every
+post, every top beam, every brace, and the ladder. Only the knee-high stone footing with the earth floor inside is left.
+On the earth floor inside the footing lie the building materials, low and neatly stacked: one stack of squared
+pale-brown timber beams, about as long as the man is tall and knee-high, and beside it a small heap of grey fieldstones.
+Nothing is taller than the man's waist. Above the footing there is only the flat magenta background. Nothing else
+changes: no ground patch outside the footing, no tools, no workers, no shadow, no text, flat solid magenta #FF00FF
+background.
+```
+
+Result of 47 (2026-12-11): **kept as the first building stage (downloaded 2026-12-11).** The footing of 46 alone (the
+same box below: 1423 px wide, the same lower edge), with a door gap, an earth floor, a stack of beams and a heap of
+fieldstones; the villager unchanged. 3.00 V wide and 1.90 tall: 166 by 106 art px on its own grid, 174 by 110 at the
+people's scale. The footing is drawn thicker than a house's plinth and stands about 0.5 V high at the front corner.
 
 **What batch 11 shows.**
 - A redraw that names one thing to change keeps the rest of the picture (41k and 44b have their parents' blob boxes to
@@ -1640,7 +1708,9 @@ the footprint about 85 % of the 204 px cell.
 - A new small subject asked for "on the same canvas ... the same villager at the same size and the same place" comes
   with the villager's box unchanged and on the buildings' grid (42, 43): this chat's villager now sets the scale for
   further pieces.
-- The order of the kept pictures in the chat, from its end: 44b (last), 44, 43, 42, 41k, 41j, 41i, 41b, 41, 39d (the
-  tenth from the end).
+- Taking things away works as well as changing them: 46 and 47 keep 45's footing to the pixel. A subject with open
+  parts (a frame) came with clean magenta between its timbers.
+- Still in the chat only: 41k, the later of the two L-shaped stone houses with the red tile roof (its door reaches the
+  eaves), and 39d, the thatched cottage with the villager, the last cottage before the tile-roofed houses begin.
 - Still to draw at this scale: the ground cells (204 x 102 px diamonds) and, if wanted, the rest of `04-town.png` (the
   dock with its boat, the hay cart).

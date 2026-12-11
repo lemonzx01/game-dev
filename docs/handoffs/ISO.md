@@ -30,16 +30,20 @@ Task ID: ISO | agent: Claude Code (Antigravity drew the art and made a first imp
 - All 7 Godot acceptances pass.
 
 ## Next step
-- **Art session, 2026-12-11 evening (Gemini web, prompts 41j-44b, batch 11 of the prompts doc).** The owner: image
-  generation goes to Gemini. Four pieces kept, all at the scale of 40b and 39d (the same villager, 58 art px, in every
-  picture): the L-shaped tile house 41k (3.03 x 4.05 villager heights, 90 % of the asked height, the door as tall as a
-  person), the well 42 (1.35 x 1.94), the market stall 43 (1.62 x 2.01) and the storehouse 44b, a plank barn of 40b's
-  kind (3.01 x 4.77, a cart door 1.48 villager heights tall). They and 39d are still only in the Gemini chat "Pixel Art
-  Dragon Sheet" (from its end: 44b, 44, 43, 42, 41k, 41j, 41i, 41b, 41, 39d), to be saved into
-  `Assets/Source/iso-art-2026-12-08/` as `41k-house-tile-204-cell.png`, `42-well-204-cell.png`,
-  `43-market-stall-204-cell.png`, `44b-storehouse-204-cell.png` and `39d-cottage-204-cell.png`; a download needs the
-  owner's go-ahead (asked 2026-12-11). Then import the houses, the well, the stall and the storehouse on 204 px cells.
-  Still to draw at this scale: the ground cells.
+- **Art session, 2026-12-11 evening (Gemini web, prompts 41j-47, batch 11 of the prompts doc).** The owner: image
+  generation goes to Gemini. Kept, all at the scale of 40b and 39d (the same villager, 58 art px, in every picture): the
+  L-shaped tile house 41k (3.03 x 4.05 villager heights, 90 % of the asked height, the door as tall as a person), the
+  well 42 (1.35 x 1.94), the market stall 43 (1.62 x 2.01), the storehouse 44b, a plank barn of 40b's kind (3.01 x 4.77,
+  a cart door 1.48 villager heights tall), and a house going up in three stages on one footing: 47 the footing with
+  stacked timber and stones, 46 the wall frame, 45 the wall and roof frame (3.0-3.1 wide; 1.90, 2.84 and 3.93 tall).
+  The owner downloaded 42, 43, 44 (the storehouse with a low door), 44b, 45, 46 and 47 that evening (1530 x 2720 JPEGs):
+  they are committed in `Assets/Source/iso-art-2026-12-08/` as `42-well-204-cell.png`, `43-market-stall-204-cell.png`,
+  `44-storehouse-204-cell.png`, `44b-storehouse-204-cell.png`, `45-site-3-roof-frame-204-cell.png`,
+  `46-site-2-wall-frame-204-cell.png` and `47-site-1-footing-204-cell.png`, the same pixels saved as PNG. Still only in
+  the Gemini chat "Pixel Art Dragon Sheet": 41k (the later of the two L-shaped stone houses with a red tile roof) and
+  39d (the thatched cottage), to be saved as `41k-house-tile-204-cell.png` and `39d-cottage-204-cell.png`. Then import
+  the houses, the building stages, the well, the stall and the storehouse on 204 px cells. Still to draw at this scale:
+  the small scenery (bushes, stump, boulders, reeds), the crops and the ground cells.
 - **Art session, 2026-12-10 morning (Gemini web, prompts 39c-41i, batch 10 of the prompts doc).** Kept: the two-storey
   slate house 40b (92 % of the asked height, walls 2.8 villager heights as asked, the door as tall as a person, a nearly
   square footprint) and the one-storey thatched cottage 39d (88 %, the door about a person's height; better than 39).
