@@ -1816,6 +1816,35 @@ are 314-322 px tall, 0.66-0.68 V (1.1 m, as asked). The end posts are 2.42 V apa
 350 and 400 px, 47, 41 and 47 art px. A cell's edge is 102 px across at the people's scale, about 2.2 bays, so the
 importer lays a fence by bays (post to post), not one piece per cell edge.
 
+### 51. (asked as 16:9; Gemini, the same chat; not kept)
+A whole field cell: 204 x 102 px is wider than the 9:16 canvas of this chat at the people's scale, so a wide canvas was
+asked for.
+```
+Create a NEW, separate image, this time on a WIDE landscape 16:9 canvas (the earlier pictures were tall), in the same
+pixel art style, with the same big art pixels, the same 2:1 isometric view and the same villager. The villager is drawn
+exactly as before, with the same number of art pixels: on this wide canvas he is one third of the canvas height tall,
+and he stands at the lower right, idle, facing down-right. The picture shows ONE square FIELD PLOT of ripe wheat, drawn
+at TRUE SIZE next to him. The plot is a square patch of farmland which the isometric view shows as a diamond (a rhombus
+exactly twice as wide as it is tall): it is three and a half times the man's height wide from its left corner to its
+right corner, and half that from its top corner to its bottom corner. The whole diamond is covered by a dense stand of
+ripe golden wheat in straight rows that run parallel to the diamond's upper-left edge; the wheat is 0.65 m tall, so it
+reaches just above the man's knee, with heavy pale ears, and between the rows a little dark brown soil shows. The four
+edges of the plot are straight and clean and the wheat stops exactly at them, so that plots can be set side by side. The
+plot lies in the left and middle of the canvas; the villager stands clear of it with a magenta gap. Nothing beyond the
+plot: no other ground, no grass, no fence, no path, no tools, no shadow. Pixel art: limited palette, 1-pixel dark
+outlines, every art pixel a sharp square block, no smooth shading, no gradients, no anti-aliased edges, no blur. Light
+from the upper left. No text, no labels, no frame. Flat solid magenta #FF00FF background with a clear magenta margin so
+nothing touches the canvas edge.
+```
+
+Result of 51 (2026-12-11): **not kept: another scale.** The canvas stayed 9:16 (1530 x 2720: the chat's ratio setting
+decides, not the prompt), and to fit the plot the tool drew another, smaller villager: 250 px tall on a 5.66 px grid,
+44 art px. The plot is a clean diamond of ripe wheat on a thin soil edge, 1418 x 828 px, 250 by 146 art px, 5.7 of that
+villager's heights wide (3.5 asked), the wheat about 0.4 of his height. So a whole cell does not fit this chat's canvas
+at the people's scale, as reckoned. Its art pixels could be used one to one as a wheat texture (a 204 x 102 px cell cut
+from the middle; the wheat is then about 0.5 m against the 58 px villager), which is the importer's choice, not a kept
+sprite.
+
 **What batch 11 shows.**
 - A redraw that names one thing to change keeps the rest of the picture (41k and 44b have their parents' blob boxes to
   the pixel). The door that a size complaint did not move (41b) moved when the prompt said where its top edge goes: up
@@ -1833,9 +1862,9 @@ importer lays a fence by bays (post to post), not one piece per cell edge.
 - A box is not a size for a low, wide object: its height in the picture includes half the depth of its footprint. Read
   the height of a bush, a stump or a rock off the picture.
 - Still in the chat only: 41k, the later of the two L-shaped stone houses with the red tile roof (its door reaches the
-  eaves); 39d, the thatched cottage with the villager, the last cottage before the tile-roofed houses begin; and the
-  last five pictures of the chat, of which 48c (the third from the end: bushes and a low stump), 49 (boulders and
-  reeds) and 50 (the fence, the last) are kept.
+  eaves); 39d, the thatched cottage with the villager, the last cottage before the tile-roofed houses begin; and, of
+  the chat's last six pictures, 48c (the fourth from the end: bushes and a low stump), 49 (boulders and reeds) and 50
+  (the fence). The last, 51, is the wheat field that is not kept.
 - Still to draw at this scale: the crops and the ground cells. A 204 x 102 px diamond is wider than this chat's canvas
-  (about 180 art px across), so they need another layout: plants and ground texture that the renderer repeats, or a
-  16:9 canvas. The game draws neither `04-town.png`'s dock (the importer cuts it; nothing uses it) nor its hay cart.
+  (about 180 art px across), and a prompt does not change the canvas (51), so they need another layout: plants and
+  ground texture that the renderer repeats, or the chat's ratio set to 16:9 with the villager's size checked. The game draws neither `04-town.png`'s dock (the importer cuts it; nothing uses it) nor its hay cart.
