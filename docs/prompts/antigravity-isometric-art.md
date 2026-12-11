@@ -1868,3 +1868,231 @@ sprite.
   (about 180 art px across), and a prompt does not change the canvas (51), so they need another layout: plants and
   ground texture that the renderer repeats, or the chat's ratio set to 16:9 with the villager's size checked. The game
   draws neither `04-town.png`'s dock (the importer cuts it; nothing uses it) nor its hay cart.
+
+## Batch 12 (2026-12-11): field plots and ground cells on a 16:9 canvas in Gemini
+
+A whole 204 x 102 px cell is wider than the 9:16 canvas of batch 11 at the people's scale, and a prompt does not change
+the canvas (51). The ratio is a setting of the chat's prompt box (the button "aspect ratio" beside the style menu: 1:1,
+9:16, 3:4, 4:3, 16:9). Set to 16:9 it gives 2720 x 1530 px pictures in the same chat ("Pixel Art Dragon Sheet"), on the
+same 8.5 px grid as batch 11's buildings and scenery: 320 x 180 art px, enough for one cell and the villager. All of
+batch 12 is drawn with that setting, text only; it stays at 16:9 until someone sets it back.
+
+**What the layout gives.** The tool draws the plot as a diamond 1888 px wide and 978 px tall, 222 by 115 art px on the
+8.5 px grid, where 204 by 102 was asked (3.5 villager heights wide, half that tall). It is a little steeper than 2:1 and
+the same above and below: its side tips are at y 888, its upper corner at (1360, 399) and its lower corner at (1360,
+1377). The villager is 425 px tall, 50 art px, where 58 was asked. So sizes in batch 12 are read in art px on the
+picture's own grid, not against the villager in it. Asked to draw the picture again with one thing changed, the tool
+keeps the diamond and the villager to within a pixel or two through the whole batch (the plot x 416-2303 with its lower
+corner at y 1376-1377; the villager x 2251-2414, y 951-1377), so one cut serves every picture: a 204 x 102 px cell at
+one art px per game px, from the lower corner upward for the crops (the front rim and the stalks' feet stay) and from
+the middle for flat ground. A true 2:1 cell of 204 x 102 art px lies wholly inside the drawn diamond. The drawn edges
+rise 0.518 px per px; the furrows and the seedling rows (55, 54) rise about 0.508, nearer a true 2:1 edge (0.5): under 1
+art px of drift along one edge of a cell.
+
+The boxes below are read off the stored files with one test for the background (red and blue over 170, green under 110);
+for the pictures that are still only in the chat they are read in the page, which gives the same boxes to a pixel or
+two.
+
+### 52. `52-crop-ripe-204-cell.png` (16:9, Gemini)
+```
+Create a NEW, separate image. Its canvas is now WIDE, landscape 16:9 (the earlier pictures were tall). Same pixel art
+style, the same big art pixels, the same 2:1 isometric view and the same villager as in the tall pictures of this chat.
+The villager is drawn exactly as before, with the same number of art pixels (58 art pixels tall): on this wide canvas
+that makes him a little less than one third of the canvas height. He stands at the lower right, idle, facing down-right.
+The picture shows ONE square FIELD PLOT of ripe wheat, drawn at TRUE SIZE next to him. The plot is a square patch of
+farmland which the isometric view shows as a diamond (a rhombus exactly twice as wide as it is tall): it is three and a
+half times the man's height wide from its left corner to its right corner, and half that from its top corner to its
+bottom corner. The whole diamond is covered by a dense stand of ripe golden wheat in straight rows that run parallel to
+the diamond's upper-left edge; the wheat is 0.65 m tall, so it reaches just above the man's knee, with heavy pale ears,
+and between the rows a little dark brown soil shows. The four edges of the plot are straight and clean and the wheat
+stops exactly at them, so that plots can be set side by side. The plot lies in the left and middle of the canvas; the
+villager stands clear of it with a magenta gap. Nothing beyond the plot: no other ground, no grass, no fence, no path,
+no tools, no shadow. Pixel art: limited palette, 1-pixel dark outlines, every art pixel a sharp square block, no smooth
+shading, no gradients, no anti-aliased edges, no blur. Light from the upper left. No text, no labels, no frame. Flat
+solid magenta #FF00FF background with a clear magenta margin so nothing touches the canvas edge.
+```
+
+Result of 52 (2026-12-11): **kept (downloaded 2026-12-11).** 2720 x 1530 px, on the 8.5 px grid. The plot's blob is 1888
+x 1131 px (x 416-2303, y 246-1376): the diamond of the layout note with a thin dark soil rim along its two front edges,
+and the wheat standing 18 art px above the diamond's upper corner (y 246 against y 399 on the bare tiles), a little over
+0.5 m at 34 px a metre (0.65 m asked). Dense golden ears in rows, clean straight edges. The villager is 162 x 425 px, 50
+art px tall on the same grid, clear of the plot at the lower right.
+
+### 53. `53-crop-tall-204-cell.png` (16:9, Gemini, the same picture with the crop changed)
+```
+Good. Draw this last picture again and change ONLY the crop. Everything else stays exactly as it is: the same wide 16:9
+canvas, the same plot with its four corners in the same places and the same thin dark soil rim along its two front
+edges, the same villager in the same place at the same size, the same pixel art style with the same big art pixels, the
+same magenta background. The wheat is now HALF GROWN AND GREEN: a dense stand of fresh green wheat, two thirds as tall
+as the ripe wheat was (it reaches the middle of the man's shin), thin green blades with small pale green ears just
+forming, no gold and no yellow anywhere, in the same straight rows, with a little more dark brown soil showing between
+the rows than before. The stand covers the whole diamond and stops exactly at its four straight edges. Nothing else in
+the picture. Pixel art: limited palette, 1-pixel dark outlines, every art pixel a sharp square block, no smooth shading,
+no gradients, no anti-aliased edges, no blur. No text. Flat solid magenta #FF00FF background.
+```
+
+Result of 53 (2026-12-11): **kept (downloaded 2026-12-11).** The same diamond and villager (the plot x 416-2303, its
+lower corner at y 1376; the villager 162 x 426 px in the same place). The blob is 1097 px tall, 34 px less than 52's:
+the green stand is 14 art px above the upper corner, about three quarters of the ripe wheat's height (two thirds asked).
+Green blades and pale green ears, no yellow.
+
+### 54. `54-crop-young-204-cell.png` (16:9, Gemini, the same picture with the crop changed)
+```
+Good. Draw this picture once more and again change ONLY the crop. Everything else stays exactly as it is: the same wide
+16:9 canvas, the same plot with its four corners in the same places and the same thin dark soil rim along its two front
+edges, the same villager in the same place at the same size, the same pixel art style with the same big art pixels, the
+same magenta background. The wheat has now JUST COME UP: the whole diamond is dark brown tilled soil with shallow
+furrows, and on it stand straight rows of short bright green seedlings, small tufts of two or three thin blades each,
+only ankle-high (one fifth as tall as the ripe wheat was), with broad strips of bare brown soil between the rows, so
+that the plot reads as brown earth with thin green lines. The rows run parallel to the diamond's upper-left edge, as
+before. The soil covers the whole diamond and stops exactly at its four straight edges. Nothing else in the picture.
+Pixel art: limited palette, 1-pixel dark outlines, every art pixel a sharp square block, no smooth shading, no
+gradients, no anti-aliased edges, no blur. No text. Flat solid magenta #FF00FF background.
+```
+
+Result of 54 (2026-12-11): **kept (downloaded 2026-12-11).** The same diamond and villager again. The blob is 979 px
+tall, the bare diamond's height: tilled brown soil in furrows with rows of green seedling tufts, which do not rise above
+the upper corner.
+
+### 55. `55-ground-farmland-204-cell.png` (16:9, Gemini, the same picture as a ground tile)
+```
+Good. Now the same picture as a GROUND TILE. Everything stays exactly as it is: the same wide 16:9 canvas, the same
+diamond with its four corners in the same places, the same villager in the same place at the same size, the same pixel
+art style with the same big art pixels, the same magenta background. The diamond is now FLAT GROUND with nothing
+standing on it: BARE TILLED FARMLAND, dark brown ploughed soil in straight shallow furrows that run parallel to the
+diamond's upper-left edge, lighter brown ridges and darker furrow lines, a few small clods and pebbles, no plants at
+all. The texture is even over the whole diamond and runs unchanged right up to its four straight edges: no rim, no
+border, no outline, no darker or lighter band along the edges, no thickness and no side faces, because the tile will be
+laid side by side with copies of itself. Nothing else in the picture. Pixel art: limited palette, every art pixel a
+sharp square block, no smooth shading, no gradients, no anti-aliased edges, no blur. No text. Flat solid magenta #FF00FF
+background.
+```
+
+Result of 55 (2026-12-11): **kept (downloaded 2026-12-11).** The diamond alone, flat, 1888 x 979 px (x 416-2303, y
+399-1377), with no rim and no side faces; the villager as before. Brown furrow bands with clods and a few pebbles. At
+full size the bands read a little like planks, at the game's scale as tilled soil.
+
+### 56. `56-ground-grass-a-204-cell.png` (16:9, Gemini, the same picture with another ground)
+```
+Good. The same picture again with another ground. Everything stays exactly as it is: the same wide 16:9 canvas, the same
+diamond with its four corners in the same places, the same villager in the same place at the same size, the same pixel
+art style with the same big art pixels, the same magenta background. The diamond is now SHORT MEADOW GRASS seen from
+above: an even carpet of mid-green grass made of small blade tufts in three close greens, with a few slightly lighter
+and slightly darker patches so that it does not look flat, and nothing else: no flowers, no stones, no bare soil, no
+path. The texture is even over the whole diamond and runs unchanged right up to its four straight edges: no rim, no
+border, no outline, no darker or lighter band along the edges, no thickness and no side faces, because the tile will be
+laid side by side with copies of itself. Nothing else in the picture. Pixel art: limited palette, every art pixel a
+sharp square block, no smooth shading, no gradients, no anti-aliased edges, no blur. No text. Flat solid magenta #FF00FF
+background.
+```
+
+Result of 56 (2026-12-11): **kept (downloaded 2026-12-11).** The same flat diamond (1888 x 979 px). Meadow grass in
+small blade tufts with a few lighter patches, nothing else on it.
+
+### 57. `57-ground-grass-b-204-cell.png` (16:9, Gemini, the same picture with another ground)
+```
+Good. The same picture again with a second kind of grass. Everything stays exactly as it is: the same wide 16:9 canvas,
+the same diamond with its four corners in the same places, the same villager in the same place at the same size, the
+same pixel art style with the same big art pixels, the same magenta background. The diamond is now MEADOW GRASS WITH
+WILDFLOWERS seen from above: the same mid-green grass carpet as in the last picture, in the same greens, but with other
+tufts and patches, and scattered over it about fifteen tiny wildflowers, single white and yellow dots one or two art
+pixels wide, and a few clover leaves; no stones, no bare soil, no path. The texture is even over the whole diamond and
+runs unchanged right up to its four straight edges: no rim, no border, no outline, no darker or lighter band along the
+edges, no thickness and no side faces, because the tile will be laid side by side with other grass tiles. Nothing else
+in the picture. Pixel art: limited palette, every art pixel a sharp square block, no smooth shading, no gradients, no
+anti-aliased edges, no blur. No text. Flat solid magenta #FF00FF background.
+```
+
+Result of 57 (2026-12-11): **kept, to be downloaded.** The same flat diamond and villager (read in the page: the plot x
+417-2302, y 400-1376). The grass of 56 with white and yellow flower dots scattered over it and a few clover leaves.
+
+### 58. `58-ground-grass-c-204-cell.png` (16:9, Gemini, the same picture with another ground)
+```
+Good. The same picture again with a third kind of grass. Everything stays exactly as it is: the same wide 16:9 canvas,
+the same diamond with its four corners in the same places, the same villager in the same place at the same size, the
+same pixel art style with the same big art pixels, the same magenta background. The diamond is now ROUGH GRASS seen from
+above: the same mid-green grass carpet in the same greens, but rougher, with about ten taller darker tufts, a few dry
+yellowish blades and four or five small grey pebbles lying in it; no flowers, no bare soil, no path. The texture is even
+over the whole diamond and runs unchanged right up to its four straight edges: no rim, no border, no outline, no darker
+or lighter band along the edges, no thickness and no side faces, because the tile will be laid side by side with other
+grass tiles. Nothing else in the picture. Pixel art: limited palette, every art pixel a sharp square block, no smooth
+shading, no gradients, no anti-aliased edges, no blur. No text. Flat solid magenta #FF00FF background.
+```
+
+Result of 58 (2026-12-11): **kept, to be downloaded.** The same flat diamond and villager (read in the page: the plot x
+417-2302, y 400-1376). Rougher grass: taller dark tufts, dry yellowish blades and a few small grey pebbles.
+
+### 59. `59-ground-forest-204-cell.png` (16:9, Gemini, the same picture with another ground)
+```
+Good. The same picture again with another ground. Everything stays exactly as it is: the same wide 16:9 canvas, the same
+diamond with its four corners in the same places, the same villager in the same place at the same size, the same pixel
+art style with the same big art pixels, the same magenta background. The diamond is now FOREST FLOOR seen from above:
+dark, shaded ground under trees, a carpet of dark green moss and low undergrowth mixed with brown fallen leaves, a few
+twigs and small fern leaves, clearly darker and browner than the meadow grass; no tree trunks, no stumps, no stones
+bigger than a pebble, no path. The texture is even over the whole diamond and runs unchanged right up to its four
+straight edges: no rim, no border, no outline, no darker or lighter band along the edges, no thickness and no side
+faces, because the tile will be laid side by side with copies of itself. Nothing else in the picture. Pixel art: limited
+palette, every art pixel a sharp square block, no smooth shading, no gradients, no anti-aliased edges, no blur. No text.
+Flat solid magenta #FF00FF background.
+```
+
+Result of 59 (2026-12-11): **kept (downloaded 2026-12-11).** The same flat diamond (1888 x 978 px, y 400-1377). Dark
+brown ground with fallen leaves, twigs, moss patches and small ferns, clearly darker and browner than the grass.
+
+### 60. `60-ground-rock-204-cell.png` (16:9, Gemini, the same picture with another ground)
+```
+Good. The same picture again with another ground. Everything stays exactly as it is: the same wide 16:9 canvas, the same
+diamond with its four corners in the same places, the same villager in the same place at the same size, the same pixel
+art style with the same big art pixels, the same magenta background. The diamond is now BARE ROCK seen from above: flat
+ground of weathered grey stone, large irregular slabs in three close greys with darker cracks between them, a few small
+loose stones, and a little dull green lichen in some of the cracks; no grass, no soil, no boulders or rocks standing up,
+nothing taller than a pebble. The texture is even over the whole diamond and runs unchanged right up to its four
+straight edges: no rim, no border, no outline, no darker or lighter band along the edges, no thickness and no side
+faces, because the tile will be laid side by side with copies of itself. Nothing else in the picture. Pixel art: limited
+palette, every art pixel a sharp square block, no smooth shading, no gradients, no anti-aliased edges, no blur. No text.
+Flat solid magenta #FF00FF background.
+```
+
+Result of 60 (2026-12-11): **kept (downloaded 2026-12-11).** The same flat diamond (1888 x 978 px). Grey slabs with dark
+cracks, small loose stones and a little lichen. It reads as cracked flat rock, close to flagstones.
+
+### 61. `61-ground-snow-204-cell.png` (16:9, Gemini, the same picture with another ground)
+```
+Good. The same picture again with another ground. Everything stays exactly as it is: the same wide 16:9 canvas, the same
+diamond with its four corners in the same places, the same villager in the same place at the same size, the same pixel
+art style with the same big art pixels, the same magenta background. The diamond is now SNOW seen from above: a blanket
+of white snow lying on flat ground, white with pale blue-grey shading in a few low soft drifts and hollows, a scatter of
+tiny pale blue specks, and three or four dry grass tips poking through; no rocks, no bare soil, no footprints, no ice.
+It must stay clearly white and clearly different from the magenta background. The texture is even over the whole diamond
+and runs unchanged right up to its four straight edges: no rim, no border, no outline, no darker or lighter band along
+the edges, no thickness and no side faces, because the tile will be laid side by side with copies of itself. Nothing
+else in the picture. Pixel art: limited palette, every art pixel a sharp square block, no smooth shading, no gradients,
+no anti-aliased edges, no blur. No text. Flat solid magenta #FF00FF background.
+```
+
+Result of 61 (2026-12-11): **kept (downloaded 2026-12-11).** The same flat diamond (1888 x 978 px, y 399-1376). White
+snow with pale blue-grey drifts, tiny specks and three dry grass tufts. The blob has as many pixels as the other tiles'
+(930,365; they have 929,373 to 932,448), so the background test takes no snow.
+
+### 62. `62-ground-shallow-204-cell.png` (16:9, Gemini, the same picture with another ground)
+```
+Good. The same picture again with another ground. Everything stays exactly as it is: the same wide 16:9 canvas, the same
+diamond with its four corners in the same places, the same villager in the same place at the same size, the same pixel
+art style with the same big art pixels, the same magenta background. The diamond is now SHALLOW WATER seen from above:
+calm, clear, light turquoise-blue water lying flat, the pale sandy bottom showing through in a few lighter patches,
+short lighter wavy ripple lines scattered evenly over it and a few tiny white glints; no big waves, no foam, no shore,
+no rocks, no plants, no fish. The texture is even over the whole diamond and runs unchanged right up to its four
+straight edges: no rim, no border, no outline, no darker or lighter band along the edges, no thickness and no side
+faces, because the tile will be laid side by side with copies of itself. Nothing else in the picture. Pixel art: limited
+palette, every art pixel a sharp square block, no smooth shading, no gradients, no anti-aliased edges, no blur. No text.
+Flat solid magenta #FF00FF background.
+```
+
+Result of 62 (2026-12-11): **kept, to be downloaded.** The same flat diamond and villager (read in the page: the plot x
+416-2303, y 400-1376). Light turquoise water with white ripple lines and pale sandy patches showing through.
+
+**Where batch 12 stands.**
+- In the repository (the owner's downloads, the same pixels saved as PNG): 52, 53, 54 (the wheat plot ripe, half grown
+  and just come up), 55 (bare farmland), 56 (meadow grass), 59 (forest floor), 60 (rock) and 61 (snow).
+- Kept and still only in the chat: 57 (grass with wildflowers), 58 (rough grass) and 62 (shallow water).
+- Still to draw: deep water, a path, sand and mud.
