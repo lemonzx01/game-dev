@@ -1867,4 +1867,5 @@ sprite.
   (the fence). The last, 51, is the wheat field that is not kept.
 - Still to draw at this scale: the crops and the ground cells. A 204 x 102 px diamond is wider than this chat's canvas
   (about 180 art px across), and a prompt does not change the canvas (51), so they need another layout: plants and
-  ground texture that the renderer repeats, or the chat's ratio set to 16:9 with the villager's size checked. The game draws neither `04-town.png`'s dock (the importer cuts it; nothing uses it) nor its hay cart.
+  ground texture that the renderer repeats, or the chat's ratio set to 16:9 with the villager's size checked. The game
+  draws neither `04-town.png`'s dock (the importer cuts it; nothing uses it) nor its hay cart.
