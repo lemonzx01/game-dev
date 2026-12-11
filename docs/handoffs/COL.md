@@ -47,7 +47,8 @@ All seven criteria are met on the final code (measured again on 2026-12-12 with 
    - no more than main before colonies (0.119 against 0.152 ms a step, the same work);
    - 1.12 times main over the whole run (0.725 against 0.646 ms; 2.45 times before the third review's fix);
    - 1.55 times main over days 161–240, with 2.4 times the people (3.6 times before);
-   - the worst p99 of a day was 92.9 ms on one day (main 16.5), not looked into.
+   - the worst p99 of a day was 92.9 ms on one day (main 16.5): a pause of the machine, not the world (the same world's
+     other run has no such days; see the report).
 
 The 20 worlds ran on the build after the first review. The second review's fixes do not change the realism preset: the
 final build's seed-3 daily state hashes over 160 days are byte-identical to that build's, straight and reloading.
@@ -109,7 +110,7 @@ has reviewed these fixes.
 ## Unresolved
 - **From the third review, for the owner:** whether a tamer's own wolf should follow it to a colony (K34 keeps it the
   parent's and feared); the reviewer's other cost proposals (plan work once per start, house lists per town) are not
-  taken; one day's slowest 1% of steps reached 93 ms in the timing run and was not looked into.
+  taken.
 - **Rabbits are near their limit:** 6 worlds without rabbits (7 in the first measurement) against main's 5, with a
   limit of main + 2. Rabbits alive are not fewer (311 against 267).
 - **Ruins still do not happen:** every colony lived, and no town fell in 240 days. Migration now happens (4,966 R5 moves

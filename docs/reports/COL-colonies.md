@@ -101,7 +101,9 @@ the machine ran main at 0.646 ms a step, against 0.380 in the first measurement,
 - Over days 1–80, before any colony, COL measured 0.119 against main's 0.152 ms: the same work, so that gap is noise.
 - A person costs 2.42 µs a step against main's 3.68.
 - The slowest day averaged 7.4 ms a step (main 3.8). The slowest 1% of a day's steps reached 92.9 ms on one day (main
-  16.5); that tail was not looked into.
+  16.5). That was seed 1's days 170–172 (means 7.4, 6.5 and 5.0 ms), and it is the machine, not the world: the same
+  world on the same build, run among four others, took 1.2–1.4 ms a step on those days with a p99 of at most 3.3 ms.
+  Seed 1's +13.5% includes those three days; without their excess it is about +1%.
 
 The colony pass itself is bounded (BoundedWork) and runs at most once every 28 days in a town. The third review found
 where the first measurement's extra cost went (finding 1).
@@ -249,8 +251,7 @@ After these fixes: 17 COL groups, full suite 285/285. The 133 earlier mutations 
   famine die-offs (K38); the fix for those is on its own branch (`fix/K38-famine`), not here.
 - **Wolves still die out on every world (K36)**, a little earlier on 3.
 - **Steps grow heavier with the people:** late in a run a COL world steps 1.55 times slower than main with 2.4 times
-  the people (3.6 times before a town kept its house site). One day's slowest 1% of steps reached 93 ms in the timing
-  run; not looked into.
+  the people (3.6 times before a town kept its house site).
 - **Ruins still do not happen:** no ruin in 240 days on 20 worlds, because every colony lived. Migration now happens.
   What a failed colony should become (K22) stays the owner's question.
 - **The 8-town cap is reached on 19 of 20 worlds**, between day 168 and 231. After that, towns again stop growing once
