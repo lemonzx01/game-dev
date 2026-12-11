@@ -51,27 +51,44 @@ population falls by at least 10, or by at least 8%.
   hurt in the cold. "Nothing to eat" means all of these:
   - its last food search found nothing in reach (the cooldown still runs);
   - its town's store is empty;
-  - it holds no food that the walk home takes to the store (above);
+  - it holds no food of its own (a trip's food and goods for a trade partner are not its own): the walk home takes its
+    own food to the store (above), or its work delivers it at the centre or feeds its hungry child from it, now or once
+    a fatigue rest is over;
   - if work comes before rest for it (a worker, not a child or guard; not badly hurt, feverish or worn out), it holds no
-    food that work delivers, and its town has no ripe crop that work would harvest from where it is: within the harvest
-    search's 8 tiles, or anywhere once it is beyond the town grounds or on a trip, as work walks it home first. A plot by
-    a danger it remembers does not count: the harvest search keeps clear of it.
+    food at all (its work carries a trip's or a trade's food on), and its town has no ripe crop that work would harvest
+    from where it is: within the harvest search's 8 tiles, or anywhere once it is beyond the town grounds or on a trip,
+    as work walks it home first. A plot by a danger it remembers does not count: the harvest search keeps clear of it.
 
   With food in the store, food it would fetch or a crop it would harvest, it eats, delivers or harvests first, as
   before. A badly hurt, feverish or worn-out member rests rather than work, so a ripe crop does not keep it out of bed
-  or out of the cold. Food in its hands does, until the walk home has put it in the store (above), unless it is trade
-  cargo or a worn-out parent holds it for its hungry child.
+  or out of the cold, and neither does a trip's or a trade's food in its hands. Its own food in its hands does, whoever
+  holds it: the walk home puts it in the store (above), and a worn-out parent that keeps it for its hungry child rests
+  and then feeds the child. (Until the sixth review the rule asked here only whether the walk home would take the food,
+  and such a parent could be put to bed with the food in hand.)
 - Asleep, it gets up to search again when the cooldown ends, once its hunger outweighs the bed it is in (Sleep 280 plus
   the running action's 150: from hunger 430,000).
 - Indoors out of the cold, hungry with nothing to eat and not yet recovered, it rests on to RecoveredHealth, as the fed
   do (FIX-R4). Each futile search gets it up; it lies down again instead of going back out at InjuredRestHealth.
+- A walk indoors keeps its route. The route of a walk home is searched when its turn comes (two long routes a tick, so
+  a tick or more after the walk was chosen when many set out together) and again when the way is blocked or runs by a
+  new danger. For the route the hungry need no failed food search still on its cooldown, only an empty store and
+  nothing to fetch; the walk itself is still chosen only after a failed search. A cooldown that ended in between used
+  to send the walk past the house to the empty store, and the member indoors only after another failed search there.
+- A hungry sleeper within a tile of its town centre gets up for a refilled store at once, as one asleep in its house
+  does. The housed sleeper is got up by the walk home, which starts only beyond the centre; a member with no house beds
+  down on the centre tile and lay beside the food until its cooldown ended, up to 100 ticks. For it a food search may
+  start while the cooldown runs: asleep only, while the store holds food, and only where it can walk to the centre
+  from where it lies, so that the search finds the store. The cooldown itself is left alone (with the store empty again
+  there is no search until it ends), a water search still waits for its own cooldown, and a member awake at the centre
+  is left to its cooldown, as on main (Still open).
 
 Food in hand, ripe crops and the rest-on came from the first review; the work-before-rest rule, the reach and the child
 from the second; the resting carrier, the trip and the remembered danger from the third; the worn-out parent from the
-fourth (see Review below).
+fourth; the route of the walk indoors, the sleeper by the town centre and own food as food to fetch from the sixth, the
+review by another agent (see Review below).
 
 ## Tests
-Group K38 has 28 cases, with Body on unless stated:
+Group K38 has 39 cases, with Body on unless stated:
 - A hungry member 5 or 9 tiles out is not sent back to an empty store.
 - Coming home to an empty store keeps the food-search cooldown; a stocked store still clears it.
 - A hungry member with no food in reach sleeps at home and wakes to search about every 100 ticks. When the store is
@@ -91,7 +108,9 @@ Group K38 has 28 cases, with Body on unless stated:
 - A hungry wild deer with nothing to eat roams in its sleep window: the rule is for town members.
 - Default options (Body off): coming home leaves the food-search cooldown alone.
 - Badly hurt and hungry in the cold with a ripe crop: indoors at once; healed past InjuredRestHealth it gets up and
-  harvests. A copy saved and loaded indoors lives the same life, checked every 25 ticks.
+  harvests, before it reaches RecoveredHealth: the crop is food to fetch, so it does not rest on (checked since the
+  sixth review; resting on, it harvested 505 ticks later, at health 801,200 instead of 550,200). A copy saved and
+  loaded indoors lives the same life, checked every 25 ticks.
 - Feverish and hungry at night with a ripe crop: asleep at home.
 - Badly hurt and hungry with food in hand, at the town centre or 6 tiles out in the cold, or starving at the centre on a
   mild day: it puts the food in the store and eats, never standing in its house with the food first; in the cold it then
@@ -120,46 +139,77 @@ Group K38 has 28 cases, with Body on unless stated:
   for water is for members away from the centre: from the centre it would end where it starts, and arriving clears the
   water-search cooldown (100 searches in 300 ticks without that check).
 
+Eleven of the cases came with the sixth review's fixes:
+- A fit, hungry trader on its way home with unsold food, its search just failed and the store empty, does not bed down
+  where it stands: it walks home, the trip's food goes into the store, it eats and then sleeps. (A trip's food is not
+  its own load, but its work carries it on.)
+- A worn-out hungry parent arriving at its bed with food in hand, its hungry child beside it, is not put to bed with
+  the food: it rests awake, then feeds the child, and nothing goes to the store first. Run well worn out and hungry
+  (fatigue 650,000, hunger 600,000) and just worn out below the hunger that outweighs a bed (600,000 and 350,000),
+  where 421f431 slept all night with the food; a loaded copy is compared with the live world every 10 ticks.
+- A hungry member with no house, asleep on the town centre tile with 87 ticks of cooldown left, eats within 30 ticks of
+  the store's refill and goes back to bed; its cooldown is left as it was.
+- With the store still empty the same sleeper starts nothing before its cooldown ends, then gets up only to search,
+  once per cooldown, and never leaves the centre tile.
+- Asleep a tile from the centre it gets up for the refilled store too, with no walk home; two tiles out the walk home
+  gets it up, as before, and arriving clears the cooldown; walled in on a tile diagonal to the centre, where it cannot
+  walk to the store, it sleeps on and no search is made.
+- The refilled store gets a sleeper up for food only: thirsty beside it with its water-search cooldown running, it
+  starts no water search before that cooldown ends, and searches again after.
+- A save taken as the store is refilled loads and stays equal to the live world while the sleeper gets up, eats and
+  goes back to bed.
+- Three housemates, badly hurt and hungry in the cold, set out for their house in the same tick, their food-search
+  cooldowns ending a tick later; one route waits a tick in the queue. None walks on to the empty store and all three
+  rest indoors within a tick of each other (421f431: the third went to the store first and rested indoors 10 ticks
+  after the others). A copy loaded as they set out stays equal tick by tick.
+- A walk indoors whose way is blocked by a rock after its cooldown has ended is searched again round the rock to the
+  house, not to the empty store two tiles beyond it.
+- Resting on needs hunger and cold that can hurt: half-healed at home at −6 °C with the store empty and its search
+  just failed, a hungry member lies down again; with the weather off, or fed since its search failed, it does not.
+- The town centre reaches one tile: a tile out a worker is not walked home for water, for the stocked store or with
+  food in hand (its work delivers the load); from two tiles out it is, at once. The same on main.
+
 Several cases start just after a failed food search (a test hook sets the 100-tick cooldown), the state in which the game
 consults the rule: when an action ends within the cooldown. Without it the member's first search fails inside the same
 decision, work starts, and the running action's bonus carries it past the rule.
 
-Each rule was checked by breaking it on purpose, on the final code (5c173bf, with the final tests): 47 mutations, 46 of
-which broke at least one K38 test. Those marked with a commit put back that version's rule. They are the 36 of the
-627871c set that still apply as written, ten made for 5c173bf where its code changed (the parent rules, the fitness and
-fatigue tests, the centre test) or is new (the worn-out parent, taken home or held for the child only at the centre; the
-walk home for water), and 128a735's walk-home rule put back whole (the 627871c set's form of it no longer fits the code;
-it breaks the same two tests as on 627871c). Six more of the new ones repeat rows below in 5c173bf's terms and broke the
-same tests, except that the walk home taking any food in hand, which in that form also drops the trip test, broke the
-returning trader's case too.
+Each rule was checked by breaking it on purpose, on the final code (b65f0af, with the final tests): 62 mutations, each
+of which broke at least one K38 test. Those marked with a commit put back that version's rule. They are the 47 of the
+5c173bf table, three of them now in the terms of the own-food rule (*nothing to eat ignores the member's own food in
+hand*, *a trip's or a trade's food in hand does not count for a worker*, *trade cargo counts as the member's own
+food*), and 15 made for the sixth review's fixes: the route of the walk indoors (3), own food as food to fetch (1), the
+sleeper by the town centre (7), resting on (2) and the reach of the town centre (2). *Rest on for the fed too*, the one
+row that broke nothing on 5c173bf, now fails the new rest-on case. The first run on the new tests left one of the new
+ones standing (*the sleeper by a stocked store may drink while its water cooldown runs*); the case for the thirsty
+sleeper was added for it.
 
 | Mutation | Fails |
 |---|---|
-| The walk home ignores the empty store | not sent back; sleeps at home; indoors; food in hand; ripe crops; hurt with a ripe crop; the parent; danger; unripe; worn parent |
+| The walk home ignores the empty store | not sent back; sleeps at home; indoors; food in hand; ripe crops; hurt with a ripe crop; the parent; danger; unripe; worn parent; worn parent at its bed; late route; blocked route; rest on: cold and hunger |
 | The empty store is known only when in sight | not sent back; worn parent |
 | Coming home always clears the food cooldown | keeps the cooldown |
-| Hunger blocks sleep again | sleeps at home; live equals loaded; food in hand; ripe crops; feverish; out of reach; danger; unripe; worn out; returning trader |
-| Hunger blocks shelter again | indoors; hurt with a ripe crop |
-| Hunger never wakes a sleeper | sleeps at home; ripe crops |
+| Hunger blocks sleep again | sleeps at home; live equals loaded; food in hand; ripe crops; feverish; out of reach; danger; unripe; worn out; returning trader; sleeper at the centre; sleeper, store empty; sleeper beside the centre; sleeper, thirsty; sleeper: live equals loaded |
+| Hunger blocks shelter again | indoors; hurt with a ripe crop; late route; blocked route |
+| Hunger never wakes a sleeper | sleeps at home; ripe crops; sleeper at the centre; sleeper, store empty; sleeper beside the centre; sleeper, thirsty; sleeper: live equals loaded |
 | The hungry sleep and shelter without a failed search | food in reach: eat first |
 | The hungry sleep and shelter with food in store | stocked store first; worker at the centre |
-| Food in hand is not food | food in hand; hurt carrier; the parent; worker at the centre |
-| The walk home ignores food in hand | starving carrier; hurt carrier; resting parent |
-| Nothing to eat ignores food the walk home takes | hurt carrier |
-| The walk home takes any food in hand, the centre included | ripe crops; the parent; worn parent |
-| The walk home ignores a hungry child | the parent; worn parent |
-| A worker's walk home counts within a tile of the centre | ripe crops |
+| Food in hand is not food | food in hand; hurt carrier; the parent; worker at the centre; fit trader; worn parent at its bed |
+| The walk home ignores food in hand | starving carrier; hurt carrier; resting parent; one tile |
+| Nothing to eat ignores the member's own food in hand | hurt carrier; worn parent at its bed |
+| The walk home takes any food in hand, the centre included | ripe crops; the parent; worn parent; worn parent at its bed; one tile |
+| The walk home ignores a hungry child | the parent; worn parent; worn parent at its bed |
+| A worker's walk home counts within a tile of the centre | ripe crops; one tile |
 | The walk home is 128a735's: its own load, from beyond the centre, with no hungry child in reach (128a735) | hurt carrier; resting parent |
 | No resting member takes its food home; a worker's walk is out at the centre and waits for a hungry child | starving carrier; hurt carrier; resting parent |
 | A resting member is not sent home from the centre | hurt carrier |
 | A resting parent keeps its food for the child | resting parent |
-| A worn-out parent takes its food home, child or not (627871c) | worn parent |
-| A worn-out parent keeps its food for the child only at the centre | worn parent |
+| A worn-out parent takes its food home, child or not (627871c) | worn parent; worn parent at its bed |
+| A worn-out parent keeps its food for the child only at the centre | worn parent; worn parent at its bed |
 | Nothing to eat ignores any food in hand (cfb8bbc) | returning trader |
-| Food in hand counts only for the walk home | the parent; worker at the centre |
-| Trade cargo counts for the walk home | returning trader |
+| A trip's or a trade's food in hand does not count for a worker | fit trader |
+| Trade cargo counts as the member's own food | returning trader |
 | Wood in hand counts as food | food in hand |
-| Ripe crops are not food | ripe crops; out of reach; beyond the grounds; trip; danger; worn out |
+| Ripe crops are not food | ripe crops; hurt with a ripe crop; out of reach; beyond the grounds; trip; danger; worn out |
 | Growing crops count as ripe | unripe |
 | Any ripe crop counts, however far | out of reach |
 | The 8-tile reach applies on a trip and beyond the grounds too | beyond the grounds; trip |
@@ -172,24 +222,36 @@ returning trader's case too.
 | Health is not in the work-before-rest rule | hurt with a ripe crop; hurt carrier; resting parent; returning trader |
 | Fever is not in it | feverish; resting parent |
 | Fatigue is not in the work-before-rest rule | worn out |
-| No rest on indoors | indoors |
+| No rest on indoors | indoors; rest on: cold and hunger |
 | Rest on booked tick by tick | indoors |
 | Rest on when it is warm too | rest on |
 | Rest on outdoors in the cold too | rest on |
 | Creatures without a town have nothing to eat | wild deer |
 | The arrival block without its Body gate | Body off |
-| Sleepers ignore a refilled store | sleeps at home |
-| The walk home to a stocked store counts at the centre | ripe crops |
-| The walk home for water counts at the centre | thirsty |
-| Rest on for the fed too | none |
-
-The one that breaks nothing, *rest on for the fed too*, is close to equivalent: a fed member's food search has failed
-within the last 100 ticks only if something else fed it since, such as a parent feeding a child.
+| Sleepers ignore a refilled store | sleeps at home; sleeper beside the centre |
+| The walk home to a stocked store counts at the centre | ripe crops; sleeper beside the centre; one tile |
+| The walk home for water counts at the centre | thirsty; one tile |
+| Rest on for the fed too | rest on: cold and hunger |
+| The route of a walk indoors asks for the failed search again (421f431) | late route; blocked route |
+| The route of a walk home goes to the house whatever there is to fetch | stocked store first; hurt carrier |
+| The walk indoors is chosen without a failed search, as its route is | food in reach: eat first |
+| Nothing to eat asks only whether the walk home takes the food (421f431) | worn parent at its bed |
+| A sleeper by the centre waits out its cooldown beside a refilled store (421f431) | sleeper at the centre; sleeper beside the centre; sleeper, thirsty; sleeper: live equals loaded |
+| Awake by the centre it may eat while the cooldown runs too | ripe crops |
+| The sleeper gets up for an empty store too | sleeper, store empty |
+| The sleeper gets up from any distance | sleeper beside the centre |
+| The sleeper gets up walled in too | sleeper beside the centre |
+| The sleeper by a stocked store may drink while its water cooldown runs | sleeper, thirsty |
+| The sleeper gets up only on the centre tile itself | sleeper beside the centre |
+| Rest on though there is food to fetch | hurt with a ripe crop |
+| Rest on with the weather off too | rest on: cold and hunger |
+| The town centre is its own tile alone | ripe crops; thirsty; sleeper beside the centre; one tile |
+| The town centre reaches two tiles | worker at the centre; sleeper beside the centre; one tile |
 
 A change to `NeedsUrgent` (the sleeper's wake test) was tried and reverted: it made no difference, because the running
 action is kept by its own rule.
 
-Full suite: 296/296 (main 268 + 28). Game build 0 warnings; the 7 Godot acceptance scenes pass.
+Full suite: 307/307 (main 268 + 39). Game build 0 warnings; the 7 Godot acceptance scenes pass (run again on b65f0af).
 
 ## Review
 The first version (f4f5bbe) had an adversarial review: four reviewers (behaviour, interactions, tests, a skeptic of the
@@ -323,15 +385,88 @@ finding but the last, checked here. Five findings, all low; one was refuted as a
   this report said that 627871c's parent ate all the food and left the child unfed; at hunger 600,000 it ate 3 and the
   child got the last one about 600 ticks later. Corrected.
 
+The fifth fixes (20013f3; this report and the handoff in 421f431) had a sixth review, by another agent: Antigravity's
+independent review of 421f431 (branch `review/K38-antigravity`, cc4df08), with probes of its own. Its verdict was
+changes requested, with six findings that it rated four medium and two low. It found default options, the save
+format, determinism and live/loaded parity clean, and its own seed-1 run of 240 days gave this report's seed-1 numbers
+exactly. Each finding was then checked here by a verifier of its own, in a copy of the code: the probe run again,
+counters in the seed-1 world (140 days; 240 too for the first), and the fix built and tested. All six hold in
+substance. The verifiers rate the four mediums low, for the reasons given with each. Fixed in b65f0af unless it says
+otherwise.
+
+- **A walk indoors could be routed past the house to the empty store** (rated medium; confirmed, low). The route of a
+  walk home is chosen when its path request is served, which is a tick or more after the walk was chosen whenever more
+  than two long routes are asked for in a tick, and again when the way is blocked. It asked the shelter rule anew, and
+  for the hungry that rule needs the food-search cooldown still running: when the cooldown ended in between, the route
+  went to the town centre. Probe at −6 °C: three housemates (health 300,000, hunger 600,000) four tiles from their
+  house set out together, their cooldowns ending a tick later. Two rest indoors at tick 3,011. The third passes its
+  house at 3,010, reaches the empty store at 3,014, fails a search there and rests indoors at 3,021 (3,012 with the
+  fix); it is outdoors 17 of the first 160 ticks against 8, and nobody dies. Blocked on its way after its cooldown had
+  ended, a member went to the store (tick 3,023) and was indoors at 3,030, against 3,025 with the fix. In seed 1 it
+  did not come up: none of the 12,834 walks home served in 140 days (40,772 in 240) was by a badly hurt member in the
+  cold with a house, though 36–40% of them waited at least a tick for their route. Fixed: for the route the hungry need
+  only an empty store and nothing to fetch. The reviewer's condition as written would also send the thirsty, members
+  on a trip and members standing in their house to the house; over 19 probed states the fix changes the route only for
+  the hungry whose cooldown has ended or never started, with the store empty and no food in hand.
+- **A hungry sleeper at the town centre ignored a refilled store until its cooldown ended** (rated medium; confirmed,
+  low). The walk home that gets a housed sleeper up starts only beyond the centre, and a member with no house beds down
+  on the centre tile. Probe, with the reviewer's numbers: asleep there at hunger 600,000 with 87 ticks of cooldown left
+  when the store is refilled, it ate 89 ticks later (42 with 40 left); in a house two tiles out it ate after 10 (7).
+  The delay is at most the rest of the cooldown; against main, where the hungry stay awake, it is 11 to 49 ticks on
+  average at night and nothing by day. In seed 1 over 140 days no member was without a house at a day's end, and the
+  state never occurred (0 member-ticks). Fixed for sleepers: one within a tile of the centre that can walk to it may
+  start its food search while the cooldown runs, and eats 9 ticks after the refill. The reviewer's rule as written
+  (anyone within a tile of a stocked centre, asleep or awake) was built and not taken: it fails the ripe-crops case (a
+  hungry harvester eats its first load and goes to bed; the guard goes without), a member walled in beside the centre
+  starts a failing search every tick (86 in 86 ticks), and the seed-1 world differs from day 82. The member awake
+  beside a stocked store is under Still open.
+- **A worn-out parent holding food for its hungry child could be put to bed with it** (rated medium; confirmed in
+  part, low). 5c173bf keeps such a parent from the walk home, so that it rests and then feeds the child, but
+  nothing-to-eat still asked only whether the walk home would take the food. So the rule was true for it, and the
+  bed-down, which asks the sleep rule directly, put it to bed with the food in hand. In the reviewer's probe (fatigue
+  650,000) it sleeps a tick, its next think switches it to Rest, and the child is fed at the same tick as without the
+  bed. That does not hold for a parent just worn out (600,000): the sleep has taken its fatigue below the rest
+  threshold by its next think, and it sleeps on with all 4 food, at hunger 350,000 all night (896 ticks; the child fed
+  at tick 5,302 instead of 4,785) and at 600,000 until its cooldown ends. In play the state was not reached: a parent
+  that set out for bed fed has no failed search behind it when it arrives worn out and hungry, and in seed 1 over 140
+  days none of 93,574 nothing-to-eat answers differs with the fix. On main the hungry parent is never put to bed, but
+  the child eats later than on this branch in all nine probed states. Fixed: food of its own in hand is food to fetch,
+  whoever holds it. In effect that is the reviewer's clause (the two forms agreed on every one of those answers),
+  written once, so that the walk-home rule and this one cannot fall out of step again.
+- **No test pinned nothing-to-eat in the rest-on rule** (rated medium; confirmed, low: tests only). With
+  `RestsOnIndoors` resting on whatever there is to fetch, all 296 groups passed: the half-healed worker indoors
+  harvested its ripe crop 505 ticks later, at health 801,200 instead of 550,200. The clause does matter: in seed 1 it
+  alone decided 1,177 evaluations, and without it the world differs from day 134. Looking for more of the kind, the
+  verifier found three other conditions that no test pinned: resting on with the weather off, resting on for the fed
+  (the old table's one surviving row), and a worker's walk home with food in hand starting only three tiles out. The
+  ripe-crop case now checks that the harvest comes before RecoveredHealth, and two new cases pin the rest.
+- **In a town that keeps no food reserve, a ripe crop keeps a hungry worker up building** (rated low; confirmed in
+  part; the code is not changed). With BirthFoodReserve 0 (a valid option, used by no preset: Realism keeps 2), house
+  work that is wanted comes before the harvest even on an empty store, while the ripe crop still counts as food to
+  fetch. The probe needs a house wanted, which the finding leaves out. The hungry worker then builds for 228 ticks,
+  harvests at tick 4,696, eats at 4,738 and sleeps the last 556 ticks of the night; it does not build all night. Main,
+  awake in any case, harvests at 4,779, eats at 4,821 and sleeps 473. With the reviewer's fix (the crop does not count
+  while house work comes first) it sleeps at once, builds in the morning and eats at 5,459. Building first still feeds
+  it sooner than sleeping first, so the rule stands, its comment now says what happens in such a town, and the order
+  of house work and harvest there is left to the owner (Still open). In seed 1 the crop rule was never asked with
+  house work pending.
+- **Gaps in this report** (rated low; taken). Criterion 2 was missing from the acceptance table; the one all-species
+  figure for winter starvation hid how much more the animals starve, since 131 people starved in main's winters and
+  none here; and the trial merge's rabbit result was in the handoff only. After now has all three.
+
 ## After
 Realism preset, seeds 1–20 × 240 days, main 66244f4 → this branch (627871c). Day by day these worlds are the same as
 those of 128a735 in every daily count but step time: the cases that 627871c changes do not come up in them.
-The final code (5c173bf; 20013f3 changes only a test and comments) gives the same worlds again, day by day: the case it
-changes does not come up in them either.
+5c173bf (20013f3 changes only a test and comments) gives the same worlds again, day by day: the case it changes does
+not come up in them either. So does the final code, b65f0af, with the sixth review's fixes, run on all 20 worlds again:
+every daily count and every figure of each world's summary is 5c173bf's (step time aside). What it changes (the route of
+a walk indoors, a hungry sleeper within a tile of a refilled store, own food in the hands of the hungry) does not come
+up in these worlds; the tests and the sixth review's probes cover it.
 
 | Criterion | main | K38 | Needed | Met |
 |---|---|---|---|---|
 | 1. Work starts, seed 1, days 134–137 (empty stores) | 32,598 | 22,632 (0.69) | at most half | **no** |
+| 2. Hungry, not freezing: asleep at home, indoors when badly hurt in the cold, awake to search about every 100 ticks | | K38 tests (Tests, above) | tests | yes |
 | 3. Human and demon exposure deaths | 329 | 0 | at most 82 | yes |
 | 3. Human and demon starvation plus exposure deaths | 460 | 0 | at most 230 | yes |
 | 4. Die-off town-days | 17 | 0 | at most 8 | yes |
@@ -340,7 +475,7 @@ changes does not come up in them either.
 | 5. Both towns lived in on day 240 | 20 worlds | 20 | at least 20 | yes |
 | 5. People alive on day 240 | 5,202 | 5,234 | at least 4,682 | yes |
 | 6. Golden hash, save schema | | unchanged | unchanged | yes |
-| 7. Seed-1 sweep, save and load every 97 ticks over 160 days | | 3,958 round trips, no divergence | none | yes |
+| 7. Seed-1 sweep, save and load every 97 ticks over 160 days | | 3,958 round trips, no divergence (again on b65f0af) | none | yes |
 | 8. Mean step time, seeds 1–3, one run at a time | 0.3869 ms | 0.3722 ms (−3.8%) on 627871c; +2.3% on 5c173bf (below) | at most +10% | yes |
 
 Step time on the final code (5c173bf), measured again at midday, alternating with main as before: 0.4214 ms against
@@ -370,10 +505,17 @@ only TakesFoodHome, a few boolean tests made only for a member carrying food.
   spells cast −39.1% (fewer hurt by the cold, fewer heals), Eat −15.5%, Work −10.5%, Mate −2.8%, taming −9.0%; flight
   about the same (+0.2%); trade 383 → 357 sales.
 - **Side effect: herbivores starve more in winter.** Starvation deaths of sheep, deer and rabbits rose from 380 to 585
-  (sheep 162 → 267, deer 126 → 175, rabbits 92 → 143), mostly in winter (all-species winter starvation 554 → 611). Hungry
-  townsfolk now forage the winter plants around them instead of standing at the centre, and the 460 people who died in
-  the winters on main live through them. Herbivores alive on day 240 fell from 4,739 to 4,533 (−4%). The species
-  criteria hold, rabbits at the limit (7 worlds without rabbits on day 240, 7 allowed).
+  (sheep 162 → 267, deer 126 → 175, rabbits 92 → 143), mostly in winter. The one figure for all species, winter
+  starvation 554 → 611, hides how much: 131 of main's 554 are people (36 humans, 95 demons) and none of this branch's
+  611, so the animals' winter starvation rose from 423 to 611 (+44%). Hungry townsfolk now forage the winter plants
+  around them instead of standing at the centre, and the 460 people who died in the winters on main live through them.
+  Herbivores alive on day 240 fell from 4,739 to 4,533 (−4%). The species criteria hold, rabbits at the limit (7 worlds
+  without rabbits on day 240, 7 allowed).
+- **With K24 merged in, the rabbit limit is missed.** A trial merge of this branch with K24, K19 and K40 on main
+  (cd9e8d4, a commit and not a branch; this branch at 627871c, whose worlds are the final code's) ran the same 20
+  worlds: 9 without rabbits on day 240, as with K24 alone (this branch alone 7, main 5; 7 allowed), deer 5 and sheep 2
+  as here. Herbivores alive: 4,343 (this branch alone 4,533, K24 alone 4,864, main 4,739). For the people it is as
+  here: no exposure or starvation deaths, no die-offs, 5,181 alive on day 240.
 
 ## Still open
 - **Owner: towns still outgrow their winter food.** Conception needs only 2 food a member in store. Stores still run empty
@@ -391,6 +533,28 @@ only TakesFoodHome, a few boolean tests made only for a member carrying food.
   its sleep window ends. In a probe at 350,000 it ate 750 ticks after the refill; on main it stayed awake walking to the
   empty store and ate 10 ticks after. Waking it for a refilled store would also wake members who went to bed fed
   (FIX-R3 #9), so it needs its own rule and test.
+- **Owner: a member awake beside a stocked store waits out its food-search cooldown** (as on main). A sleeper by the
+  centre is now got up at once. Awake on the centre or a tile off, a hungry member whose search failed while the store
+  was empty still waits, up to 100 ticks, unless wandering or work takes it two tiles off and the walk home brings it
+  back. In seed 1 over 140 days that is 64,417 member-ticks in 16,343 spells (median 2 ticks; 44 spells of 30 ticks or
+  more, the longest 99), most of them ended by others emptying the store again. A worker that delivered its own load
+  from a tile out ate 27 ticks after the food reached the store. Letting them through is one term in the new rule and
+  feeds them in 2 to 5 ticks, but a hungry harvester then eats its first load and goes to bed while the others go
+  without (the ripe-crops case would have to change), and the seed-1 world differs from day 82 (one seed: 257 people
+  against 252 on day 140, no person dead either way). Not taken without the owner.
+- Beyond the centre, a member whose work search keeps failing cannot start the walk home to a refilled store while its
+  60-tick work cooldown runs (the walk is a Work start). By day, with a job that fails and the store empty for 250
+  ticks before the refill, it took 71.8 ticks on average to eat, against 38.3 on main, where the hungry hover at the
+  centre (sixth review's probes).
+- **Owner: a town that keeps no food reserve builds before it harvests, even starving** (BirthFoodReserve 0; no preset
+  uses it). There a ripe crop keeps a hungry worker up, as elsewhere, but its work builds the wanted house first: in
+  the sixth review's probe it built for 228 ticks of the night, then harvested and ate. Not counting the crop there
+  would send it to bed and it would eat later (tick 5,459 against 4,738). Harvesting before house work while the store
+  is empty would feed it soonest, but that is the R3 work order, the same on main and with Body off.
+- **Owner: a fed parent goes to bed with food in hand beside its hungry child** (the same on main). Sleep outranks
+  work for a member that is not hungry, so in its sleep window it beds down holding the food its work would have fed
+  the child with. Seed 1, 140 days: 59 times here and 58 on main, asleep 519 ticks on average here, 23 and 24 of the
+  children still hungry when the parent woke; no child was dead by then. Outside K38's rules, which are for the hungry.
 - A badly hurt or feverish hungry trader holding food cargo sleeps where it stands at night, where it rested before;
   traders are not walked home for needs and do not go indoors (as on main). A healthy hungry trader stays up travelling,
   as on main, while it carries food cargo or any ripe plot waits at home: work counts them, though an outbound trader's
