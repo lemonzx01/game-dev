@@ -1488,9 +1488,9 @@ villager; the art-pixel period by the phase alignment of colour edges). The page
 **Kept:** the tile house 41k, the well 42, the stall 43, the storehouse 44b and a house going up in three stages, 45-47.
 The owner downloaded 42, 43, 44, 44b, 45, 46 and 47 on 2026-12-11 (Gemini's JPEGs, now 1530 x 2720, the size on the
 page); they are committed under the file names in the headings below, saved as PNG with no other change, and each
-measures as on the page (the same boxes to a pixel or two). 41k and 39d (batch 10) are still only in the Gemini chat,
-and so are the small scenery made after that download: 48c (berry bushes and a stump), 49 (boulders and reeds) and 50
-(a fence).
+measures as on the page (the same boxes to a pixel or two). The small scenery made after that download, 48c (berry
+bushes and a stump), 49 (boulders and reeds) and 50 (a fence), the owner downloaded later the same evening; they are
+committed the same way, and measure as on the page. 41k and 39d (batch 10) are still only in the Gemini chat.
 
 ### 41j. (9:16, Gemini, a redraw of 41i asked in the same chat)
 41i has the size but a full square plan. This asks for a change of plan only, and names the wings by what the viewer
@@ -1761,7 +1761,7 @@ about as wide as before and half as tall. Do not make anything smaller by shrink
 Nothing else changes: no ground patch, no grass, no shadow, no text, flat solid magenta #FF00FF background.
 ```
 
-Result of 48c (2026-12-11): **kept, to be downloaded** (48 is as good, with a taller stump). 48 again on the 8.48 px
+Result of 48c (2026-12-11): **kept** (48 is as good, with a taller stump). 48 again on the 8.48 px
 grid: the bushes in the same boxes (630 x 544 and 630 x 545 px), the stump 511 x 324 px, its trunk 7 art px shorter
 and its top about 0.5 m above the ground, knee-high. Bush 74 by 64 art px on its own grid, 77 by 67 at the people's
 scale; stump 60 by 38, and 63 by 40.
@@ -1785,7 +1785,7 @@ gradients, no anti-aliased edges, no blur. Light from the upper left. Nothing el
 no frame. Flat solid magenta #FF00FF background with a clear magenta margin so nothing touches the canvas edge.
 ```
 
-Result of 49 (2026-12-11): **kept, to be downloaded.** The villager unchanged; both objects on the 8.5 px grid. Four
+Result of 49 (2026-12-11): **kept.** The villager unchanged; both objects on the 8.5 px grid. Four
 mossy grey boulders in a group, 834 x 782 px (98 by 92 art px): 3.0 m across as asked, the biggest about 2 m tall. A
 clump of cattails, 586 x 765 px (69 by 90): about 2.1 m across and 2.6 m tall (1.5 and 1.8 asked), the heads above the
 man's head, as real cattails stand.
@@ -1810,7 +1810,7 @@ blur. Light from the upper left. Nothing else in the picture: no text, no labels
 background with a clear magenta margin so nothing touches the canvas edge.
 ```
 
-Result of 50 (2026-12-11): **kept, to be downloaded; longer than asked.** The villager unchanged; the fence on the 8.5
+Result of 50 (2026-12-11): **kept; longer than asked.** The villager unchanged; the fence on the 8.5
 px grid. Four posts and two rails running down to the right at the 2:1 slope (569 px down over 1,150 across). The posts
 are 314-322 px tall, 0.66-0.68 V (1.1 m, as asked). The end posts are 2.42 V apart (1.75 asked): three bays of 400,
 350 and 400 px, 47, 41 and 47 art px. A cell's edge is 102 px across at the people's scale, about 2.2 bays, so the
@@ -1862,9 +1862,8 @@ sprite.
 - A box is not a size for a low, wide object: its height in the picture includes half the depth of its footprint. Read
   the height of a bush, a stump or a rock off the picture.
 - Still in the chat only: 41k, the later of the two L-shaped stone houses with the red tile roof (its door reaches the
-  eaves); 39d, the thatched cottage with the villager, the last cottage before the tile-roofed houses begin; and, of
-  the chat's last six pictures, 48c (the fourth from the end: bushes and a low stump), 49 (boulders and reeds) and 50
-  (the fence). The last, 51, is the wheat field that is not kept.
+  eaves); and 39d, the thatched cottage with the villager, the last cottage before the tile-roofed houses begin. (The
+  owner's downloads also hold 48, 48b and 51, which are not kept and not in the repository.)
 - Still to draw at this scale: the crops and the ground cells. A 204 x 102 px diamond is wider than this chat's canvas
   (about 180 art px across), and a prompt does not change the canvas (51), so they need another layout: plants and
   ground texture that the renderer repeats, or the chat's ratio set to 16:9 with the villager's size checked. The game

@@ -39,13 +39,14 @@ Task ID: ISO | agent: Claude Code (Antigravity drew the art and made a first imp
   The owner downloaded 42, 43, 44 (the storehouse with a low door), 44b, 45, 46 and 47 that evening (1530 x 2720 JPEGs):
   they are committed in `Assets/Source/iso-art-2026-12-08/` as `42-well-204-cell.png`, `43-market-stall-204-cell.png`,
   `44-storehouse-204-cell.png`, `44b-storehouse-204-cell.png`, `45-site-3-roof-frame-204-cell.png`,
-  `46-site-2-wall-frame-204-cell.png` and `47-site-1-footing-204-cell.png`, the same pixels saved as PNG. Still only in
-  the Gemini chat "Pixel Art Dragon Sheet": 41k (the later of the two L-shaped stone houses with a red tile roof) and
-  39d (the thatched cottage), to be saved as `41k-house-tile-204-cell.png` and `39d-cottage-204-cell.png`; and the
-  small scenery made after the download (prompts 48-50): 48c, two berry bushes (with and without berries, about 1.4 m
-  tall and 2.3 m across) and a knee-high oak stump; 49, a group of boulders (3 m across, 2 m tall) and a clump of
-  cattails (2.6 m tall); 50, a split-rail fence of four posts and three bays (1.1 m tall), to be saved as
-  `48c-berry-bushes-stump-204-cell.png`, `49-boulders-reeds-204-cell.png` and `50-fence-204-cell.png`. Then import the
+  `46-site-2-wall-frame-204-cell.png` and `47-site-1-footing-204-cell.png`, the same pixels saved as PNG. The small
+  scenery made after that (prompts 48-50) the owner downloaded later the same evening, committed the same way: 48c,
+  two berry bushes (with and without berries, about 1.4 m tall and 2.3 m across) and a knee-high oak stump
+  (`48c-berry-bushes-stump-204-cell.png`); 49, a group of boulders (3 m across, 2 m tall) and a clump of cattails
+  (2.6 m tall; `49-boulders-reeds-204-cell.png`); 50, a split-rail fence of four posts and three bays (1.1 m tall;
+  `50-fence-204-cell.png`). Still only in the Gemini chat "Pixel Art Dragon Sheet": 41k (the later of the two L-shaped
+  stone houses with a red tile roof) and 39d (the thatched cottage), to be saved as `41k-house-tile-204-cell.png` and
+  `39d-cottage-204-cell.png`. Then import the
   houses, the building stages, the well, the stall, the storehouse and the scenery on 204 px cells (the fence by bays:
   a cell edge is about 2.2 bays). Still to draw at this scale: the crops and the ground cells, which do not fit this
   chat's canvas as whole cells (the prompts doc, end of batch 11).
