@@ -94,11 +94,15 @@ About the rabbit miss:
   and 2; K24 4 and 0. Against main's 5 worlds without rabbits that is +2 for COL, +1 for K38 and +4 for K24 (K19 and K40
   leave the worlds unchanged).
 - So K24's +4 is within what a re-roll of these few rabbits can do, but it is the largest of the three, and the criterion
-  is missed as written. The reviewer or the owner decides.
+  is missed as written. The reviewer or the owner decides. (The second review left it to the owner: the rule cannot
+  reach rabbits, and on seed 18 the two runs first differ on day 165, 67 days after the wolves had died out in both.)
 
 ## Still open
 - Shelter is still a position: someone asleep in another's house takes its roof, whoever the house belongs to.
-- Seed 18 lost more people to cold with the fix (36 → 44). It is one world of the fifteen that changed and no single cause
-  was traced.
+- Seed 18 lost more people to cold with the fix (36 → 44). The second review (Antigravity, `review/K24-antigravity`
+  9984f51, which approved the code and tests with no findings) traced it. On day 195 the fix saved 13 of Cinderhold's
+  demons (36 → 23 exposure deaths); the 11 more who lived ate the store empty three days earlier in the next winter (9
+  empty-store days against 7), and 21 died of exposure on days 222-223. All 44 were awake, housed and hungry outdoors by
+  the empty store, none asleep: the winter famine that K38 deals with, not a sleeper losing its roof.
 - The "worlds without rabbits" limit (main + 2) is tight for counts this small (see the rabbit miss above). A wider limit,
   a total-count criterion, or more seeds is a choice for the owner.
