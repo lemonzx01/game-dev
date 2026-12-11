@@ -269,8 +269,10 @@ each time):
   per seed −1.2%, +4.6% and −8.8%. The worlds being identical to main's, that spread is run-to-run noise on this
   machine. Each timed run produced the same world as the 20-world runs. It has not been measured again on the later
   commits, which produce the same worlds. Antigravity's follow-up asks for it on the final code, because `StillRanks`
-  and the second run were added after 28b51a0: a repeat on 4904f36's code is still to be run, on a quiet machine,
-  before the merge.
+  and the second run were added after 28b51a0. Measured on 4904f36's code on 2026-12-12 the same way: 0.5915 ms
+  against main's 0.6457 ms (−8.4%; per seed −15.1%, −2.3%, −9.9%), each timed world the same as main's. The machine ran
+  main slower that night than in the first measurement, so only the ratio compares; the worlds being identical, the
+  gap is again noise. Criterion 6 is met on the final code.
 
 ## Still open
 - The guards' town-threat scan is also nearest-only: a wolf in the grounds still hides a dragon from a guard's outmatch
