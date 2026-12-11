@@ -316,6 +316,11 @@ each time):
   best and no record of the reach), and storing the reach would change the save format.
 - The load check of a paused scan's best is of the format only. A best that is well formed but wrong (the wrong
   creature, or a distance it was never seen at) loads and may win that one scan, as on main.
+- A shared pick that is no longer valid for the reader (its creature dead or out of the reader's range), as against
+  one that only counts for less, still clears the reader's paused scan and its mark before the entry is dropped, as on
+  main. Found by a reading of 4904f36 on 2026-12-11 (a Claude Code agent; nothing was run). No way to it was found in
+  a real tick: thinking comes after all moves and deaths, and a death or a taming empties the shared picks. Test hooks
+  can make it. Not changed, so that worlds with Body off stay main's.
 
 ## Review
 A review by separate Claude Code agents (2026-12-10) found no fault with the default options. Its five findings and what
@@ -395,8 +400,9 @@ cases added since 1b2aea7 proving what their names say. It ran 21/21 and 289/289
 the repo. It did not run the game build, the Godot scenes or the 20 worlds. The two follow-ups:
 1. A second pick that counts for less was still shared, and a neighbour that tried it lost its own paused scan and its
    mark before refusing it, so that neighbour started over and could run again once more. Its probe: two townsfolk on
-   one cell, the second's flight 3 ticks late. The fourth review below found the same and bounded it (a look of
-   3R − 2 ticks in place of 2R − 1, R being the ticks one run takes). Fixed in 4904f36 on the reader's side, the second
+   one cell, the second's flight 3 ticks late. The fourth review below found the same; in its probes the look took
+   3R − 2 ticks in place of 2R − 1, R being the ticks one run takes (not a bound: the wipe also cleared the mark, so
+   a third run that again counted for less, or another stale entry, could start the scan once more). Fixed in 4904f36 on the reader's side, the second
    half of Antigravity's fix: a pick that counts for less is refused before the reader's scan is touched. The first
    half, not sharing such a pick, was written and dropped as redundant: a reader's check is the writer's, so every
    reader refuses the entry for as long as it counts for less.
