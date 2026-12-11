@@ -476,10 +476,14 @@ up in these worlds; the tests and the sixth review's probes cover it.
 | 5. People alive on day 240 | 5,202 | 5,234 | at least 4,682 | yes |
 | 6. Golden hash, save schema | | unchanged | unchanged | yes |
 | 7. Seed-1 sweep, save and load every 97 ticks over 160 days | | 3,958 round trips, no divergence (again on b65f0af) | none | yes |
-| 8. Mean step time, seeds 1–3, one run at a time | 0.3869 ms | 0.3722 ms (−3.8%) on 627871c; +2.3% on 5c173bf (below) | at most +10% | yes |
+| 8. Mean step time, seeds 1–3, one run at a time | 0.3869 ms | 0.3722 ms (−3.8%) on 627871c; +2.3% on 5c173bf; −14.3% on b65f0af (below) | at most +10% | yes |
 
-Step time on 5c173bf (the final code before the sixth review; b65f0af, which adds a little work to decisions, has no
-step-time figure yet), measured again at midday, alternating with main as before: 0.4214 ms against
+Step time on b65f0af, the final code, measured on 2026-12-12 one run at a time with no other simulation or test
+running in any sample: 0.5531 ms against main's 0.6457 ms that night, −14.3% (per seed −9.7%, −24.8%, −6.6%); each
+timed world is the same as the 20-world run's. The machine ran main slower that night than in the earlier measurements,
+so only the ratios compare.
+
+Step time on 5c173bf (the final code before the sixth review), measured again at midday, alternating with main as before: 0.4214 ms against
 main's 0.4120 ms, +2.3% (per seed −5.6%, −11.4%, +19.8%). The machine was in use by then (the owner at it, a session
 restart and another agent starting work during seed 3's K38 run, whose 1.71 ms p99 against main's 1.31 shows it), so
 this measurement is noisier than the night's on 627871c; both are within the bound. Against 627871c, 5c173bf changes
