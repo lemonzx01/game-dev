@@ -1476,7 +1476,7 @@ they start from: asked for a one-storey L, the editor kept a full ground floor a
 house, not an L), accept 41 (64 %), draw it at about 75 % and raise its walls in the importer (an edit of the drawn art,
 so only with the owner's agreement), or try it again in Antigravity.
 
-## Batch 11 (2026-12-11): the tile house, the well, the stall and the storehouse in Gemini
+## Batch 11 (2026-12-11): the tile house, the town's pieces, building stages and small scenery in Gemini
 The owner: image generation goes to Gemini ("ทำต่อส่วนเจนรูปก็ในเจมินายอะนะ", 2026-12-11). Gemini web in the app's
 built-in browser, text only, all in the chat "Pixel Art Dragon Sheet", which holds the kept houses 40b and 39d and the
 tile-house attempts 41, 41b and 41i. Measured on the page as in batch 10 (blob boxes keyed off the magenta, against the
@@ -1488,7 +1488,9 @@ villager; the art-pixel period by the phase alignment of colour edges). The page
 **Kept:** the tile house 41k, the well 42, the stall 43, the storehouse 44b and a house going up in three stages, 45-47.
 The owner downloaded 42, 43, 44, 44b, 45, 46 and 47 on 2026-12-11 (Gemini's JPEGs, now 1530 x 2720, the size on the
 page); they are committed under the file names in the headings below, saved as PNG with no other change, and each
-measures as on the page (the same boxes to a pixel or two). 41k and 39d (batch 10) are still only in the Gemini chat.
+measures as on the page (the same boxes to a pixel or two). 41k and 39d (batch 10) are still only in the Gemini chat,
+and so are the small scenery made after that download: 48c (berry bushes and a stump), 49 (boulders and reeds) and 50
+(a fence).
 
 ### 41j. (9:16, Gemini, a redraw of 41i asked in the same chat)
 41i has the size but a full square plan. This asks for a change of plan only, and names the wings by what the viewer
@@ -1698,6 +1700,122 @@ same box below: 1423 px wide, the same lower edge), with a door gap, an earth fl
 fieldstones; the villager unchanged. 3.00 V wide and 1.90 tall: 166 by 106 art px on its own grid, 174 by 110 at the
 people's scale. The footing is drawn thicker than a house's plinth and stands about 0.5 V high at the front corner.
 
+### 48. (9:16, Gemini, the same chat)
+Small scenery at the people's scale: `berry_full`, `berry_bare` and `stump` in the importer.
+```
+Create a NEW, separate image on the same TALL portrait 9:16 canvas, in the same pixel art style, with the same pixel
+size, the same 2:1 isometric view and the same villager at the same size and the same place as in the well picture
+above. Do not edit or reuse the earlier pictures. This picture shows THREE SMALL separate objects from the countryside
+around the village, drawn at TRUE SIZE next to the villager, one above the other down the middle of the canvas, with
+wide gaps of magenta between them, none touching another: 1. At the top: a wild BERRY BUSH full of fruit: a round,
+dense, dark green leafy bush, 1.3 m tall, so it reaches the man's chest (three quarters of his height), and 1.6 m
+across, about as wide as the man is tall, dotted all over with clusters of ripe red berries. 2. In the middle: the SAME
+bush after picking, drawn again at the same size and with the same shape: the same leaves but no berries at all, a
+little thinner, so that a few brown twigs show. 3. At the bottom: a TREE STUMP of a felled oak: a short thick trunk cut
+flat, 0.65 m tall, so it reaches just above the man's knee, and 0.9 m across, with pale cut wood and rings on top, dark
+bark, and thick roots spreading at its foot. The villager stands where he stood in the earlier pictures, idle, facing
+down-right; no object touches or overlaps him. Each object stands directly on the background: no ground patch, no
+grass, no soil, no shadow. Pixel art: limited palette, 1-pixel dark outlines, every art pixel a sharp square block, no
+smooth shading, no gradients, no anti-aliased edges, no blur. Light from the upper left. Nothing else in the picture: no
+text, no labels, no numbers, no frame. Flat solid magenta #FF00FF background with a clear magenta margin so nothing
+touches the canvas edge.
+```
+
+Result of 48 (2026-12-11): good, and closer to the request than it first measured. The villager unchanged; all three
+objects on the buildings' grid (8.48 px). Two bushes of one size and shape, 630 x 544 px (74 by 64 art px), one with
+red berries, one without and with twigs showing; a stump 511 x 383 px (60 by 45) with a pale ringed top and spreading
+roots. A box's height is not the object's height here: a round object seen from above shows half its footprint's depth
+below its base centre (a quarter of its width in this view). Less that, the bush is about 1.4 m tall (1.3 asked) and
+2.3 m across (1.6 asked), and the stump's top about 0.7 m above the ground (0.65 asked), its trunk 0.9 m across.
+
+### 48b. (9:16, Gemini, a redraw of 48 asked in the same chat; not kept)
+Asked on the first, wrong reading of 48's boxes (bush 1.15 V, stump 0.81 V tall).
+```
+Create a NEW, separate image: redraw the picture just above (the two berry bushes and the tree stump) with everything
+kept exactly the same: the same canvas, the same villager at the same size and place, the same pixel size, the same
+view, the same three objects in the same order and the same style. Change ONE thing only: the size of the three objects
+against the man. They are too big. The bush with berries is now taller than the man; a berry bush is only chest-high.
+Draw BOTH bushes at two thirds of their present size, so that each is three quarters of the man's height tall and about
+as wide as the man is tall; the two bushes stay the same size and shape as each other, one with red berries and one
+without. The stump is now nearly as tall as the man's chest; a stump is only knee-high. Draw the stump at half its
+present size, so that its flat top is just above the man's knee and it is half the man's height wide with its roots.
+Keep the art pixels as big as the villager's pixels: the smaller objects are made of fewer pixels, not of finer pixels.
+Each object stays on its own with wide magenta gaps: no ground patch, no grass, no shadow, no text, flat solid magenta
+#FF00FF background.
+```
+
+Result of 48b (2026-12-11): **not kept: the tool shrank the drawing.** The bushes 512 x 438 px and the stump 378 x 279,
+but with the same number of art pixels as in 48: their grid went from 8.48 px to 6.9 and 6.3, finer than the
+villager's 8.1. "Fewer pixels, not finer pixels" was not followed.
+
+### 48c. `48c-berry-bushes-stump-204-cell.png` (9:16, Gemini, a redraw of 48 asked in the same chat)
+```
+Create a NEW, separate image: redraw the EARLIER picture of the two berry bushes and the tree stump (the one before the
+last picture: the one where the bushes are BIGGER, each bush wider than the man is tall) with everything kept exactly
+the same as in that earlier picture: the same canvas, the same villager at the same size and place, the same big art
+pixels as in the house pictures, the same view, the same two big bushes at the same size and in the same places, and the
+stump in the same place. Change ONE thing only: the stump was cut too high. Saw off its upper part: remove the top half
+of the trunk, so that the flat cut top with its pale rings now lies at the height of the man's knee. The thick spreading
+roots at its foot stay exactly as they are, at the same size and with the same pixels. The stump is now low and wide:
+about as wide as before and half as tall. Do not make anything smaller by shrinking it: only the trunk is shorter.
+Nothing else changes: no ground patch, no grass, no shadow, no text, flat solid magenta #FF00FF background.
+```
+
+Result of 48c (2026-12-11): **kept, to be downloaded** (48 is as good, with a taller stump). 48 again on the 8.48 px
+grid: the bushes in the same boxes (630 x 544 and 630 x 545 px), the stump 511 x 324 px, its trunk 7 art px shorter
+and its top about 0.5 m above the ground, knee-high. Bush 74 by 64 art px on its own grid, 77 by 67 at the people's
+scale; stump 60 by 38, and 63 by 40.
+
+### 49. `49-boulders-reeds-204-cell.png` (9:16, Gemini, the same chat)
+`boulders` and `reeds` in the importer.
+```
+Create a NEW, separate image on the same TALL portrait 9:16 canvas, in the same pixel art style, with the same big art
+pixels, the same 2:1 isometric view and the same villager at the same size and the same place as in the picture of the
+berry bushes above. Do not edit or reuse the earlier pictures. This picture shows TWO separate objects from the
+countryside, drawn at TRUE SIZE next to the villager, one above the other down the middle of the canvas, with a wide gap
+of magenta between them: 1. At the top: a group of BOULDERS: three grey granite boulders leaning together, with flat
+facets, a few cracks and a little green moss; the biggest is 2 m tall, a little taller than the man, and the two others
+reach his chest and his waist; the whole group is 3 m across, a little less than twice the man's height. 2. At the
+bottom: a clump of REEDS from a lake shore: a dense tuft of tall green reed stalks and narrow leaves with brown cattail
+heads, 1.8 m tall, as tall as the man, and 1.5 m across at its widest; the stalks stand straight up from a narrow base
+and fan out a little at the top. The villager stands where he stood, idle, facing down-right; no object touches or
+overlaps him. Each object stands directly on the background: no ground patch, no grass, no soil, no water, no shadow.
+Pixel art: limited palette, 1-pixel dark outlines, every art pixel a sharp square block, no smooth shading, no
+gradients, no anti-aliased edges, no blur. Light from the upper left. Nothing else in the picture: no text, no labels,
+no frame. Flat solid magenta #FF00FF background with a clear magenta margin so nothing touches the canvas edge.
+```
+
+Result of 49 (2026-12-11): **kept, to be downloaded.** The villager unchanged; both objects on the 8.5 px grid. Four
+mossy grey boulders in a group, 834 x 782 px (98 by 92 art px): 3.0 m across as asked, the biggest about 2 m tall. A
+clump of cattails, 586 x 765 px (69 by 90): about 2.1 m across and 2.6 m tall (1.5 and 1.8 asked), the heads above the
+man's head, as real cattails stand.
+
+### 50. `50-fence-204-cell.png` (9:16, Gemini, the same chat)
+`fence` in the importer: one piece along a cell's edge, mirrored for the other direction.
+```
+Create a NEW, separate image on the same TALL portrait 9:16 canvas, in the same pixel art style, with the same big art
+pixels, the same 2:1 isometric view and the same villager at the same size and the same place as in the picture of the
+boulders and reeds above. Do not edit or reuse the earlier pictures. This picture shows ONE small object from the fields
+around the village, drawn at TRUE SIZE next to the villager: a piece of wooden FENCE. It is a straight run of rustic
+split-rail fence in the same isometric view, running along the ground from the upper left down to the lower right at the
+2:1 isometric slope (for every two pixels to the right it goes one pixel down). Four upright posts of rough dark wood,
+1.1 m tall, so their tops are between the man's waist and his chest, joined by two horizontal rails of paler split wood.
+The run is 3.7 m long, a little more than twice the man's height: in the picture its two end posts are 1.75 times the
+man's height apart from left to right, and the right end stands lower than the left end by half that distance. Both end
+posts are complete, so that pieces can be set end to end. The fence stands in the middle of the canvas, most of which is
+empty magenta. The villager stands where he stood, idle, facing down-right; the fence does not touch or overlap him. The
+fence stands directly on the background: no ground patch, no grass, no soil, no shadow. Pixel art: limited palette,
+1-pixel dark outlines, every art pixel a sharp square block, no smooth shading, no gradients, no anti-aliased edges, no
+blur. Light from the upper left. Nothing else in the picture: no text, no labels, no frame. Flat solid magenta #FF00FF
+background with a clear magenta margin so nothing touches the canvas edge.
+```
+
+Result of 50 (2026-12-11): **kept, to be downloaded; longer than asked.** The villager unchanged; the fence on the 8.5
+px grid. Four posts and two rails running down to the right at the 2:1 slope (569 px down over 1,150 across). The posts
+are 314-322 px tall, 0.66-0.68 V (1.1 m, as asked). The end posts are 2.42 V apart (1.75 asked): three bays of 400,
+350 and 400 px, 47, 41 and 47 art px. A cell's edge is 102 px across at the people's scale, about 2.2 bays, so the
+importer lays a fence by bays (post to post), not one piece per cell edge.
+
 **What batch 11 shows.**
 - A redraw that names one thing to change keeps the rest of the picture (41k and 44b have their parents' blob boxes to
   the pixel). The door that a size complaint did not move (41b) moved when the prompt said where its top edge goes: up
@@ -1710,7 +1828,14 @@ people's scale. The footing is drawn thicker than a house's plinth and stands ab
   further pieces.
 - Taking things away works as well as changing them: 46 and 47 keep 45's footing to the pixel. A subject with open
   parts (a frame) came with clean magenta between its timbers.
+- Asking for a drawn object to be smaller makes the tool shrink the drawing, with finer art pixels (48b). Size is set
+  in the first request, or by taking a part away (48c's trunk).
+- A box is not a size for a low, wide object: its height in the picture includes half the depth of its footprint. Read
+  the height of a bush, a stump or a rock off the picture.
 - Still in the chat only: 41k, the later of the two L-shaped stone houses with the red tile roof (its door reaches the
-  eaves), and 39d, the thatched cottage with the villager, the last cottage before the tile-roofed houses begin.
-- Still to draw at this scale: the ground cells (204 x 102 px diamonds) and, if wanted, the rest of `04-town.png` (the
-  dock with its boat, the hay cart).
+  eaves); 39d, the thatched cottage with the villager, the last cottage before the tile-roofed houses begin; and the
+  last five pictures of the chat, of which 48c (the third from the end: bushes and a low stump), 49 (boulders and
+  reeds) and 50 (the fence, the last) are kept.
+- Still to draw at this scale: the crops and the ground cells. A 204 x 102 px diamond is wider than this chat's canvas
+  (about 180 art px across), so they need another layout: plants and ground texture that the renderer repeats, or a
+  16:9 canvas. The game draws neither `04-town.png`'s dock (the importer cuts it; nothing uses it) nor its hay cart.
