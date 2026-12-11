@@ -478,7 +478,8 @@ up in these worlds; the tests and the sixth review's probes cover it.
 | 7. Seed-1 sweep, save and load every 97 ticks over 160 days | | 3,958 round trips, no divergence (again on b65f0af) | none | yes |
 | 8. Mean step time, seeds 1–3, one run at a time | 0.3869 ms | 0.3722 ms (−3.8%) on 627871c; +2.3% on 5c173bf (below) | at most +10% | yes |
 
-Step time on the final code (5c173bf), measured again at midday, alternating with main as before: 0.4214 ms against
+Step time on 5c173bf (the final code before the sixth review; b65f0af, which adds a little work to decisions, has no
+step-time figure yet), measured again at midday, alternating with main as before: 0.4214 ms against
 main's 0.4120 ms, +2.3% (per seed −5.6%, −11.4%, +19.8%). The machine was in use by then (the owner at it, a session
 restart and another agent starting work during seed 3's K38 run, whose 1.71 ms p99 against main's 1.31 shows it), so
 this measurement is noisier than the night's on 627871c; both are within the bound. Against 627871c, 5c173bf changes
@@ -530,8 +531,9 @@ only TakesFoodHome, a few boolean tests made only for a member carrying food.
 - The hungry sleep in bouts: a sleeper with nothing to eat wakes when its 100-tick search cooldown ends, searches from
   where it lies, and goes back to sleep. This is the T006 retry spacing, not a loop, but it costs one path search per
   sleeper per 100 ticks.
-- A member far from home with an empty store forages where it is; it learns that the store was refilled only on its next
-  search within sight of the centre or the next walk home for another reason.
+- A member far from home with an empty store forages where it is. Members know their own town's store from any
+  distance: once it holds food, a hungry member whose search has failed starts the walk home at its next decision (the
+  work cooldown below can delay that).
 - **A member that went to bed hungry below 430,000 sleeps on when the store is refilled.** The running sleep scores 430
   (Sleep 280 plus the running action's 150) and Eat scores hunger/1000, so it gets up when its hunger reaches 430,000 or
   its sleep window ends. In a probe at 350,000 it ate 750 ticks after the refill; on main it stayed awake walking to the
