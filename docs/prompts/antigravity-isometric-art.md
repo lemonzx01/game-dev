@@ -2088,11 +2088,100 @@ palette, every art pixel a sharp square block, no smooth shading, no gradients, 
 Flat solid magenta #FF00FF background.
 ```
 
-Result of 62 (2026-12-11): **kept, to be downloaded.** The same flat diamond and villager (read in the page: the plot x
-416-2303, y 400-1376). Light turquoise water with white ripple lines and pale sandy patches showing through.
+Result of 62 (2026-12-11): **kept (downloaded 2026-12-11).** The same flat diamond (1888 x 978 px, y 399-1376). Light
+turquoise water with white ripple lines and pale sandy patches showing through.
+
+### 63. `63-ground-deep-204-cell.png` (16:9, Gemini, the same picture with another ground)
+```
+Good. The same picture again with another ground. Everything stays exactly as it is: the same wide 16:9 canvas, the same
+diamond with its four corners in the same places, the same villager in the same place at the same size, the same pixel
+art style with the same big art pixels, the same magenta background. The diamond is now DEEP WATER seen from above:
+dark, deep blue water lying flat, much darker and bluer than the shallow water of the last picture, no bottom showing,
+with short slightly lighter blue wavy ripple lines scattered evenly over it in the same way as before and only a few
+tiny pale glints; no big waves, no foam, no shore, no rocks, no plants, no fish. The texture is even over the whole
+diamond and runs unchanged right up to its four straight edges: no rim, no border, no outline, no darker or lighter band
+along the edges, no thickness and no side faces, because the tile will be laid side by side with copies of itself.
+Nothing else in the picture. Pixel art: limited palette, every art pixel a sharp square block, no smooth shading, no
+gradients, no anti-aliased edges, no blur. No text. Flat solid magenta #FF00FF background.
+```
+
+Result of 63 (2026-12-11): **kept (downloaded 2026-12-11).** The same flat diamond with its side tips one art px further
+out (1904 x 978 px, x 408-2311, y 399-1376). Dark blue water with lighter ripple lines, no bottom showing.
+
+### 64. (a path; Gemini, the same chat; no picture)
+```
+Good. The same picture again with another ground. Everything stays exactly as it is: the same wide 16:9 canvas, the same
+diamond with its four corners in the same places, the same villager in the same place at the same size, the same pixel
+art style with the same big art pixels, the same magenta background. The diamond is now a TRODDEN DIRT PATH seen from
+above: hard-packed pale brown earth worn flat by feet and carts, lighter and yellower than the dark ploughed farmland,
+in three close light browns with a few slightly darker worn patches, scattered small pebbles and a few tiny dry grass
+tufts; no furrows, no ruts running in one direction, no grass carpet, no puddles. The texture is even over the whole
+diamond and runs unchanged right up to its four straight edges: no rim, no border, no outline, no darker or lighter band
+along the edges, no grass along the edges, no thickness and no side faces, because the tile will be laid side by side
+with copies of itself. Nothing else in the picture. Pixel art: limited palette, every art pixel a sharp square block, no
+smooth shading, no gradients, no anti-aliased edges, no blur. No text. Flat solid magenta #FF00FF background.
+```
+
+Result of 64 (2026-12-11): **no picture.** Gemini answered: "I can't generate the image you requested right now due to
+interests of third-party content providers. Please edit your prompt and try again."
+
+### 64b. (a path, in other words; no picture)
+```
+The same picture again with another ground. Everything stays exactly as it is: the same wide 16:9 canvas, the same
+diamond with its four corners in the same places, the same villager in the same place at the same size, the same pixel
+art style with the same big art pixels, the same magenta background. The diamond is now BARE PACKED EARTH seen from
+above, the surface of a village footpath: flat, hard, pale sandy-brown soil, clearly lighter and yellower than the dark
+ploughed farmland, in three close light browns with a few slightly darker patches, scattered small pebbles and a few
+tiny dry grass tufts; no furrows, no lines running in one direction, no green grass, no puddles. The texture is even
+over the whole diamond and runs unchanged right up to its four straight edges: no rim, no border, no outline, no darker
+or lighter band along the edges, no thickness and no side faces, because the tile will be laid side by side with copies
+of itself. Nothing else in the picture. Pixel art: limited palette, every art pixel a sharp square block, no smooth
+shading, no gradients, no anti-aliased edges, no blur. No text. Flat solid magenta #FF00FF background.
+```
+
+Result of 64b (2026-12-11): **no picture**, the same answer.
+
+### 65. (sand; no picture)
+```
+Draw the wide 16:9 picture with the dark blue water tile again and change only the ground. Everything else stays exactly
+as it is: the same diamond with its four corners in the same places, the same villager in the same place at the same
+size, the same pixel art style with the same big art pixels, the same magenta background. The diamond is now SAND seen
+from above: flat pale yellow beach sand in three close warm sand colours, with soft low wind ripples drawn as short
+slightly darker lines scattered evenly, a few tiny shells and small pebbles; no water, no grass, no footprints, no
+rocks. The texture is even over the whole diamond and runs unchanged right up to its four straight edges: no rim, no
+border, no outline, no darker or lighter band along the edges, no thickness and no side faces, because the tile will be
+laid side by side with copies of itself. Nothing else in the picture. Pixel art: limited palette, every art pixel a
+sharp square block, no smooth shading, no gradients, no anti-aliased edges, no blur. No text. Flat solid magenta #FF00FF
+background.
+```
+
+Result of 65 (2026-12-11): **no picture**, the same answer.
+
+### 65b. (sand again five minutes later, in the wording that had worked for 55-63; no picture)
+```
+Good. The same picture again with another ground. Everything stays exactly as it is: the same wide 16:9 canvas, the same
+diamond with its four corners in the same places, the same villager in the same place at the same size, the same pixel
+art style with the same big art pixels, the same magenta background. The diamond is now SAND seen from above: flat pale
+yellow sand in three close warm sand colours, with short slightly darker ripple lines scattered evenly over it and a few
+small pebbles; no water, no grass, no footprints, no rocks. The texture is even over the whole diamond and runs
+unchanged right up to its four straight edges: no rim, no border, no outline, no darker or lighter band along the edges,
+no thickness and no side faces, because the tile will be laid side by side with copies of itself. Nothing else in the
+picture. Pixel art: limited palette, every art pixel a sharp square block, no smooth shading, no gradients, no
+anti-aliased edges, no blur. No text. Flat solid magenta #FF00FF background.
+```
+
+Result of 65b (2026-12-11): **no picture**, the same answer. Four requests in a row, for two subjects in four wordings,
+the last after a pause: that points at the state of the chat or of the account, not at the subject. Nothing more was
+sent.
 
 **Where batch 12 stands.**
 - In the repository (the owner's downloads, the same pixels saved as PNG): 52, 53, 54 (the wheat plot ripe, half grown
-  and just come up), 55 (bare farmland), 56 (meadow grass), 59 (forest floor), 60 (rock) and 61 (snow).
-- Kept and still only in the chat: 57 (grass with wildflowers), 58 (rough grass) and 62 (shallow water).
-- Still to draw: deep water, a path, sand and mud.
+  and just come up), 55 (bare farmland), 56 (meadow grass), 59 (forest floor), 60 (rock), 61 (snow), 62 (shallow water)
+  and 63 (deep water).
+- Kept and still only in the chat: 57 (grass with wildflowers) and 58 (rough grass).
+- Not drawn: a path, sand and mud. The chat stopped drawing after 63 (64-65b). To be asked again later in the same chat,
+  which keeps the diamond and the villager, or in a new chat with the layout set up again (16:9, a 320 x 180 art px
+  picture, the diamond 222 art px wide).
+- The game's ground kinds are `grass_a`, `grass_b`, `grass_c`, `forest`, `rock`, `snow`, `shallow`, `deep`, `farmland`,
+  `path`, `sand` and `mud` (`GROUND` in `tools/art/import_iso_art.py`), and its crop stages `crop_young`, `crop_tall`
+  and `crop_ripe`: all but `path`, `sand` and `mud` now have a picture at this scale.

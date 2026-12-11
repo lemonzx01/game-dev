@@ -30,7 +30,7 @@ Task ID: ISO | agent: Claude Code (Antigravity drew the art and made a first imp
 - All 7 Godot acceptances pass.
 
 ## Next step
-- **Art session, 2026-12-11 night (Gemini web, prompts 52-62, batch 12 of the prompts doc).** The crops and the ground
+- **Art session, 2026-12-11 night (Gemini web, prompts 52-63, batch 12 of the prompts doc).** The crops and the ground
   cells, on a 16:9 canvas. The ratio is a setting of the chat's prompt box and is now 16:9 (2720 x 1530 px pictures on
   the 8.5 px grid); set it back to 9:16 for more buildings or scenery in batch 11's layout. Every picture has the same
   diamond, 222 x 115 art px, and the same villager, 50 art px tall here, so sizes are read on the grid. A 204 x 102 px
@@ -40,10 +40,11 @@ Task ID: ISO | agent: Claude Code (Antigravity drew the art and made a first imp
   as PNG: `52-crop-ripe-204-cell.png` (the wheat plot ripe), `53-crop-tall-204-cell.png` (half grown),
   `54-crop-young-204-cell.png` (just come up), `55-ground-farmland-204-cell.png` (bare farmland),
   `56-ground-grass-a-204-cell.png` (meadow grass), `59-ground-forest-204-cell.png` (forest floor),
-  `60-ground-rock-204-cell.png` (rock) and `61-ground-snow-204-cell.png` (snow). Kept and still only in the chat, to be
-  saved as `57-ground-grass-b-204-cell.png` (grass with wildflowers), `58-ground-grass-c-204-cell.png` (rough grass) and
-  `62-ground-shallow-204-cell.png` (shallow water). Still to draw: deep water, a path, sand and mud. Then the importer:
-  ground and crops on 204 px cells (`TILE_W` is 64 today).
+  `60-ground-rock-204-cell.png` (rock), `61-ground-snow-204-cell.png` (snow), `62-ground-shallow-204-cell.png` (shallow
+  water) and `63-ground-deep-204-cell.png` (deep water). Kept and still only in the chat, to be saved as
+  `57-ground-grass-b-204-cell.png` (grass with wildflowers) and `58-ground-grass-c-204-cell.png` (rough grass). Not
+  drawn: a path, sand and mud (Gemini refused four requests in a row after 63; to be asked again later). Then the
+  importer: ground and crops on 204 px cells (`TILE_W` is 64 today).
 - **Art session, 2026-12-11 evening (Gemini web, prompts 41j-47, batch 11 of the prompts doc).** The owner: image
   generation goes to Gemini. Kept, all at the scale of 40b and 39d (the same villager, 58 art px, in every picture): the
   L-shaped tile house 41k (3.03 x 4.05 villager heights, 90 % of the asked height, the door as tall as a person), the
