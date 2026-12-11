@@ -1226,7 +1226,8 @@ the full size was downloading, but no file arrived). The owner downloaded 40b (2
 a 1536 x 2752 JPEG, saved as `40b-house-slate-204-cell.png` with no other change; on it the villager is 436 px and the
 house 3.27 x 5.50 V, as measured on the page. 39d waits in the Gemini chat "Pixel Art Dragon Sheet" (the one that holds
 30b) for the owner to download: the fourth picture from the end of that chat (41i, the last, is a candidate for the tile
-house).
+house). Since batch 11 (2026-12-11) added six pictures to that chat, 39d is the tenth from its end, and the tile house
+is 41k.
 
 ### 40b. `40b-house-slate-204-cell.png` (9:16, Gemini)
 Sent in the chat that holds 30b, after its cottage pictures, as a new picture that uses them only for the style, the
@@ -1474,3 +1475,172 @@ they start from: asked for a one-storey L, the editor kept a full ground floor a
 40b (now in the repo) and 39d, once downloaded. The tile house is still open: take 41i (88 %, a square cross-gabled
 house, not an L), accept 41 (64 %), draw it at about 75 % and raise its walls in the importer (an edit of the drawn art,
 so only with the owner's agreement), or try it again in Antigravity.
+
+## Batch 11 (2026-12-11): the tile house, the well, the stall and the storehouse in Gemini
+The owner: image generation goes to Gemini ("ทำต่อส่วนเจนรูปก็ในเจมินายอะนะ", 2026-12-11). Gemini web in the app's
+built-in browser, text only, all in the chat "Pixel Art Dragon Sheet", which holds the kept houses 40b and 39d and the
+tile-house attempts 41, 41b and 41i. Measured on the page as in batch 10 (blob boxes keyed off the magenta, against the
+villager; the art-pixel period by the phase alignment of colour edges). The page now holds each new 9:16 picture at
+1530 x 2720 (768 x 1376 on 2026-12-10); on that scale the villager of this chat is 181 x 474-475 px, 58 art px tall
+(the 240 px of batch 10 at twice the size), on a grid of about 8.1 px, and the buildings are on a grid of 8.5 px
+(1.05x).
+
+**Kept, all still only in the Gemini chat** (the built-in browser saved no download on 2026-12-10, and a download needs
+the owner's go-ahead): 39d (batch 10), 41k, 42, 43 and 44b. File names as in the headings below.
+
+### 41j. (9:16, Gemini, a redraw of 41i asked in the same chat)
+41i has the size but a full square plan. This asks for a change of plan only, and names the wings by what the viewer
+sees: the yard at the RIGHT corner, not a notch at the front corner as in 41-41i.
+```
+Create a NEW, separate image: redraw the grey stone house with the red clay-tile roof just above (the last picture) with
+everything kept exactly the same: the same canvas, the same villager at the same size and place, the same pixel size,
+the same view, the same footprint corners, the same wall height, the same roof height, the same materials and windows.
+Change only the PLAN of the house: it is a full square now; make it an L by removing one quarter of it. Remove the
+quarter of the house at the RIGHT corner of the footprint, walls and roof, down to the ground: there is now an open
+square yard at the right corner, half the footprint wide and half deep, and the flat magenta background shows there.
+What is left is an L of two wings, each half the footprint wide. The FRONT wing runs along the whole front-left side of
+the footprint, from the left corner to the front corner: we see its long stone wall facing down-left, and at the front
+corner its narrow end wall, a stone gable facing down-right. The BACK wing runs along the back-left side, behind the
+yard: we see its stone wall facing down-right, set back behind the open yard, half the footprint long, with the wooden
+plank door in it at ground level, a little taller than the man. Each wing has its own red clay-tile roof with a straight
+ridge along the wing; the two ridges meet at a right angle above the left corner. The villager stays where he is, clear
+of the house. 1-pixel dark outlines, limited palette, no smooth shading, no gradients, no anti-aliased edges, light from
+the upper left. The walls stand directly on the background: no ground patch, no paving in the yard, no grass, no shadow,
+no text, nothing else in the picture. Flat solid magenta #FF00FF background with a clear magenta margin so nothing
+touches the canvas edge.
+```
+
+Result of 41j (2026-12-11): **the L at last, at 41i's size.** The villager 474 px; the house 3.03 V wide and 4.05 tall
+(4.5 asked, 90 %; 41i 3.17 x 3.97). A front wing along the front-left side with two arched windows in its long wall and
+a stone gable with one arched window facing down-right; a back wing behind an open yard at the right, the plank door
+in its wall; two red clay-tile roofs meeting at a right angle; a pale plinth. The stone wall about 1.26 V at the front
+corner below the eaves (1.8 asked). Only the door is low: about 0.85 V (380-402 px of planks).
+
+### 41k. `41k-house-tile-204-cell.png` (9:16, Gemini, a redraw of 41j asked in the same chat)
+```
+Create a NEW, separate image: redraw the L-shaped stone house with the red clay-tile roof just above (the last picture)
+with everything kept exactly the same: the same canvas, the same villager at the same size and place, the same pixel
+size, the same view, the same L-shaped plan with the open yard at the right, the same walls, windows and roofs. Change
+ONE thing only: the door. Measured against the man it is a little SHORTER than he is, so he could not walk through it.
+Make the door taller: move its top edge up until it is just under the eaves of the roof above it, and keep its bottom on
+the ground where it is. The door is then a little TALLER than the man: if he stood in the doorway, the top of the door
+would be clearly above his head. Keep the door the same width or a little wider, dark wooden planks with a dark wooden
+frame. Nothing else changes: no ground patch, no paving, no shadow, no text, flat solid magenta #FF00FF background.
+```
+
+Result of 41k (2026-12-11): **kept as the tile house, to be downloaded.** The same picture as 41j (the same blob
+boxes: house 1434 x 1922 px, villager 181 x 474) with the door now 457-468 px of planks, about 1.0 V with its frame: its
+top is under the eaves and its foot replaces the plinth. On its own grid the house is 168 art px wide and 225 tall; at
+the people's scale (V = 58 art px) 176 by 235 (261 wanted), the footprint about 85 % of the 204 px cell, as 39d (83 %)
+and 40b (89 %).
+
+### 42. `42-well-204-cell.png` (9:16, Gemini, the same chat)
+```
+Create a NEW, separate image on the same TALL portrait 9:16 canvas, in the same pixel art style, with the same pixel
+size, the same 2:1 isometric view and the same villager at the same size and the same place as in the house pictures
+above. Do not edit or reuse the house pictures: this picture shows a different, SMALL object of the same medieval
+village, drawn at TRUE SIZE next to the villager: a VILLAGE WELL. The well: a round ring wall of rough grey fieldstone,
+1.6 m across on the outside, about as wide as the man is tall, and 0.9 m high, so its rim is at the height of the man's
+waist; inside the ring only a dark opening. Two square wooden posts stand on opposite sides of the ring and carry a
+small pitched roof of grey-brown wooden shingles over the opening. Between the posts a wooden windlass with a rope wound
+round it, a crank handle at one end, and a wooden bucket hanging on the rope just above the rim. The eaves of the little
+roof are 2.1 m above the ground, just above the man's head, and its ridge is 2.7 m above the ground, 1.6 times his
+height. In the picture the whole well is about 1.3 times his height wide and 1.8 times his height tall: it is SMALL,
+much smaller than the houses, and most of the canvas is empty magenta. The well stands in the middle of the canvas. The
+villager stands where he stood in the house pictures, idle, facing down-right, with a clear magenta gap between him and
+the well: no part of him overlaps it. The well stands directly on the background: no ground patch, no paving, no grass,
+no puddle, no shadow. Pixel art: limited palette, 1-pixel dark outlines, every art pixel a sharp square block, no smooth
+shading, no gradients, no anti-aliased edges, no blur. Light from the upper left. Nothing else in the picture: no text,
+no frame. Flat solid magenta #FF00FF background with a clear magenta margin so nothing touches the canvas edge.
+```
+
+Result of 42 (2026-12-11): **kept, to be downloaded.** The villager as in the house pictures (181 x 475 px, the same
+place). The well 1.35 V wide and 1.94 tall (1.3 x 1.8 asked): a fieldstone ring about 1.0 V across with its rim near
+half his height, two posts, a shingle roof, a windlass with rope, crank and bucket. 75 by 108 art px on its own grid
+(8.5 px); 78 by 113 at the people's scale. The real-proportions table gives the well 3 m; drawn true, it is about 2.3 m
+across with its roof and 2.8 m to the ridge, so the table's width goes down when it is imported.
+
+### 43. `43-market-stall-204-cell.png` (9:16, Gemini, the same chat)
+```
+Create a NEW, separate image on the same TALL portrait 9:16 canvas, in the same pixel art style, with the same pixel
+size, the same 2:1 isometric view and the same villager at the same size and the same place as in the well picture
+above. Do not edit or reuse the earlier pictures: this picture shows another SMALL object of the same medieval village,
+drawn at TRUE SIZE next to the villager: a MARKET STALL. The stall: a plain wooden trestle counter 2.4 m long, 1 m deep
+and 0.9 m high, so the counter top is at the height of the man's waist and the counter is about one and a half times as
+long as the man is tall. Four square wooden corner posts carry a sloping cloth awning with broad red and white stripes
+over the counter. The awning's low front edge is 2 m above the ground, just above the man's head, and its high back edge
+is 2.5 m above the ground, 1.5 times his height. On the counter lie a few loaves of bread, a basket of red apples, a
+round yellow cheese and two brown clay jugs. The long front of the counter faces down-right, toward the viewer; the
+short end faces down-left. In the picture the whole stall is about 2 times his height wide and a little more than 2
+times his height tall: it is SMALL, much smaller than the houses, and most of the canvas is empty magenta. The stall
+stands in the middle of the canvas. The villager stands where he stood in the earlier pictures, idle, facing down-right,
+with a clear magenta gap between him and the stall: no part of him overlaps it. The stall stands directly on the
+background: no ground patch, no paving, no grass, no shadow, nothing on the ground beside it. Pixel art: limited
+palette, 1-pixel dark outlines, every art pixel a sharp square block, no smooth shading, no gradients, no anti-aliased
+edges, no blur. Light from the upper left. Nothing else in the picture: no text, no frame. Flat solid magenta #FF00FF
+background with a clear magenta margin so nothing touches the canvas edge.
+```
+
+Result of 43 (2026-12-11): **kept, to be downloaded.** The villager unchanged. The stall 1.62 V wide and 2.01 tall (2 x
+a little over 2 asked): a trestle counter with bread, a basket of apples, a cheese and two jugs, four posts and a red
+and white striped awning, low at the front (about his height; 2 m asked) and about 1.5 V at the back. 90 by 112 art px
+on its own grid (8.5 px); 94 by 117 at the people's scale.
+
+### 44. (9:16, Gemini, a redraw of 40b asked in the same chat)
+The storehouse is drawn one cell wide, like the houses, so it takes 40b's size: the largest building that fits the cell.
+```
+Create a NEW, separate image: redraw the TALL two-storey timber-framed house with the grey slate roof (a picture far
+above in this chat: the tallest house, cream plaster between dark oak beams, with the villager in front of its right
+corner) with everything kept exactly the same: the same canvas, the same villager at the same size and place, the same
+pixel size, the same view, the same small square footprint and the same overall size, with walls as high and a roof
+ridge as high as that house has. Change only what the building is: it becomes the village's STOREHOUSE, a big timber
+barn, the largest building of the village. Its walls are dark brown vertical wooden planks between heavy oak posts, on a
+low pale stone plinth, with no house windows and no upper floor. In the wall that faces down-right there is a large
+double barn door of planks with iron strap hinges, one and a half times the man's height tall and wide enough for a
+cart; high above it, under the eaves, a row of narrow ventilation slits. In the gable end that faces down-left, high up,
+a small loft hatch with a wooden hoist beam and a hanging rope above it. A steep roof of red clay tiles, the same tiles
+as on the L-shaped stone house above, with a straight ridge. The villager stands in front of the right corner as before,
+with a clear magenta gap: no part of him overlaps the barn. 1-pixel dark outlines, limited palette, every art pixel a
+sharp square block, no smooth shading, no gradients, no anti-aliased edges, light from the upper left. The walls stand
+directly on the background: no ground patch, no grass, no cart, no barrels, no sacks, no shadow, no text, nothing else
+in the picture. Flat solid magenta #FF00FF background with a clear magenta margin so nothing touches the canvas edge.
+```
+
+Result of 44 (2026-12-11): a good barn, the door low. The villager as in the other pictures of this batch (181 x 475
+px), not 40b's. The barn 3.01 V wide and 4.77 tall (40b 3.27 x 5.50): dark plank walls with a mid-height rail on a pale
+plinth, a double door with iron strap hinges, ventilation slits under the eaves, a loft hatch with a hoist beam and
+rope in the gable, a steep red clay-tile roof; the wall about 2.2 V at the front corner. The door is 475 px, 1.0 V
+(1.5 asked): it stops under the mid-height rail.
+
+### 44b. `44b-storehouse-204-cell.png` (9:16, Gemini, a redraw of 44 asked in the same chat)
+```
+Create a NEW, separate image: redraw the timber barn storehouse just above (the last picture) with everything kept
+exactly the same: the same canvas, the same villager at the same size and place, the same pixel size, the same view, the
+same footprint, the same plank walls, plinth, ventilation slits, loft hatch with its hoist beam and rope, and the same
+red clay-tile roof. Change ONE thing only: the double barn door. Measured against the man it is only as tall as he is,
+too low for a loaded cart. Make the door one and a half times the man's height tall: keep its bottom on the ground where
+it is and move its top edge up, through the horizontal beam that runs across the wall at mid-height (that beam now stops
+at the door posts on each side of the door), to half-way between that beam and the ventilation slits. Make the door a
+little wider too. It stays a double door of dark planks with iron strap hinges and a heavy oak frame. Nothing else
+changes: no ground patch, no cart, no shadow, no text, flat solid magenta #FF00FF background.
+```
+
+Result of 44b (2026-12-11): **kept as the storehouse, to be downloaded.** The same picture as 44 (the same blob boxes:
+barn 1428 x 2262 px, villager 182 x 475) with the door now 705 px, 1.48 V: it cuts the mid-height rail and ends just
+below the ventilation slits. On its own grid the barn is 168 art px wide and 266 tall; at the people's scale 175 by 277,
+the footprint about 85 % of the 204 px cell.
+
+**What batch 11 shows.**
+- A redraw that names one thing to change keeps the rest of the picture (41k and 44b have their parents' blob boxes to
+  the pixel). The door that a size complaint did not move (41b) moved when the prompt said where its top edge goes: up
+  to the eaves, through the beam.
+- A change of plan worked once the part to remove was named by its corner and each wing by what the viewer sees of it
+  (41j). Batch 10's prompts all put the two wings along the back sides with a notch at the front corner, a shape that
+  opens toward the viewer; this one is a gable-fronted wing with a yard beside it.
+- A new small subject asked for "on the same canvas ... the same villager at the same size and the same place" comes
+  with the villager's box unchanged and on the buildings' grid (42, 43): this chat's villager now sets the scale for
+  further pieces.
+- The order of the kept pictures in the chat, from its end: 44b (last), 44, 43, 42, 41k, 41j, 41i, 41b, 41, 39d (the
+  tenth from the end).
+- Still to draw at this scale: the ground cells (204 x 102 px diamonds) and, if wanted, the rest of `04-town.png` (the
+  dock with its boat, the hay cart).
