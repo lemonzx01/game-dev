@@ -27,6 +27,7 @@ internal static class COLTests
         ("COL settlers asleep or walking to their bed when the colony is founded at midnight stay the night at the parent and set out on waking; the guard, awake, and one whose way to bed was not found yet go at once; a reload changes nothing", Bedtime),
         ("COL lean-year migration at midnight: a child walking to its bed goes to bed by its sleeping mother and follows her in the morning; a reload changes nothing", MigrantBedtime),
         ("COL a wolf tamed to the parent stays the parent's (K34: people outside its town still fear it): from the founding the settlers, its tamer among them, flee it or, when brave, kill it; it harms no one", ParentsWolf),
+        ("COL a settler moved at midnight, asleep or on its way to bed, with a look round paused in the middle starts it again: what it passed over as its own town's it now fears", PausedScan),
         ("COL a site search does bounded work: a flood fill in its box cut to the map, site checks within a walk, path checks only to sites it reached, at most SiteChecksPerDay", BoundedWork),
         ("COL a full town walks its grounds for a house site once, not at every member's decision", OneWalk),
         ("COL a town's kept house site is the one a walk of its grounds finds, tick by tick: houses started, built and moved, terrain edits, a colony, reloads", KeptSite),
@@ -87,14 +88,14 @@ internal static class COLTests
     private static SimulationWorld World(ColonyConfig colonies, string[]? rows = null, ResourcePlacement[]? resources = null,
         EconomyConfig? economy = null, CalendarConfig? calendar = null, ImmutableSortedDictionary<int, SpeciesDef>? species = null,
         string name = "Ashford", SettlementConfig? settlements = null, TradeConfig? trade = null, (int X, int Y)? at = null,
-        Faction faction = Faction.Human, BodyConfig? body = null, EcologyConfig? ecology = null)
+        Faction faction = Faction.Human, BodyConfig? body = null, EcologyConfig? ecology = null, MindConfig? mind = null)
     {
         var world = new SimulationWorld(new SimulationOptions
         {
             WorldId = W, Seed = 5, MapWidth = 48, MapHeight = 24, Map = MapOverride.FromRows(rows ?? Rows(), resources ?? WaterAndTree),
             Species = species ?? Default, Calendar = calendar ?? new CalendarConfig(Day, 7), Ecology = ecology ?? EcologyConfig.Default,
             Vitals = new VitalsConfig(0, 0, 0, 0, 0, 250_000, 100_000, 4),
-            Mind = MindConfig.Default with { FatiguePerTick = 0 },
+            Mind = (mind ?? MindConfig.Default) with { FatiguePerTick = 0 },
             Settlements = settlements ?? Settled,
             Trade = trade ?? TradeConfig.Default,
             Economy = economy ?? EconomyConfig.Default,
@@ -969,6 +970,42 @@ internal static class COLTests
             }
             Check(ids.Take(4).All(i => world.ReadEntityDetails(W, new EntityId(i))!.Health == VitalsConfig.MaxHealth), "no settler is hurt");
         }
+    }
+
+    private static void PausedScan()
+    {
+        // One creature looked at a tick, so a look round takes as many ticks as there are creatures near.
+        var world = World(On, calendar: new CalendarConfig(Night, 7), body: BodyConfig.Realistic,
+            mind: MindConfig.Default with { QuerySliceBudget = 1 });
+        world.SetStorageForTest(1, 1000, 100, 120);
+        var ids = Spawn(world, 6);
+        foreach (long id in ids) world.SetBraveryForTest(id, 0);
+        world.SubmitCommand(new SpawnEntityCommand(W, God, CommandModes.God, 9, 12, Wolf, F));
+        world.Step();
+        long wolf = world.LivePositionsForTest().Select(t => t.Id).Max();
+        world.SetTamedForTest(wolf, 1);
+        RunTo(world, 2 * Night - 3);
+        world.MoveForTest(wolf, 9, 12);
+        world.SetMindForTest(wolf, ActionKind.Sleep, resting: true); // it lies still, a tile from the centre
+        var settlers = ids.Take(4).Where(i => world.ActionOf(i) == ActionKind.Sleep).ToList();
+        Check(settlers.Count >= 2 && settlers.All(i => AsleepAt(world, i, 8, 12)), $"settlers sleep beside Ashford's wolf ({settlers.Count})");
+        long walker = settlers[^1];
+        world.MoveForTest(walker, 10, 12);
+        world.SetMindForTest(walker, ActionKind.Sleep, resting: false); // on its way to bed
+        foreach (long id in settlers) world.LookRoundInForTest(id, 2);
+        RunTo(world, 2 * Night - 1);
+        Check(settlers.All(world.ScanPausedForTest), "a tick before midnight each is in the middle of a look round");
+        Check(!world.IsAsleepForTest(walker) && settlers.SkipLast(1).All(world.IsAsleepForTest), "one on its way to bed, the others asleep");
+        var seen = new List<WorldEvent>();
+        RunTo(world, 2 * Night, seen);
+        Check(world.ReadSettlements().Count == 2 && ids.Take(4).All(i => TownOf(world, i) == 2), "the colony is founded with the four");
+        Check(!settlers.Any(world.ScanPausedForTest), "the looks round begun as Ashford's are dropped");
+        var copy = Reload(world);
+        RunTo(world, 2 * Night + 60, seen);
+        RunTo(copy, 2 * Night + 60);
+        Check(settlers.All(i => seen.Any(e => e.Kind == EventKinds.ActionStarted && e.Actor == i && e.Reason == (int)ActionKind.Flee && e.Target == wolf)),
+            "each looks round again and flees the wolf");
+        Check(copy.StateHash() == world.StateHash(), "identical after a reload at the founding");
     }
 
     private static void BoundedWork()

@@ -214,6 +214,13 @@ After these fixes: 17 COL groups, full suite 285/285. The 133 earlier mutations 
 test finding; 15 mutations of the fixes each fail a COL group. Two Low findings on these documents, both corrected:
 figures and run notes left from before the second measurement, and a wrong reason for keeping old men at home.
 
+**From the integration review** (Antigravity, 2026-12-16; `review/INT9-antigravity`, 616494f, of the five branches merged
+together). (Medium) A settler asleep or on its way to bed at the founding kept a look round that was paused in the
+middle. What it had passed over as its own town's, such as the parent's tamed wolf, was never looked at again in that
+look round, and the result could be shared with others on the same tile. Fixed in `MoveTo`: the paused look round is
+dropped, as `FinishAction` does for everyone else. Test: PausedScan (asleep and on the way to bed); it fails without
+the fix. The suite passes 286/286. The worlds above were measured before this fix.
+
 ## Tests
 - `Tests/Simulation.Tests/COLTests.cs`, 17 groups (11 before the third review):
   - each gate at its boundary;

@@ -267,6 +267,10 @@ public sealed partial class SimulationWorld
         return s;
     }
 
+    internal bool ScanPausedForTest(long id) => entities[FindLive(id)].Mind.ScanPhase != ScanPhase.None;
+
+    internal void LookRoundInForTest(long id, int steps) => ScheduleThink(entities[FindLive(id)], tick + steps);
+
     internal long LastColonyTickForTest(int settlementId) => settlements[settlementId - 1].LastColonyTick;
 
     internal string ColonyNameForTest(int settlementId) => ColonyName(settlements[settlementId - 1]);

@@ -109,6 +109,13 @@ over days 161–240 (2.45 and 3.6 before). Game build 0 warnings, Godot scenes 7
 `Housing.cs`, `Paths.cs`, `Settlements.cs`, `Economy.cs` (a comment), `COLTests.cs`. Antigravity rechecked
 them on 2026-12-16 (`review/COLb-antigravity`, 7bde3e7): approved, two Low findings on the documents, corrected.
 
+**From the integration review** (Antigravity, 2026-12-16; `review/INT9-antigravity`, 616494f, of the five branches merged
+together). (Medium) A settler asleep or on its way to bed at the founding kept a look round that was paused in the
+middle. What it had passed over as its own town's, such as the parent's tamed wolf, was never looked at again in that
+look round, and the result could be shared with others on the same tile. Fixed in `MoveTo`: the paused look round is
+dropped, as `FinishAction` does for everyone else. Test: PausedScan (asleep and on the way to bed); it fails without
+the fix. The suite passes 286/286. Not yet reviewed by another agent; the worlds were measured before it.
+
 ## Unresolved
 - **From the third review, for the owner:** whether a tamer's own wolf should follow it to a colony (K34 keeps it the
   parent's and feared), and whether brave settlers may kill a peaceful wolf of the parent's on their way out; the reviewer's other cost proposals (plan work once per start, house lists per town) are not
