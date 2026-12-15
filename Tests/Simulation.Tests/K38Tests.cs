@@ -54,6 +54,7 @@ internal static class K38Tests
         ("K38 a walk indoors searched again round a blocked way, the food-search cooldown ended meanwhile, goes on to the house, not to the empty store", BlockedRouteGoesIndoors),
         ("K38 resting on is for the hungry, in cold that can hurt: with the weather off, or fed since its search failed, the half-healed at home at -6 degrees do not lie down", RestOnNeedsColdAndHunger),
         ("K38 the town centre reaches one tile: a tile out a worker is not walked home for water, for the stocked store or with food in hand; from two tiles out it is, at once", OneTileIsAtCentre),
+        ("K38 resting on is for one's own house: however strong the wish to rest, the half-healed hungry asleep in another's house are not got up to rest there", OwnHouseOnly),
     ];
 
     private static void Check(bool ok, string message)
@@ -467,6 +468,28 @@ internal static class K38Tests
         var outdoors = StepCollect(cold, walker, 60);
         Check(Started(outdoors, ActionKind.Eat) > 0 && Started(outdoors, ActionKind.Rest) == 0,
             $"no rest outdoors in the cold ({Started(outdoors, ActionKind.Rest)} rests, health {Of(cold, walker).Health})");
+    }
+
+    // With K24 a sleeper has a roof in any built house, but whoever rests has one only in its own. The wish to rest is set
+    // above sleep's here (a valid option), so a sleeper that counted as resting on indoors would get up for it.
+    private static void OwnHouseOnly()
+    {
+        foreach (bool own in new[] { false, true })
+        {
+            var (world, owner, house) = Village(-8, body: BodyConfig.Realistic with { GuardsKeepWatch = false, InjuredRestScore = 900 });
+            long other = world.LivePositionsForTest().Select(p => p.Id).First(i => i != owner);
+            long sleeper = own ? owner : other;
+            RunTo(world, 2400 + 100);
+            world.SetStorageForTest(1, 0, 0, 0);
+            Check(own || world.HouseIdOf(other) != house.Id, "the sleeper does not live there");
+            world.MoveForTest(sleeper, house.X, house.Y);
+            world.SetHealthForTest(sleeper, 600_000);
+            world.SetHungerForTest(sleeper, 350_000);
+            world.SetFoodSearchForTest(sleeper, world.LastCompletedTick + 300);
+            world.SetMindForTest(sleeper, ActionKind.Sleep, resting: true);
+            var events = StepCollect(world, sleeper, 100);
+            Check(Started(events, ActionKind.Rest) > 0 == own, $"own house {own}: {Started(events, ActionKind.Rest)} rests, {world.ActionOf(sleeper)}");
+        }
     }
 
     // NothingToEat is for town members. A hungry wild deer with no food in reach roams in its sleep window, as before.

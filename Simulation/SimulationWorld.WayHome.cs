@@ -93,11 +93,13 @@ public sealed partial class SimulationWorld
     /// <summary>
     /// K38: indoors out of the cold, hungry with nothing to eat and not yet recovered. Each futile food search breaks its
     /// injured rest; it lies down again and rests on to RecoveredHealth, as the fed do (FIX-R4), instead of going back out
-    /// once it is past InjuredRestHealth.
+    /// once it is past InjuredRestHealth. Indoors is its own built house: asleep it may have a roof in another's (K24), but
+    /// not resting, so it is not got up from its sleep there to lie down again.
     /// </summary>
     private bool RestsOnIndoors(EntityState e, VitalsView v, long now) =>
         BodyCfg.Enabled && WeatherCfg.Enabled && v.Health < BodyCfg.RecoveredHealth && v.Hunger >= MindCfg.EatStartNeed
-        && IsSheltered(e) && SpeciesOf(e) is { } species && TemperatureAt(Cell(e.X, e.Y), now) < species.ColdLimit
+        && HouseOf(e) is { } house && IsBuilt(house) && house.Cell == Cell(e.X, e.Y)
+        && SpeciesOf(e) is { } species && TemperatureAt(Cell(e.X, e.Y), now) < species.ColdLimit
         && NothingToEat(e, v, now);
 
     /// <summary>A walk to bed that needs the long search: home is out of sight, or there is danger to go round.</summary>

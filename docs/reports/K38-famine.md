@@ -454,6 +454,14 @@ otherwise.
   figure for winter starvation hid how much more the animals starve, since 131 people starved in main's winters and
   none here; and the trial merge's rabbit result was in the handoff only. After now has all three.
 
+**From the integration review** (Antigravity, 2026-12-16; `review/INT9-antigravity`, 616494f, of the five branches merged
+together). (Low) `RestsOnIndoors` asked whether the member is sheltered. With K24 merged, a sleeper is sheltered in
+anyone's built house, but someone resting only in its own. With an `InjuredRestScore` above sleep's (valid, not the
+default), a half-healed hungry sleeper in another's house got up to rest there and lost its roof. Fixed: the rule asks
+for the member's own built house. On this branch alone nothing changes, as `IsSheltered` means the same here. Test:
+OwnHouseOnly passes here with or without the fix; with K24's shelter rule added it fails without the fix and passes
+with it. The suite passes 308/308. Not yet reviewed by another agent.
+
 ## After
 Realism preset, seeds 1–20 × 240 days, main 66244f4 → this branch (627871c). Day by day these worlds are the same as
 those of 128a735 in every daily count but step time: the cases that 627871c changes do not come up in them.
