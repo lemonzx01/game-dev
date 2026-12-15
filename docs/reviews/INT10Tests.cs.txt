@@ -1,0 +1,485 @@
+using FantasyWorld.Simulation;
+using System.Collections.Immutable;
+using static FantasyWorld.Simulation.SpeciesCatalog;
+
+/// <summary>
+/// INT10 cross-branch integration tests (INT9 cases 3, 4 and 5): interactions that require two or more of
+/// K24, K38, K40 and COL together, each verified for save/load equality against the live world.
+/// </summary>
+internal static class INT10Tests
+{
+    private const long God = 7;
+    private static readonly WorldId W = new(1);
+
+    public static (string, Action)[] Cases =>
+    [
+        ("INT10 COL+K24+K38: a colony founded into an empty store on a freezing night keeps sleepers and walkers-to-bed sheltered, and a homeless colonist wakes for a refilled store", FreezingColonyAndWakesForStore),
+        ("INT10 COL+K40: a new colony as a multi-seller wood buyer, abandoned mid-trip, and as a seller whose last trader dies", ColonyGoodsOnTheRoad),
+        ("INT10 COL+K24+K38: a winter move back to the parent while asleep keeps its roof after TickHouseholds re-houses the migrant 50 ticks later", WinterMigrationRehousedAsleep),
+    ];
+
+    private static void Check(bool ok, string message)
+    {
+        if (!ok) throw new Exception(message);
+    }
+
+    private static SimulationWorld Reload(SimulationWorld world)
+    {
+        using var stream = new MemoryStream();
+        world.Save(stream);
+        stream.Position = 0;
+        var copy = SimulationWorld.Load(stream);
+        Check(copy.StateHash() == world.StateHash(), $"same state after loading (tick {world.LastCompletedTick})");
+        return copy;
+    }
+
+    private static EntityDetails Of(SimulationWorld world, long id) => world.ReadEntityDetails(W, new EntityId(id))!;
+
+    private static void StepBoth(SimulationWorld live, SimulationWorld copy, int ticks, int checkEvery = 25)
+    {
+        for (int t = 1; t <= ticks; t++)
+        {
+            live.Step();
+            copy.Step();
+            if (t % checkEvery == 0 || t == ticks)
+                Check(copy.StateHash() == live.StateHash(), $"live and loaded diverge at tick {live.LastCompletedTick}");
+        }
+    }
+
+    // 48x24: west of x=13 is mountain except Ashford's snowed-in grounds (x 1-12, y 8-16), leaving no free house sites
+    // except explicit grass tiles placed under pre-built houses. East is open grass with water at (22,8) and a tree at (22,9).
+    private static string[] ColonyRows(params (int X, int Y)[] grassTiles)
+    {
+        const int width = 48, height = 24;
+        var rows = new string[height];
+        for (int y = 0; y < height; y++)
+        {
+            var row = new char[width];
+            for (int x = 0; x < width; x++)
+                row[x] = x == 0 || y == 0 || x == width - 1 || y == height - 1 ? '^' : x >= 13 ? '.' : y is >= 8 and <= 16 ? '*' : '^';
+            rows[y] = new string(row);
+        }
+        rows[8] = rows[8][..22] + '~' + rows[8][23..];
+        foreach (var (gx, gy) in grassTiles)
+            rows[gy] = rows[gy][..gx] + '.' + rows[gy][(gx + 1)..];
+        return rows;
+    }
+
+    private static readonly ResourcePlacement[] ColonyRes = [new(22, 8, ResourceKind.Water, 500), new(22, 9, ResourceKind.Wood, 50)];
+
+    // Case 3 (INT9): COL + K24 + K38.
+    // (a) A parent town with an empty store founds a colony at Summer midnight on a freezing night (-8C): fed and hungry
+    //     grown children asleep in their parents' built house, plus a hungry grown child walking to bed there, keep K24
+    //     shelter (the walker beds down via K38 NothingToEat) with zero post-bedding cold damage and live == loaded.
+    // (b) A very hungry homeless colonist asleep on the empty colony's centre tile wakes immediately via K38 WakesForStore
+    //     when the store is refilled while its food-search cooldown still has > 40 ticks left, with live == loaded.
+    private static void FreezingColonyAndWakesForStore()
+    {
+        const int day = 2400;
+        const int midnight = 2 * day; // DaysPerSeason=2: days 0-1 Spring (+12C), days 2-3 Summer (-8C)
+        var rows = ColonyRows((4, 10), (4, 14));
+        var climate = ClimateConfig.Default with { SpringTemperature = 12, SummerTemperature = -8, AutumnTemperature = 12, WinterTemperature = -8, DailySwing = 0 };
+        var weather = WeatherConfig.Realistic with { SpringWetPerMille = 0, SummerWetPerMille = 0, AutumnWetPerMille = 0, WinterWetPerMille = 0, SummerDroughtPerMille = 0 };
+        var quick = Default.SetItem(Human, Default[Human] with { MaturityTicks = 100 });
+        var col = new ColonyConfig(Enabled: true, MinMembers: 6, Couples: 2, FoodPerSettler: 10, WoodCarried: 20, CooldownDays: 1);
+
+        var world = new SimulationWorld(new SimulationOptions
+        {
+            WorldId = W, Seed = 5, MapWidth = 48, MapHeight = 24, Map = MapOverride.FromRows(rows, ColonyRes),
+            Species = quick, Climate = climate, Weather = weather, Calendar = new CalendarConfig(day, 2),
+            Vitals = new VitalsConfig(0, 0, 0, 0, 0, 250_000, 100_000, 4),
+            Mind = MindConfig.Default with { FatiguePerTick = 0 },
+            Settlements = SettlementConfig.Default with { Radius = 4, FarmPlots = 2, HouseCost = 20, FoodStockPerMember = 10 },
+            Economy = EconomyConfig.Realistic,
+            Body = BodyConfig.Realistic with { GuardsKeepWatch = false },
+            Colonies = col,
+            Grants = ImmutableSortedDictionary<long, AuthorityGrant>.Empty.Add(God, AuthorityGrant.God),
+        });
+        world.SubmitCommand(new FoundSettlementCommand(W, God, CommandModes.God, 8, 12, Faction.Human, "Ashford"));
+        world.Step();
+        int h1 = world.AddHouseForTest(1, 4, 10, built: true);
+        int h2 = world.AddHouseForTest(1, 4, 14, built: true);
+        // Two parent couples heading h1 and h2 (full householder pairs so grown children stay unsettled with their parents).
+        world.SubmitCommand(new SpawnEntityCommand(W, God, CommandModes.God, 4, 10, Human, Sex.Female)); // 1
+        world.SubmitCommand(new SpawnEntityCommand(W, God, CommandModes.God, 4, 10, Human, Sex.Male));   // 2
+        world.SubmitCommand(new SpawnEntityCommand(W, God, CommandModes.God, 4, 14, Human, Sex.Female)); // 3
+        world.SubmitCommand(new SpawnEntityCommand(W, God, CommandModes.God, 4, 14, Human, Sex.Male));   // 4
+        world.Step();
+        world.MoveIntoHouseForTest(1, h1); world.MoveIntoHouseForTest(2, h1);
+        world.MoveIntoHouseForTest(3, h2); world.MoveIntoHouseForTest(4, h2);
+        long hungrySleeper = world.SpawnChildForTest(4, 10, 1, Sex.Female, 2); // 5 -> in h1
+        long fedSleeper = world.SpawnChildForTest(4, 10, 1, Sex.Male, 2);      // 6 -> in h1
+        long hungryWalker = world.SpawnChildForTest(4, 14, 3, Sex.Female, 4);  // 7 -> in h2
+        long extraMale = world.SpawnChildForTest(4, 14, 3, Sex.Male, 4);       // 8 -> in h2
+        world.MoveIntoHouseForTest(hungrySleeper, h1);
+        world.MoveIntoHouseForTest(fedSleeper, h1);
+        world.MoveIntoHouseForTest(hungryWalker, h2);
+        world.MoveIntoHouseForTest(extraMale, h2);
+
+        // Hold wood at 0 through Spring so founding happens at Summer midnight (tick 4800, -8C), with Food=0.
+        world.SetStorageForTest(1, 0, 0, 100);
+        while (world.LastCompletedTick < midnight - 12) world.Step();
+        world.SetStorageForTest(1, 0, 100, 100);
+
+        world.MoveForTest(hungrySleeper, 4, 10);
+        world.MoveForTest(fedSleeper, 4, 10);
+        world.MoveForTest(extraMale, 4, 14);
+        world.SetHealthForTest(hungrySleeper, VitalsConfig.MaxHealth);
+        world.SetHealthForTest(fedSleeper, VitalsConfig.MaxHealth);
+        world.SetHealthForTest(hungryWalker, VitalsConfig.MaxHealth);
+        world.SetHungerForTest(hungrySleeper, 350_000);
+        world.SetFoodSearchForTest(hungrySleeper, midnight + 50);
+        world.SetHungerForTest(fedSleeper, 0);
+        world.SetHungerForTest(hungryWalker, 350_000);
+        world.SetMindForTest(hungrySleeper, ActionKind.Sleep, resting: true);
+        world.SetMindForTest(fedSleeper, ActionKind.Sleep, resting: true);
+        world.SetMindForTest(extraMale, ActionKind.Sleep, resting: true);
+
+        // Start hungryWalker walking to h2 (4,14) from (7,14) just before midnight so she is mid-walk at midnight.
+        while (world.LastCompletedTick < midnight)
+        {
+            if (world.LastCompletedTick == midnight - 4)
+            {
+                world.MoveForTest(hungryWalker, 7, 14);
+                world.SetFoodSearchForTest(hungryWalker, midnight + 120);
+                world.ForceStartForTest(hungryWalker, ActionKind.Sleep);
+            }
+            world.Step();
+        }
+
+        Check(world.ReadSettlements().Count == 2, "colony founded at Summer midnight");
+        var colony = world.ReadSettlements()[1];
+        Check(colony.Food == 0, $"colony starts with empty store ({colony.Food})");
+        foreach (long id in new[] { hungrySleeper, fedSleeper, hungryWalker, extraMale })
+            Check(Of(world, id).SettlementId == 2 && world.HouseIdOf(id) == 0, $"settler #{id} moved to colony with HouseId=0");
+        Check(world.IsAsleepForTest(hungrySleeper) && world.IsShelteredForTest(hungrySleeper), "hungry sleeper K24-sheltered in h1");
+        Check(world.IsAsleepForTest(fedSleeper) && world.IsShelteredForTest(fedSleeper), "fed sleeper K24-sheltered in h1");
+        Check(world.ActionOf(hungryWalker) == ActionKind.Sleep && !world.IsAsleepForTest(hungryWalker), "hungry walker still walking to h2 at midnight");
+
+        // Reload right at midnight founding and run 480 ticks (through multiple freezing exposure checks, stopping before dawn).
+        var copyAtFounding = Reload(world);
+        long walkerHpAfterMidnight = Of(world, hungryWalker).Health;
+        StepBoth(world, copyAtFounding, 20, checkEvery: 10);
+        Check(world.PositionOf(hungryWalker) == (4, 14) && world.IsAsleepForTest(hungryWalker) && world.IsShelteredForTest(hungryWalker),
+            $"hungry walker finished walk to h2 and bedded down via K38 (pos={world.PositionOf(hungryWalker)}, asleep={world.IsAsleepForTest(hungryWalker)})");
+        StepBoth(world, copyAtFounding, 460, checkEvery: 50);
+        Check(world.ReadTemperature(4, 10) < 0, $"freezing temperature ({world.ReadTemperature(4, 10)})");
+        Check(world.IsAsleepForTest(hungrySleeper) && world.IsAsleepForTest(fedSleeper) && world.IsAsleepForTest(hungryWalker),
+            "all three colonists still asleep at end of night check");
+        Check(Of(world, hungrySleeper).Health == VitalsConfig.MaxHealth, $"hungry sleeper took no cold damage ({Of(world, hungrySleeper).Health})");
+        Check(Of(world, fedSleeper).Health == VitalsConfig.MaxHealth, $"fed sleeper took no cold damage ({Of(world, fedSleeper).Health})");
+        Check(Of(world, hungryWalker).Health == walkerHpAfterMidnight, $"hungry walker took no cold damage after bedding down ({Of(world, hungryWalker).Health} vs {walkerHpAfterMidnight})");
+
+        // Part (b): Homeless very hungry colonist sleeps on empty colony's centre tile via K38, then wakes on store refill via WakesForStore.
+        while (world.LastCompletedTick < midnight + 2050) world.Step(); // night 2
+        world.MoveForTest(hungrySleeper, colony.X, colony.Y);
+        world.SetStorageForTest(2, 0, 20, 0);
+        world.SetHungerForTest(hungrySleeper, 500_000);
+        world.SetHealthForTest(hungrySleeper, VitalsConfig.MaxHealth);
+        world.SetFoodSearchForTest(hungrySleeper, world.LastCompletedTick + 90);
+        for (int t = 0; t < 20 && !world.IsAsleepForTest(hungrySleeper); t++) world.Step();
+        Check(world.IsAsleepForTest(hungrySleeper) && world.PositionOf(hungrySleeper) == (colony.X, colony.Y),
+            "hungry homeless colonist sleeps at empty colony centre");
+        long cooldownUntil = world.FoodSearchForTest(hungrySleeper).NoFoodUntil;
+        Check(cooldownUntil - world.LastCompletedTick > 40, $"cooldown still running ({cooldownUntil - world.LastCompletedTick})");
+
+        // Refill colony store and reload right at the refill; live and loaded must wake and eat identically before cooldown ends.
+        world.SetStorageForTest(2, 20, 20, 0);
+        var copyAtRefill = Reload(world);
+        long hungerBefore = Of(world, hungrySleeper).Hunger;
+        long ateAt = -1;
+        for (int t = 1; t <= 35; t++)
+        {
+            world.Step();
+            copyAtRefill.Step();
+            if (ateAt < 0 && Of(world, hungrySleeper).Hunger < hungerBefore) ateAt = world.LastCompletedTick;
+            if (t % 5 == 0) Check(copyAtRefill.StateHash() == world.StateHash(), $"WakesForStore live/loaded diverge at {world.LastCompletedTick}");
+        }
+        Check(ateAt > 0 && ateAt < cooldownUntil && world.ReadSettlements()[1].Food < 20,
+            $"WakesForStore woke colonist to eat from refilled store before cooldown ended (ateAt={ateAt}, cooldown={cooldownUntil}, food={world.ReadSettlements()[1].Food})");
+        Check(copyAtRefill.StateHash() == world.StateHash(), "WakesForStore live/loaded final hash");
+    }
+
+    // Case 4 (INT9): COL + K40.
+    // (a) A newly founded colony (Wood=20, short of 10) with three surplus wood sellers gets exactly 8 + 2 = 10 wood
+    //     (3rd seller sends 0), with wood & coin conservation and live == loaded across founding and mid-trip reloads.
+    // (b) When the buyer colony is abandoned while a 4-wood load is en route, the other seller sends nothing, the trader
+    //     sells 0 and returns all 4 wood home, and a save taken while en route to the abandoned colony loads identically.
+    // (c) When a colony acts as a wood seller covering a buyer's 4-wood shortfall and its last member (the active trader)
+    //     dies, the colony is abandoned, the buyer is uncovered immediately, and another seller delivers exact 4 wood.
+    private static void ColonyGoodsOnTheRoad()
+    {
+        const int day = 200;
+        const int midnight = 2 * day;
+        var rows = Enumerable.Range(0, 28).Select(y => y is 0 or 27 ? new string('^', 64) : "^" + new string('.', 62) + "^").ToArray();
+        for (int y = 8; y <= 16; y++)
+            for (int x = 6; x <= 14; x++)
+                rows[y] = rows[y][..x] + '*' + rows[y][(x + 1)..];
+        rows[10] = rows[10][..20] + '~' + rows[10][21..];
+        ResourcePlacement[] res = [new(20, 10, ResourceKind.Water, 500), new(20, 11, ResourceKind.Wood, 50)];
+
+        var col = new ColonyConfig(Enabled: true, MinMembers: 5, Couples: 1, FoodPerSettler: 10, WoodCarried: 20, CooldownDays: 1);
+        var trade = TradeConfig.Default with { NeedTrade = true, FoodBuyPerMember = 4, FoodKeepPerMember = 7, CutForSaleEvery = 0, StartingCoins = 250 };
+
+        SimulationWorld MarketWorld(int town2X, int town3X, int town3Y)
+        {
+            var w = new SimulationWorld(new SimulationOptions
+            {
+                WorldId = W, Seed = 5, MapWidth = 64, MapHeight = 28, Map = MapOverride.FromRows(rows, res),
+                Species = Default, Calendar = new CalendarConfig(day, 7),
+                Vitals = new VitalsConfig(0, 0, 0, 0, 0, 250_000, 100_000, 4),
+                Mind = MindConfig.Default with { FatiguePerTick = 0 },
+                Settlements = SettlementConfig.Default with { Radius = 4, FarmPlots = 0, HouseCost = 20, WoodTarget = 30, FoodTarget = 20, BirthFoodReserve = 100 },
+                Trade = trade,
+                Economy = new EconomyConfig(FoodSpoilPerMille: 0, PriceFloorPercent: 100, PriceCeilingPercent: 100, MigrateAfterLeanDays: 1, AbandonEmptyTowns: true),
+                Colonies = col,
+                Grants = ImmutableSortedDictionary<long, AuthorityGrant>.Empty.Add(God, AuthorityGrant.God),
+            });
+            w.SubmitCommand(new FoundSettlementCommand(W, God, CommandModes.God, 10, 12, Faction.Human, "Ashford"));
+            w.SubmitCommand(new FoundSettlementCommand(W, God, CommandModes.God, town2X, 12, Faction.Demon, "TownB"));
+            w.SubmitCommand(new FoundSettlementCommand(W, God, CommandModes.God, town3X, town3Y, Faction.Demon, "TownC"));
+            w.Step();
+            int hb = w.AddHouseForTest(2, town2X + 2, 12, built: true);
+            int hc = w.AddHouseForTest(3, town3X + 2, town3Y, built: true);
+            for (int k = 0; k < 5; k++) w.SubmitCommand(new SpawnEntityCommand(W, God, CommandModes.God, 10, 12, Human, k % 2 == 0 ? Sex.Female : Sex.Male));
+            w.SubmitCommand(new SpawnEntityCommand(W, God, CommandModes.God, town2X, 12, Demon, Sex.Female));
+            w.SubmitCommand(new SpawnEntityCommand(W, God, CommandModes.God, town2X, 12, Demon, Sex.Male));
+            w.SubmitCommand(new SpawnEntityCommand(W, God, CommandModes.God, town3X, town3Y, Demon, Sex.Female));
+            w.SubmitCommand(new SpawnEntityCommand(W, God, CommandModes.God, town3X, town3Y, Demon, Sex.Male));
+            w.Step();
+            w.MoveIntoHouseForTest(6, hb); w.MoveIntoHouseForTest(7, hb);
+            w.MoveIntoHouseForTest(8, hc); w.MoveIntoHouseForTest(9, hc);
+            w.SetStorageForTest(1, 200, 120, 250);
+            w.SetStorageForTest(2, 200, 120, 250);
+            w.SetStorageForTest(3, 200, 120, 250);
+            while (w.LastCompletedTick < midnight) w.Step();
+            Check(w.ReadSettlements().Count == 4, "colony 4 founded");
+            return w;
+        }
+
+        // (a) Colony 4 as multi-seller wood buyer: Wood=20 (shortfall 10), 3 surplus sellers -> exact 8 + 2 = 10 wood.
+        {
+            var w = MarketWorld(50, 50, 22);
+            w.SetStorageForTest(1, 200, 120, 250);
+            w.SetStorageForTest(4, 0, 20, 250);
+            long woodTotal0 = w.ReadSettlements().Sum(s => s.Wood);
+            long coinsTotal0 = w.ReadSettlements().Sum(s => s.Coins);
+            var copyAtFounding = Reload(w);
+            SimulationWorld? copyMidTrip = null;
+            var loads = new List<WorldEvent>();
+            var sales = new List<WorldEvent>();
+            long cursor = w.ReadEvents(0, 1).LatestSequence;
+            for (int t = 1; t <= 180; t++)
+            {
+                w.Step();
+                copyAtFounding.Step();
+                copyMidTrip?.Step();
+                while (true)
+                {
+                    var pg = w.ReadEvents(cursor, 256);
+                    if (pg.Records.Length == 0) break;
+                    foreach (var ev in pg.Records)
+                    {
+                        if (ev.Kind == EventKinds.TradeLoaded && ev.Reason == (int)ResourceKind.Wood) loads.Add(ev);
+                        if (ev.Kind == EventKinds.TradeSold && ev.Target == 4 && ev.Reason == (int)ResourceKind.Wood) sales.Add(ev);
+                    }
+                    cursor = pg.NextCursor;
+                }
+                if (copyMidTrip is null && loads.Count >= 1) copyMidTrip = Reload(w);
+                if (t % 20 == 0)
+                {
+                    Check(copyAtFounding.StateHash() == w.StateHash(), $"4a founding reload diverged at {w.LastCompletedTick}");
+                    if (copyMidTrip is not null) Check(copyMidTrip.StateHash() == w.StateHash(), $"4a mid-trip reload diverged at {w.LastCompletedTick}");
+                }
+            }
+            Check(loads.Count == 2 && loads.Sum(e => e.Amount) == 10 && sales.Sum(e => e.Amount) == 10 && w.ReadSettlements()[3].Wood == 30,
+                $"4a exact 8+2=10 wood to colony (loads={string.Join(",", loads.Select(e => e.Amount))}, sold={sales.Sum(e => e.Amount)}, wood={w.ReadSettlements()[3].Wood})");
+            long carriedWood = w.LivePositionsForTest().Select(p => Of(w, p.Id)).Where(d => d.CarryKind == ResourceKind.Wood).Sum(d => (long)d.CarryAmount);
+            Check(w.ReadSettlements().Sum(s => s.Wood) + carriedWood == woodTotal0 && w.ReadSettlements().Sum(s => s.Coins) == coinsTotal0,
+                "4a wood and coins conserved");
+            Check(copyMidTrip is not null && copyAtFounding.StateHash() == w.StateHash() && copyMidTrip.StateHash() == w.StateHash(),
+                "4a live equals both reloads");
+        }
+
+        // (b) Buyer colony abandoned mid-trip: other seller sends nothing, trader sells 0 and returns all 4 wood; reload safe.
+        {
+            var w = MarketWorld(50, 50, 22);
+            w.SetStorageForTest(1, 200, 30, 250); // Ashford cannot sell wood
+            w.SetStorageForTest(4, 0, 26, 250);   // Colony 4 short of 4 wood
+            long traderId = 0;
+            int sellerTown = 0;
+            for (int t = 0; t < 80 && traderId == 0; t++)
+            {
+                w.Step();
+                foreach (var p in w.LivePositionsForTest())
+                {
+                    var d = Of(w, p.Id);
+                    if (d.CarryKind == ResourceKind.Wood && d.CarryAmount > 0 && d.SettlementId is 2 or 3)
+                    {
+                        traderId = p.Id;
+                        sellerTown = d.SettlementId;
+                        break;
+                    }
+                }
+            }
+            Check(traderId > 0 && Of(w, traderId).CarryAmount == 4, $"4b seller booked 4 wood for colony 4 (trader={traderId})");
+            int otherSeller = sellerTown == 2 ? 3 : 2;
+            foreach (var p in w.LivePositionsForTest().ToList())
+                if (Of(w, p.Id).SettlementId == 4) w.KillForTest(p.Id);
+            w.Step();
+            Check(w.ReadSettlements()[3].Abandoned, "4b colony 4 abandoned while trader en route");
+            var copy = Reload(w);
+            long sellerWood0 = w.ReadSettlements()[sellerTown - 1].Wood;
+            long otherWood0 = w.ReadSettlements()[otherSeller - 1].Wood;
+            StepBoth(w, copy, 250, checkEvery: 25);
+            Check(w.ReadSettlements()[sellerTown - 1].Wood == sellerWood0 + 4 && Of(w, traderId).CarryAmount == 0,
+                $"4b unsold load returned home (wood {sellerWood0} -> {w.ReadSettlements()[sellerTown - 1].Wood})");
+            Check(w.ReadSettlements()[otherSeller - 1].Wood == otherWood0,
+                $"4b other seller sent nothing to abandoned colony ({otherWood0} -> {w.ReadSettlements()[otherSeller - 1].Wood})");
+        }
+
+        // (c) Colony as seller whose last trader dies: buyer covered while en route, then uncovered on abandonment -> SellerC delivers 4.
+        {
+            var w = MarketWorld(30, 50, 12);
+            var colMembers = w.LivePositionsForTest().Select(p => p.Id).Where(id => Of(w, id).SettlementId == 4).ToList();
+            var col4 = w.ReadSettlements()[3];
+            int hc4 = w.AddHouseForTest(4, col4.X + 2, col4.Y, built: true);
+            foreach (long id in colMembers) { w.MoveIntoHouseForTest(id, hc4); w.MoveForTest(id, col4.X, col4.Y); }
+            w.SetStorageForTest(1, 200, 30, 250);  // Ashford cannot sell
+            w.SetStorageForTest(4, 200, 120, 250); // Colony 4 sells wood
+            w.SetStorageForTest(2, 200, 26, 250);  // TownB short of 4 wood
+            w.SetStorageForTest(3, 200, 30, 250);  // Hold TownC until Colony 4 books its load
+            long colTrader = 0;
+            for (int t = 0; t < 60 && colTrader == 0; t++)
+            {
+                w.Step();
+                foreach (long id in colMembers)
+                    if (Of(w, id).CarryKind == ResourceKind.Wood && Of(w, id).CarryAmount == 4) { colTrader = id; break; }
+            }
+            Check(colTrader > 0, "4c colony 4 loaded 4 wood for TownB");
+            w.SetStorageForTest(3, 200, 120, 250); // TownC now has surplus wood too
+            for (int t = 0; t < 25; t++) w.Step();
+            Check(w.ReadSettlements()[2].TradersOut == 0, "4c TownC respects colony 4's wood on the road");
+            // Kill non-trader member first (colony still alive and covering TownB), then kill the active trader -> colony abandoned.
+            foreach (long id in colMembers.Where(id => id != colTrader)) w.KillForTest(id);
+            w.Step();
+            Check(!w.ReadSettlements()[3].Abandoned && w.ReadSettlements()[2].TradersOut == 0, "4c colony still active with trader out");
+            w.KillForTest(colTrader);
+            w.Step();
+            Check(w.ReadSettlements()[3].Abandoned, "4c colony 4 abandoned when last trader died");
+            var copy = Reload(w);
+            StepBoth(w, copy, 150, checkEvery: 25);
+            Check(w.ReadSettlements()[1].Wood == 30 && w.ReadSettlements()[2].Wood == 116,
+                $"4c TownC uncovered and delivered 4 wood (TownB={w.ReadSettlements()[1].Wood}, TownC={w.ReadSettlements()[2].Wood})");
+        }
+    }
+
+    // Case 5 (INT9): COL + K24 + K38.
+    // A colony founded from Ashford runs lean in freezing winter (-8C). A hungry (350k) adult asleep in the colony's built
+    // house migrates back to Ashford at midnight (HouseId -> 0), and 50 ticks later TickHouseholds assigns Ashford's free
+    // built house while he still sleeps in the colony's house. He keeps K24 shelter before and after re-housing, takes
+    // zero cold damage, and stays hash-identical across reloads taken right after migration and right after re-housing.
+    private static void WinterMigrationRehousedAsleep()
+    {
+        const int day = 2400;
+        const int summerMidnight = 2 * day;
+        const int winterMidnight = 6 * day; // DaysPerSeason=2: days 0-1 Spring, 2-3 Summer, 4-5 Autumn, 6-7 Winter (-8C)
+        var rows = ColonyRows((4, 10), (4, 14));
+        var climate = ClimateConfig.Default with { SpringTemperature = 12, SummerTemperature = 12, AutumnTemperature = 12, WinterTemperature = -8, DailySwing = 0 };
+        var weather = WeatherConfig.Realistic with { SpringWetPerMille = 0, SummerWetPerMille = 0, AutumnWetPerMille = 0, WinterWetPerMille = 0, SummerDroughtPerMille = 0 };
+        var quick = Default.SetItem(Human, Default[Human] with { MaturityTicks = 100 });
+        var col = new ColonyConfig(Enabled: true, MinMembers: 6, Couples: 1, FoodPerSettler: 10, WoodCarried: 20, CooldownDays: 1);
+
+        var world = new SimulationWorld(new SimulationOptions
+        {
+            WorldId = W, Seed = 5, MapWidth = 48, MapHeight = 24, Map = MapOverride.FromRows(rows, ColonyRes),
+            Species = quick, Climate = climate, Weather = weather, Calendar = new CalendarConfig(day, 2),
+            Vitals = new VitalsConfig(0, 0, 0, 0, 0, 250_000, 100_000, 4),
+            Mind = MindConfig.Default with { FatiguePerTick = 0 },
+            Settlements = SettlementConfig.Default with { Radius = 4, FarmPlots = 0, HouseCost = 20, FoodStockPerMember = 10 },
+            Economy = EconomyConfig.Realistic,
+            Body = BodyConfig.Realistic with { GuardsKeepWatch = false },
+            Colonies = col,
+            Grants = ImmutableSortedDictionary<long, AuthorityGrant>.Empty.Add(God, AuthorityGrant.God),
+        });
+        world.SubmitCommand(new FoundSettlementCommand(W, God, CommandModes.God, 8, 12, Faction.Human, "Ashford"));
+        world.Step();
+        int h1 = world.AddHouseForTest(1, 4, 10, built: true);
+        int h2 = world.AddHouseForTest(1, 4, 14, built: true);
+        world.SubmitCommand(new SpawnEntityCommand(W, God, CommandModes.God, 4, 10, Human, Sex.Female)); // 1
+        world.SubmitCommand(new SpawnEntityCommand(W, God, CommandModes.God, 4, 10, Human, Sex.Male));   // 2
+        world.SubmitCommand(new SpawnEntityCommand(W, God, CommandModes.God, 4, 14, Human, Sex.Female)); // 3
+        world.SubmitCommand(new SpawnEntityCommand(W, God, CommandModes.God, 4, 14, Human, Sex.Male));   // 4
+        world.Step();
+        world.MoveIntoHouseForTest(1, h1); world.MoveIntoHouseForTest(2, h1);
+        world.MoveIntoHouseForTest(3, h2); world.MoveIntoHouseForTest(4, h2);
+        long spouse = world.SpawnChildForTest(4, 10, 1, Sex.Female, 2);  // 5 -> settles colony 2
+        long migrant = world.SpawnChildForTest(4, 10, 1, Sex.Male, 2);   // 6 -> settles colony 2 (male: never blocked by pregnancy)
+        world.MoveIntoHouseForTest(spouse, h1);
+        world.MoveIntoHouseForTest(migrant, h1);
+
+        world.SetStorageForTest(1, 200, 100, 100);
+        while (world.LastCompletedTick < summerMidnight) world.Step();
+        Check(world.ReadSettlements().Count == 2 && Of(world, migrant).SettlementId == 2, "colony 2 founded with migrant");
+        var colony = world.ReadSettlements()[1];
+        // Built house in colony 2, and a free built house on grass in Ashford (SetTerrain to Grass first so saves remain valid).
+        int hCol = world.AddHouseForTest(2, colony.X + 2, colony.Y, built: true);
+        world.SubmitCommand(new SetTerrainCommand(W, God, CommandModes.God, 10, 14, Terrain.Grass));
+        world.Step();
+        int hFreeParent = world.AddHouseForTest(1, 10, 14, built: true);
+
+        // Keep Ashford stocked and colony 2 empty so colony 2 hits MigrateAfterLeanDays (2) by Winter midnight (6 * day).
+        world.SetStorageForTest(2, 0, 20, 0);
+        while (world.LastCompletedTick < winterMidnight - 20)
+        {
+            world.Step();
+            if (world.LastCompletedTick % day == day - 1 || world.LastCompletedTick % 200 == 0)
+            {
+                world.SetStorageForTest(1, 200, 100, 100);
+                world.SetStorageForTest(2, 0, 20, 0);
+                world.SetHealthForTest(migrant, VitalsConfig.MaxHealth);
+                world.SetHealthForTest(spouse, VitalsConfig.MaxHealth);
+            }
+        }
+        world.SetStorageForTest(1, 200, 100, 100);
+        world.SetStorageForTest(2, 0, 20, 0);
+        world.MoveForTest(migrant, colony.X + 2, colony.Y);
+        world.MoveIntoHouseForTest(migrant, hCol);
+        world.SetHealthForTest(migrant, VitalsConfig.MaxHealth);
+        world.SetHungerForTest(migrant, 350_000); // hungry enough to emigrate (>= 300k), below wake threshold (430k)
+        world.SetMindForTest(migrant, ActionKind.Sleep, resting: true);
+
+        while (world.LastCompletedTick < winterMidnight)
+        {
+            if (world.LastCompletedTick == winterMidnight - 1) world.SetStorageForTest(2, 0, 20, 0);
+            world.Step();
+        }
+        Check(Of(world, migrant).SettlementId == 1, $"migrant moved back to Ashford at Winter midnight (town={Of(world, migrant).SettlementId})");
+        Check(world.HouseIdOf(migrant) == 0 && world.IsAsleepForTest(migrant) && world.IsShelteredForTest(migrant),
+            "asleep in colony's built house with HouseId=0 and K24 shelter");
+        var copyAtMigration = Reload(world);
+
+        // 50 ticks later: TickHouseholds assigns Ashford's free built house while migrant still sleeps in colony's house.
+        StepBoth(world, copyAtMigration, 50, checkEvery: 25);
+        Check(world.HouseIdOf(migrant) == hFreeParent, $"TickHouseholds re-housed migrant into Ashford's house {hFreeParent} (got {world.HouseIdOf(migrant)})");
+        Check(world.PositionOf(migrant) == (colony.X + 2, colony.Y) && world.IsAsleepForTest(migrant) && world.IsShelteredForTest(migrant),
+            "still asleep in colony's built house and K24-sheltered after re-housing");
+        var copyAtRehouse = Reload(world);
+
+        // Run through 300 ticks of freezing (-8C) winter night exposure checks in lockstep with both reloads.
+        for (int t = 1; t <= 300; t++)
+        {
+            world.Step();
+            copyAtMigration.Step();
+            copyAtRehouse.Step();
+            if (t % 50 == 0)
+            {
+                Check(copyAtMigration.StateHash() == world.StateHash(), $"migration reload diverged at {world.LastCompletedTick}");
+                Check(copyAtRehouse.StateHash() == world.StateHash(), $"rehouse reload diverged at {world.LastCompletedTick}");
+            }
+        }
+        Check(world.ReadTemperature(colony.X + 2, colony.Y) < 0, $"freezing temperature ({world.ReadTemperature(colony.X + 2, colony.Y)})");
+        Check(world.IsAsleepForTest(migrant) && world.IsShelteredForTest(migrant), "still asleep and K24-sheltered at end of winter night check");
+        Check(Of(world, migrant).Health == VitalsConfig.MaxHealth, $"zero cold exposure damage through winter night ({Of(world, migrant).Health})");
+    }
+}
