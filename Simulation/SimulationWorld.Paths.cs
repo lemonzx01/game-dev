@@ -66,6 +66,33 @@ public sealed partial class SimulationWorld
         _ => null,
     };
 
+    /// <summary>
+    /// K42: whether this trader's last search for the way home found none, its cooldown having run out just now. Read from the
+    /// saved work cooldown, so a loaded world answers as the live one does. Only someone on a trip: the way home is the only
+    /// work they search for once the buyer is behind them, while anyone else's cooldown may come from food or wood not found.
+    /// </summary>
+    private bool LastWayHomeFailed(EntityState e, long now) =>
+        e.OnTrip && e.Mind.NoWorkUntil > 0 && now - e.Mind.NoWorkUntil < TownCfg.WorkCooldownTicks;
+
+    /// <summary>
+    /// K42: the way home, searched from home, when the search from here just failed. A bounded search can find a way one way
+    /// round and spend its nodes before finding it the other way round; a trader then walked out and could never walk back.
+    /// Passable ground is passable both ways, so the way found from home is walked backwards. It gets twice a route's nodes
+    /// (within the tick's budget): whoever failed has wandered a little from where their way out ended.
+    /// </summary>
+    private int[]? RouteFromHome(EntityState e, (int X, int Y) home, int budget, out int expanded)
+    {
+        RoutesFromHome++;
+        var path = navigation!.FindPath(terrain, options.MapWidth, options.MapHeight, home.X, home.Y, e.X, e.Y, budget, out expanded);
+        if (path is null || path.Length == 0) return path;
+        var back = new int[path.Length]; // the path leaves out its start (home) and ends here; walked back it ends at home
+        for (int i = 0; i < path.Length - 1; i++) back[i] = path[path.Length - 2 - i];
+        back[^1] = Cell(home.X, home.Y);
+        return back;
+    }
+
+    internal long RoutesFromHome { get; private set; }
+
     private void ProcessPaths(long now)
     {
         long remaining = MindCfg.PathNodeBudgetPerTick;
@@ -87,11 +114,12 @@ public sealed partial class SimulationWorld
             // Long trade/return routes share the per-tick node budget and count all expansions.
             bool toBed = request.Kind == ActionKind.Sleep && IsLongWalkToBed(e, now);
             bool longRoute = toBed || request.Kind == ActionKind.Work && IsLongRoute(e.WorkGoal);
-            long budget = longRoute ? longBudget : MindCfg.SearchNodeBudget;
+            bool fromHome = longRoute && !toBed && e.WorkGoal == WorkGoal.ReturnHome && LastWayHomeFailed(e, now); // K42
+            long budget = fromHome ? Math.Min(2 * longBudget, MindCfg.PathNodeBudgetPerTick) : longRoute ? longBudget : MindCfg.SearchNodeBudget;
             // FIX-R4: a walk home keeps clear of remembered danger and falls back to the plain route; start it only with
             // room for both searches, so the fallback is not starved by what ran earlier in the tick.
             (int X, int Y)? goal = !longRoute ? null : toBed ? HomeSpot(e, SettlementOf(e)!) : LongRouteGoal(e);
-            var detour = goal is { } to && (toBed || e.WorkGoal == WorkGoal.ReturnHome) ? WayRoundDanger(e, to, now) : null;
+            var detour = !fromHome && goal is { } to && (toBed || e.WorkGoal == WorkGoal.ReturnHome) ? WayRoundDanger(e, to, now) : null;
             // The detour only ever gets what the tick has beyond one full plain search; with nothing beyond, no detour.
             long around = detour is null ? 0 : Math.Min(budget, MindCfg.PathNodeBudgetPerTick - budget);
             if (around <= 0) detour = null;
@@ -104,7 +132,9 @@ public sealed partial class SimulationWorld
             int[]? path;
             if (longRoute)
             {
-                if (goal is { } g)
+                if (goal is { } home && fromHome)
+                    path = RouteFromHome(e, home, (int)budget, out expanded);
+                else if (goal is { } g)
                 {
                     path = navigation.FindPath(terrain, options.MapWidth, options.MapHeight, e.X, e.Y, g.X, g.Y,
                         (int)(detour is null ? budget : around), out expanded, detour);

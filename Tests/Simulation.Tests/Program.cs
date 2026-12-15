@@ -35,7 +35,7 @@ using System.Reflection.PortableExecutable;
     .. RPTests.Cases,
     .. RDTests.Cases,
     .. R3Tests.Cases, .. R4Tests.Cases, .. FixR4Tests.Cases, .. R5Tests.Cases, .. R6Tests.Cases, .. T020Tests.Cases, .. R7Tests.Cases, .. FixK18Tests.Cases, .. K2Tests.Cases, .. K34Tests.Cases, .. MKTTests.Cases,
-    .. RGTests.Cases
+    .. RGTests.Cases, .. K42Tests.Cases
 ];
 if (args.Length > 0) cases = cases.Where(c => c.Name.StartsWith(args[0], StringComparison.Ordinal)).ToArray(); // e.g. "MKT" runs one task's groups
 if (args.Length > 0 && cases.Length == 0)
