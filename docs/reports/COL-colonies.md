@@ -1,8 +1,9 @@
 # COL — towns found daughter towns (Claude Code, 2026-12-10)
 
 **Outcome: all seven acceptance criteria are met on the final code.** Colonies were founded on 20 of 20 worlds, and every
-colony founded by day 200 was still lived in on day 240. Rabbits are at their limit: 7 worlds without rabbits, against
-main's 5 and a limit of 7. Two adversarial reviews were run and every confirmed finding is fixed. The work is committed
+colony founded by day 200 was still lived in on day 240. Rabbits are near their limit: 6 worlds without rabbits, against
+main's 5 and a limit of 7. Two adversarial reviews and an independent one by Antigravity were run; every confirmed
+finding is fixed or kept with its reason, and Antigravity's recheck (2026-12-16) approved the result. The work is committed
 on `feat/COL-colonies` only: not merged, not pushed.
 
 ## Problem
@@ -49,8 +50,8 @@ rule changed before the final measurement:
   towns were held by wood (31–37 against 40; WoodTarget is 30) or by the reserve (about 1 food a member).
 - **Final:** the settlers take their share of the stores, as coins already did, and `WoodCarried` is 20 (one house at the
   realism HouseCost). The first review's fixes came after 11 worlds of this rule had run, and all 20 worlds were then run
-  again. The second review's fixes do not change the realism preset. The reserved house site always holds at radius 10,
-  and the other fixes act only at radius 1 or in tests. The final build's daily state hashes for seed 3 over 160 days
+  again. The second review's fixes do not change the realism preset (the third review's do: see Results). The reserved house site always holds at radius 10,
+  and the other fixes act only at radius 1 or in tests. The daily state hashes for seed 3 over 160 days of the build after the second review (77ae890)
   (7 towns, 5 colonies) are byte-identical to the measured build's, both straight through and when saving and loading
   every 97 ticks.
 
@@ -69,7 +70,7 @@ With colonies off all 20 are main's, as before.
 | 4. Opening towns | both lived in on ≥ main's count | 20 worlds (main 20) |
 | 4. Wolves (K36, reported) | — | gone on 20 of 20 worlds, as on main; on 3 worlds the last wolf was seen sooner (day 95, 119, 129 against 102, 140, 152) |
 | 5. Default options | no colony; colonies off = main | the Defaults test; realism with colonies off: every daily WorldReport row identical to main's on 20 of 20 worlds, all 240 days (the digest compared: living animals and people by species, births, deaths by cause, each town's food, wood, coins, people, guards, houses and homeless, action starts by kind, events and trade; the four new columns stay 0), and the SUMMARY on its common fields; the binary state hash cannot match main's, since schema 33 adds fields, and the golden hash moved once, with schema 33 |
-| 6. Save/load | identical hashes | SaveLoad test (saved while settlers walk); the seed-3 sweep saving and loading every 97 ticks over 160 days (5 colonies) matches the straight run hash for hash |
+| 6. Save/load | identical hashes | SaveLoad test (saved while settlers walk); the seed-3 sweep saving and loading every 97 ticks over 160 days (5 colonies) matches the straight run hash for hash (run on 77ae890, not again after the third review) |
 | 7. Bounded cost | work counted in a test; step time reported | BoundedWork asserts exact counts (flood box, cells flooded, candidates, path checks, site-check cells; when the path checks are spent the search ends, at 5 candidates and 872 cells); step time below |
 
 Per world, paired (mean main, mean COL, mean difference with its standard error):
@@ -109,7 +110,7 @@ The colony pass itself is bounded (BoundedWork) and runs at most once every 28 d
 where the first measurement's extra cost went (finding 1).
 
 ## Review
-Two adversarial reviews ran on the change. In each, reviewers with separate lenses (code, test validity, docs) looked for
+Two adversarial reviews ran on the change, then an independent one by Antigravity (below). In each of the first two, reviewers with separate lenses (code, test validity, docs) looked for
 problems, and each finding was handed to a skeptic told to refute it.
 
 **First review** (before the final runs). Confirmed, and fixed:
@@ -184,7 +185,8 @@ findings 1, 2 and 6 were stopped before their final reports; their fixes, tests 
    each fail a COL group. The reviewer's other proposals (planning work once per start, house lists per town) are not
    taken here.
 2. **(Medium) Old women could be picked as settlers ahead of younger ones**, by id order, and bear no children. Fixed:
-   the old stay, women and men alike (only adults mate). Tests: two young couples go though three old people come first
+   the old stay, women and men alike: an old woman cannot conceive, the old have at most a fifth of their
+   lives left, and id order would send them first (an old man can still father children). Tests: two young couples go though three old people come first
    by id; a town whose unsettled people are all old founds nothing and counts no attempt; people who do not age go as
    before. In the measured worlds an old settler was first possible late: 16 of the 20 worlds are day for day the first
    measurement's, and seeds 5, 7, 9 and 12 differ from day 228, 175, 168 and 173.
@@ -202,10 +204,15 @@ findings 1, 2 and 6 were stopped before their final reports; their fixes, tests 
    those who sleep on, and sets out on waking, rather than walk to the new town alone at night (the comment in `MoveTo`
    now says so); the reviewer's change would send it at once. A wolf tamed to the parent stays the parent's, and K34
    has people outside its town fear it. Both are now tested, with reloads, for colonies and for lean-year migration.
-   Whether a tamer's own wolf should follow is the owner's question.
+   Whether a tamer's own wolf should follow is the owner's question, and so is whether brave settlers may kill a
+   peaceful wolf of the parent's on their way out, which the test shows they do.
 
 After these fixes: 17 COL groups, full suite 285/285. The 133 earlier mutations were not run again. The game build
 (0 warnings) and the 7 Godot scenes were run again and pass. The seed-3 reload sweep was run on 77ae890, not again.
+
+**Recheck by Antigravity** (2026-12-16; branch `review/COLb-antigravity`, 7bde3e7, of 56f0ea5): approved, no code or
+test finding; 15 mutations of the fixes each fail a COL group. Two Low findings on these documents, both corrected:
+figures and run notes left from before the second measurement, and a wrong reason for keeping old men at home.
 
 ## Tests
 - `Tests/Simulation.Tests/COLTests.cs`, 17 groups (11 before the third review):
@@ -242,7 +249,7 @@ After these fixes: 17 COL groups, full suite 285/285. The 133 earlier mutations 
 - **Rabbits are near the limit:** 6 worlds without rabbits on day 240 (7 in the first measurement), against main's 5
   and a limit of 7. Rabbits alive are not fewer (311 against 267 over the 20 worlds; +2.2 a world, SE 2.7).
 - **The world now grows:** 3.2 times main's people on day 240 (16,677 against 5,202). Sapient starvation is unchanged
-  (127 against 131 deaths). All deaths rise by 24 a world (SE 12), and starvation deaths of all species by 7 a world
+  (127 against 131 deaths). All deaths rise by 24 a world (SE 12), and starvation deaths of all species by 7.5 a world
   (SE 5).
 - **Deaths from the cold almost double:** 616 exposure deaths against main's 330 over the 20 worlds (612 against 329
   humans and demons, the same in both measurements). That is more than the people grow: 0.451 against 0.387 deaths per

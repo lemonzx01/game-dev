@@ -1,6 +1,6 @@
 # Handoff COL — towns found daughter towns (Claude Code)
 
-State: REVIEW (2026-12-10; the third review's fixes 2026-12-12). Branch `feat/COL-colonies`, worktree `worktrees/COL-claude`, built on main 66244f4; committed on
+State: REVIEW (2026-12-10; the third review's fixes 2026-12-12; rechecked and approved by Antigravity 2026-12-16). Branch `feat/COL-colonies`, worktree `worktrees/COL-claude`, built on main 66244f4; committed on
 the branch only: not merged, not pushed.
 
 Goal: K21. Migration and ruins never happen in the opening, which has one town per faction, and towns stop growing once
@@ -42,7 +42,7 @@ All seven criteria are met on the final code (measured again on 2026-12-12 with 
    trade. The SUMMARY also matched. The binary state hash cannot match main's, because schema 33 adds fields. The golden
    hash moved once, with schema 33.
 6. The SaveLoad test; the seed-3 sweep saving and loading every 97 ticks over 160 days (5 colonies) is identical to the
-   straight run.
+   straight run (on 77ae890; not run again after the third review).
 7. BoundedWork asserts exact work counts. Step time, measured on seeds 1–3 one run at a time:
    - no more than main before colonies (0.119 against 0.152 ms a step, the same work);
    - 1.12 times main over the whole run (0.725 against 0.646 ms; 2.45 times before the third review's fix);
@@ -50,8 +50,8 @@ All seven criteria are met on the final code (measured again on 2026-12-12 with 
    - the worst p99 of a day was 92.9 ms on one day (main 16.5): a pause of the machine, not the world (the same world's
      other run has no such days; see the report).
 
-The 20 worlds ran on the build after the first review. The second review's fixes do not change the realism preset: the
-final build's seed-3 daily state hashes over 160 days are byte-identical to that build's, straight and reloading.
+The 20 worlds were run again on 2026-12-12 with the third review's fixes. Before that they ran on the build after the
+first review; the second review's fixes do not change the realism preset: 77ae890's seed-3 daily state hashes over 160 days are byte-identical to that build's, straight and reloading.
 
 ## Changes
 - `Simulation/SimulationWorld.Colonies.cs` (new):
@@ -70,12 +70,13 @@ final build's seed-3 daily state hashes over 160 days are byte-identical to that
   - the R5 rules that assumed only migration moves people now key on `PeopleMoveTowns` (migration or colonies): children
     joining a parent's house, a newcomer on the road not guarding, a tamed animal's feeder in another town;
   - test hooks; state schema 33.
+- `SimulationWorld.Paths.cs`: a terrain change drops the towns' kept house sites.
 - `SimulationWorld.cs`: the colony options in the state hash.
 - `SimulationOptions.cs`: `Colonies`; colonies need HouseCost > 0 and a town radius of 4 or more.
 - `SimulationWorld.Sleep.cs`: the realism preset turns colonies on.
 - `Core/Commands.cs`: `ColonyFounded` 265, `ColonySupplied` 266.
 - `Game/Presentation/EventFeed.cs`: two feed lines.
-- `Tests/Simulation.Tests/COLTests.cs` (new, 11 groups); `Program.cs` (registration, golden hash re-pinned for schema
+- `Tests/Simulation.Tests/COLTests.cs` (new, 17 groups); `Program.cs` (registration, golden hash re-pinned for schema
   33).
 - `Tests/WorldReport`: `--no-colonies`, `--hashes N` (save and load every N ticks, one state hash a day), colony counts,
   towns lived in, ruins, and R5 migrations (`MigratedR5`) and colonists apart in the SUMMARY and the events table.
@@ -91,9 +92,10 @@ final build's seed-3 daily state hashes over 160 days are byte-identical to that
   The third review's fixes have their own: 7 of the kept house site, 14 of the load check, 9 of the share and the
   move, and the unfixed code and four variants of the settlers' age rule, each failing a COL group (run by the verifying agents in their copies).
 - `Tests/WorldReport` runs:
-  - COL, colonies off and main, 20 worlds × 240 days each; no event dropped on any day;
-  - the seed-3 sweep reloading every 97 ticks is identical to the straight run;
-  - the final build's daily hashes are identical to the measured build's.
+  - COL, colonies off and main, 20 worlds × 240 days each; no event dropped on any day of the first
+    measurement (not counted again in the second);
+  - on 77ae890: the seed-3 sweep reloading every 97 ticks is identical to the straight run, and its daily hashes are
+    those of the build measured first.
 - Step time: in the Result above.
 
 ## Third review (independent, Antigravity, 2026-12-10; fixes 2026-12-12)
@@ -104,16 +106,16 @@ one in tests (shares with a remainder), and one tested and left as it is (a foun
 report's Review. Measured again: 20 worlds with colonies on (16 day for day as before, 4 differ late; every criterion
 met, rabbits gone on 6 worlds against 7) and off (all 20 main's); step time 1.12 times main over the run and 1.55 times
 over days 161–240 (2.45 and 3.6 before). Game build 0 warnings, Godot scenes 7/7. Changed files: `Colonies.cs`,
-`Housing.cs`, `Paths.cs`, `Settlements.cs`, `Economy.cs` (a comment), `COLTests.cs`. No agent other than Claude Code
-has reviewed these fixes.
+`Housing.cs`, `Paths.cs`, `Settlements.cs`, `Economy.cs` (a comment), `COLTests.cs`. Antigravity rechecked
+them on 2026-12-16 (`review/COLb-antigravity`, 7bde3e7): approved, two Low findings on the documents, corrected.
 
 ## Unresolved
 - **From the third review, for the owner:** whether a tamer's own wolf should follow it to a colony (K34 keeps it the
-  parent's and feared); the reviewer's other cost proposals (plan work once per start, house lists per town) are not
+  parent's and feared), and whether brave settlers may kill a peaceful wolf of the parent's on their way out; the reviewer's other cost proposals (plan work once per start, house lists per town) are not
   taken.
 - **Rabbits are near their limit:** 6 worlds without rabbits (7 in the first measurement) against main's 5, with a
   limit of main + 2. Rabbits alive are not fewer (311 against 267).
-- **Ruins still do not happen:** every colony lived, and no town fell in 240 days. Migration now happens (4,966 R5 moves
+- **Ruins still do not happen:** every colony lived, and no town fell in 240 days. Migration now happens (4,940 R5 moves
   on 20 worlds). What a failed colony should become (K22) is still the owner's question.
 - **The 8-town cap is reached on 19 of 20 worlds** (day 168–231). After that, towns again stop growing once their
   grounds are full.
@@ -123,7 +125,7 @@ has reviewed these fixes.
 - **Steps get heavier as the population grows:** late in a run a step costs 1.55 times main's with 2.4 times the
   people (3.6 times before the third review's fix).
 - **Limits of the rule:**
-  - colonies need a female and male pair;
+  - colonies need a female and male pair who are not old;
   - only the first house site is kept for the settlers;
   - the town radius must be 4 or more.
 - **TASKS, PROGRESS and KNOWN_ISSUES are not updated** on the task branch (AGENTS.md). Integration should:
@@ -132,7 +134,7 @@ has reviewed these fixes.
   - record the rabbit margin and the town cap.
 
 ## Next step
-Another agent rechecks the third review's fixes (the diff from 77ae890). Then the owner reviews `feat/COL-colonies`
+The owner reviews `feat/COL-colonies`
 (report, design, A020) and decides whether to merge it into main. Merging and pushing
 each need the owner's approval. After a merge, integration updates TASKS, PROGRESS and KNOWN_ISSUES as above and puts K22
 to the owner.
