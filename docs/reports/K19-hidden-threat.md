@@ -247,7 +247,7 @@ each time):
 | 5. Starvation share of all deaths | 5.1% | 5.1% | at most 10.1% | yes |
 | 5. Both towns lived in on day 240 | 20 worlds | 20 | at least 20 | yes |
 | 5. People alive on day 240 | 5,202 | 5,202 | at least 4,682 | yes |
-| 6. Mean step time, seeds 1–3, one run at a time (on 28b51a0) | 0.3869 ms | 0.3785 ms (−2.2%) | at most +10% | yes on 28b51a0; not yet repeated on 4904f36 |
+| 6. Mean step time, seeds 1–3, one run at a time | 0.6457 ms | 0.5915 ms (−8.4%) on 4904f36; −2.2% on 28b51a0 (below) | at most +10% | yes |
 
 - **The 20 worlds are identical to main.** Every daily CSV row (all columns except step time) and every end-of-run
   summary match, including flee starts (3,477,167) and deaths by cause. The same on 28b51a0, on db9f539, on a8a676d and
@@ -267,12 +267,16 @@ each time):
 - Step time (criterion 6) was measured on 28b51a0: seeds 1–3 × 240 days, one run at a time with no other simulation
   or test running, alternating with main within each seed. Mean step time 0.3785 ms against main's 0.3869 ms (−2.2%);
   per seed −1.2%, +4.6% and −8.8%. The worlds being identical to main's, that spread is run-to-run noise on this
-  machine. Each timed run produced the same world as the 20-world runs. It has not been measured again on the later
-  commits, which produce the same worlds. Antigravity's follow-up asks for it on the final code, because `StillRanks`
+  machine. Each timed run produced the same world as the 20-world runs. The later commits produce the
+  same worlds. Antigravity's follow-up asked for it on the final code, because `StillRanks`
   and the second run were added after 28b51a0. Measured on 4904f36's code on 2026-12-12 the same way: 0.5915 ms
   against main's 0.6457 ms (−8.4%; per seed −15.1%, −2.3%, −9.9%), each timed world the same as main's. The machine ran
   main slower that night than in the first measurement, so only the ratio compares; the worlds being identical, the
   gap is again noise. Criterion 6 is met on the final code.
+
+**Recheck by Antigravity** (2026-12-16; branch `review/K19c-antigravity`, a3d1db4, of 8b7fb30): approved, no code or
+test finding. Two Low findings on these documents, both corrected: step-time notes from before the last measurement,
+and the last bullet of "Still open".
 
 ## Still open
 - The guards' town-threat scan is also nearest-only: a wolf in the grounds still hides a dragon from a guard's outmatch
@@ -320,9 +324,11 @@ each time):
   creature, or a distance it was never seen at) loads and may win that one scan, as on main.
 - A shared pick that is no longer valid for the reader (its creature dead or out of the reader's range), as against
   one that only counts for less, still clears the reader's paused scan and its mark before the entry is dropped, as on
-  main. Found by a reading of 4904f36 on 2026-12-11 (a Claude Code agent; nothing was run). No way to it was found in
-  a real tick: thinking comes after all moves and deaths, and a death or a taming empties the shared picks. Test hooks
-  can make it. Not changed, so that worlds with Body off stay main's.
+  main. Found by a reading of 4904f36 on 2026-12-11 (a Claude Code agent; nothing was run). For
+  people no way to it was found in a real tick: thinking comes after all moves and deaths, and a death or a taming
+  empties the shared picks. For livestock and tamed animals there is one (Antigravity's recheck): a tamed wolf or
+  dragon threatens them only while it fights (K34), and can stop between two readers' thoughts in one tick. They never
+  carry K19's mark, so it is main's behaviour with K34. Not changed, so that worlds with Body off stay main's.
 
 ## Review
 A review by separate Claude Code agents (2026-12-10) found no fault with the default options. Its five findings and what
