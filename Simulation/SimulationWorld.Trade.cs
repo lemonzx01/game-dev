@@ -228,6 +228,7 @@ public sealed partial class SimulationWorld
         Load(e, kind, units);
         e.TradePartner = partner.Id;
         e.OnTrip = true;
+        e.Mind.NoWorkUntil = 0; // K42: over by now; on a trip it means that the way home was not found
         s.TradersOut++;
         InvalidateSettlementEconomy(s, before);
         Emit(new WorldEvent(0, now, EventKinds.TradeLoaded, 0, e.Id.Value, s.Id, s.X, s.Y, (int)kind, units));

@@ -93,6 +93,21 @@ public sealed partial class SimulationWorld
 
     internal long RoutesFromHome { get; private set; }
 
+    internal bool OnTripForTest(long id) => entities[FindLive(id)].OnTrip;
+
+    internal long WorkCooldownForTest(long id) => entities[FindLive(id)].Mind.NoWorkUntil;
+
+    internal void SetWorkCooldownForTest(long id, long until) => entities[FindLive(id)].Mind.NoWorkUntil = until;
+
+    /// <summary>Starts (or starts again) a member's walk home; its route is searched in the next tick. Test only.</summary>
+    internal void WalkHomeForTest(long id)
+    {
+        var e = entities[FindLive(id)];
+        e.Mind.Kind = ActionKind.Work;
+        e.WorkGoal = WorkGoal.ReturnHome;
+        RequestPath(e, ActionKind.Work);
+    }
+
     private void ProcessPaths(long now)
     {
         long remaining = MindCfg.PathNodeBudgetPerTick;
@@ -196,6 +211,7 @@ public sealed partial class SimulationWorld
                 FinishAction(e, now);
                 continue;
             }
+            if (fromHome) e.Mind.NoWorkUntil = 0; // K42: found; a new way looked for on this walk starts from here again, clear of danger
             e.Mind.Path = path;
             e.Mind.PathIndex = 0;
             ScheduleStep(e, now + (path.Length == 0 ? 1 : MoveTicks(e)));

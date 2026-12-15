@@ -18,6 +18,9 @@ internal static class K42Tests
         ("K42 the search from home may use twice a route's nodes", TwiceTheNodes),
         ("K42 the search from home stays within a tick's node budget", WithinTheTick),
         ("K42 someone not on a trip, whose last work search failed, looks for the way home from where they are", OnlyOnATrip),
+        ("K42 a cooldown from before the trip is not a failed way home: the first search starts from where they are", OldCooldown),
+        ("K42 once the way from home is found, a new way looked for on that walk (for a danger seen) starts from where they are", NewWayOnTheWalk),
+        ("K42 the search from home keeps no nodes back for a way round danger, which it does not look for", NoDetourReserve),
         ("K42 where the first search finds the way home none starts from home", NotNeeded),
     ];
 
@@ -36,7 +39,7 @@ internal static class K42Tests
 
     private static string[] Grass() => [.. Enumerable.Range(0, 24).Select(_ => new string('.', 48))];
 
-    private static SimulationWorld World(int routeNodes, MindConfig? mind = null, string[]? rows = null)
+    private static SimulationWorld World(int routeNodes, MindConfig? mind = null, string[]? rows = null, BodyConfig? body = null)
     {
         var world = new SimulationWorld(new SimulationOptions
         {
@@ -46,6 +49,7 @@ internal static class K42Tests
             Mind = (mind ?? MindConfig.Default) with { FatiguePerTick = 0 },
             Settlements = SettlementConfig.Default with { Radius = 4, FarmPlots = 0, WoodTarget = 0 },
             Trade = TradeConfig.Default with { RouteNodeBudget = routeNodes },
+            Body = body ?? BodyConfig.Default,
             Grants = ImmutableSortedDictionary<long, AuthorityGrant>.Empty.Add(God, AuthorityGrant.God),
         });
         world.SubmitCommand(new FoundSettlementCommand(W, God, CommandModes.God, 4, 12, Faction.Human, "Ashford"));
@@ -198,6 +202,55 @@ internal static class K42Tests
         }
         Check(failed > 0, "a search for work failed");
         Check(world.RoutesFromHome == 0, $"{world.RoutesFromHome} searches from home");
+    }
+
+    private static void OldCooldown()
+    {
+        // A work cooldown that ran out just before they loaded (a search that failed, an animal fed), and a buyer close by.
+        var world = World(2000, rows: Grass());
+        var ids = world.LivePositionsForTest().Select(p => p.Id).ToList();
+        for (int i = 0; i < Day && Out(world) == 0; i++)
+        {
+            foreach (long id in ids) world.SetWorkCooldownForTest(id, world.LastCompletedTick);
+            world.Step();
+        }
+        long trader = ids.Single(world.OnTripForTest);
+        Check(world.WorkCooldownForTest(trader) == 0, "loading forgets the cooldown");
+        world.MoveForTest(trader, 17, 12); // beside the buyer: sold and on the way home within the old window
+        for (int i = 0; i < 4 * Day && Out(world) > 0; i++) world.Step();
+        Check(Out(world) == 0 && world.RoutesFromHome == 0, $"home, {world.RoutesFromHome} searches from home");
+    }
+
+    private static void NewWayOnTheWalk()
+    {
+        var world = World(300);
+        Strand(world);
+        long trader = world.LivePositionsForTest().Min(p => p.Id);
+        world.SetWorkCooldownForTest(trader, world.LastCompletedTick + 1); // the first search has just failed
+        world.WalkHomeForTest(trader);
+        world.Step();
+        Check(world.RoutesFromHome == 1 && world.WorkCooldownForTest(trader) == 0, $"the way found from home ends the failure ({world.RoutesFromHome} from home, cooldown {world.WorkCooldownForTest(trader)})");
+        world.MoveForTest(trader, 4, 20); // the lane: from here a plain search finds the way, so none starts from home again
+        world.WalkHomeForTest(trader);
+        for (int i = 0; i < Day && Out(world) > 0; i++) world.Step();
+        Check(Out(world) == 0 && world.RoutesFromHome == 1, $"a new way looked for within the window starts from here ({world.RoutesFromHome})");
+    }
+
+    private static void NoDetourReserve()
+    {
+        // Two traders who both remember a danger search from home in one tick of 500 nodes: 240 at most for each. Kept for a
+        // way round danger, another 240 would leave the second waiting for the next tick.
+        var world = World(120, MindConfig.Default with { PathNodeBudgetPerTick = 500 }, body: BodyConfig.Realistic with { GuardsKeepWatch = false });
+        var ids = world.LivePositionsForTest().Select(p => p.Id).OrderBy(i => i).Where((_, n) => n != 1).ToList(); // the two women: a pair would stop to mate
+        foreach (long id in ids) Strand(world, id);
+        foreach (long id in ids)
+        {
+            world.RememberDangerForTest(id, 30, 10);
+            world.SetWorkCooldownForTest(id, world.LastCompletedTick + 1);
+            world.WalkHomeForTest(id);
+        }
+        world.Step();
+        Check(world.RoutesFromHome == 2 && world.PendingPathRequests == 0, $"both search in the same tick ({world.RoutesFromHome}, {world.LastPathExpansions} nodes)");
     }
 
     private static void NotNeeded()
