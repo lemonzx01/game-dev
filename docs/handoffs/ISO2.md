@@ -1,6 +1,6 @@
 # ISO2 — The remaining drawn art, at true size
 
-- **Agent:** Claude Code | **Status:** HANDOFF_READY | **Date:** 2026-12-22
+- **Agent:** Claude Code | **Status:** MERGED (2026-12-23, 6617e6f) | **Date:** 2026-12-22
 - **Branch:** `feat/ISO2-true-size-art` from main 9a48e38
 - **Files:** `Game/`, `tools/art/` and docs only; `Simulation/` and `Tests/` are identical to main
 

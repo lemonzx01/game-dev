@@ -6,6 +6,12 @@ T001–T014 DONE and merged to main (2026-11-24; T003–T014 merged by owner ins
 
 ## Handoff log
 
+### 2026-12-23 | Claude Code | ISO2 and P5 merged on main (not pushed)
+- Owner approval 2026-12-23. ISO2 is 6617e6f, P5 (Antigravity) is 6ebcab8, both cut from 9a48e38, no conflicts. They were merged and tested on `integrate/ISO2-P5`, then main moved to it. `Simulation/` and `Tests/` are unchanged, so the save format (schema 32) does not change.
+- On the merged code: Game build 0 warnings, 8/8 Godot acceptances (ArtAcceptance is new), Simulation.Tests 268/268. NOT RUN: a person playing with the V key, long runs with the drawing on.
+- Missing art, only in the owner's Gemini chat: `39d-cottage-204-cell.png` (also mends the low door of the thatched cottage), `41k-house-tile-204-cell.png`, `57-ground-grass-b-204-cell.png`, `58-ground-grass-c-204-cell.png`. `build/windows` is still the export of 2026-12-08.
+- Under way on their own branches: INT11 (six simulation branches), SIZE2 (body sizes), LIFE (a person's story), NEWWORLD (new world button), FUN (plan and the design of B slice 1).
+
 ### 2026-12-22 | Claude Code | UX1 and UX2 merged on main, with the isometric view (not pushed)
 - Owner approval 2026-12-22. UX1 (3450e39) is built on `feat/ISO-isometric`, so ISO up to ca2c15e came in with it; UX2 is 8f6d9dc. No conflicts; `Simulation/` and `Tests/` are unchanged, so the save format (schema 32) does not change. ISO stays in progress (later art sheets not imported).
 - On main after the merge: Game build 0 warnings, 7/7 Godot acceptances, Simulation.Tests 268/268; a 45-frame run in a real window drew the new opening. NOT RUN: long runs, a window other than 1152x648; the owner has tried earlier versions but not reported on the final one.
