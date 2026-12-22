@@ -423,7 +423,7 @@ public partial class MapRenderer : Node2D
             foreach (EntityRow row in chunk)
             {
                 var at = DrawnAt(row);
-                var feet = Iso.Feet(at.X, at.Y) + Stagger(row.Id.Value);
+                var feet = Iso.Feet(at.X, at.Y) + PlaceOf(row.Id.Value);
                 if (!InView(feet)) continue;
                 rows.Add(row);
                 items.Add(new Item(feet.Y, ItemKind.Creature, rows.Count - 1, row.Id.Value));
@@ -570,7 +570,8 @@ public partial class MapRenderer : Node2D
 
     private sealed class Motion
     {
-        public Vector2 Pos, Target;
+        public Vector2 Pos, Target, Place; // Place: px from the cell centre, gliding to its slot
+        public int Slot = -1;
         public bool Back, Mirrored;
         public long SeenTick;
     }
@@ -598,10 +599,12 @@ public partial class MapRenderer : Node2D
                     var step = Iso.ScreenStep(target.X - m.Target.X, target.Y - m.Target.Y);
                     if (step.Y != 0) m.Back = step.Y < 0;
                     if (step.X != 0) m.Mirrored = step.X < 0;
+                    if (m.Target != target) m.Slot = -1; // a new cell: choose a place again
                     m.Target = target;
                     if (m.Pos.DistanceTo(target) > 3) m.Pos = target; // teleport, load or long catch-up: no sliding across the map
                     m.SeenTick = snapshot.Tick;
                 }
+            AssignSlots(snapshot);
             if (motion.Count > live + 64)
             {
                 var gone = new List<long>();
@@ -610,8 +613,41 @@ public partial class MapRenderer : Node2D
             }
         }
         float k = 1f - Mathf.Exp(-delta * 14f);
-        foreach (var m in motion.Values) m.Pos = m.Pos.Lerp(m.Target, k);
+        foreach (var m in motion.Values)
+        {
+            m.Pos = m.Pos.Lerp(m.Target, k);
+            m.Place = m.Place.Lerp(Slots[Mathf.Max(0, m.Slot)], k);
+        }
     }
+
+    // UX1: creatures sharing a cell stand side by side. The simulation lets any number share one; drawn on one spot they
+    // looked like a single odd animal. The first takes the centre and nobody who stays put is moved by a newcomer. No slot
+    // is above the centre, so builders stay in front of their walls. Beyond seven on a cell, places are shared.
+    private static readonly Vector2[] Slots = [new(0, 0), new(-15, 1), new(15, 1), new(-8, 9), new(8, 9), new(-27, 0), new(27, 0)];
+    public static int SlotCount => Slots.Length;
+    private readonly Dictionary<Vector2, int> slotsTaken = []; // bit per slot, by cell
+
+    private void AssignSlots(WorldSnapshot snapshot)
+    {
+        slotsTaken.Clear();
+        foreach (var chunk in snapshot.Chunks)
+            foreach (var row in chunk)
+                if (motion[row.Id.Value] is { Slot: >= 0 } m) slotsTaken[m.Target] = slotsTaken.GetValueOrDefault(m.Target) | 1 << m.Slot;
+        foreach (var chunk in snapshot.Chunks)
+            foreach (var row in chunk)
+                if (motion[row.Id.Value] is { Slot: < 0 } m)
+                {
+                    int taken = slotsTaken.GetValueOrDefault(m.Target), slot = 0;
+                    while (slot < Slots.Length && (taken & 1 << slot) != 0) slot++;
+                    m.Slot = slot < Slots.Length ? slot : (int)(row.Id.Value % Slots.Length);
+                    slotsTaken[m.Target] = taken | 1 << m.Slot;
+                }
+    }
+
+    private Vector2 PlaceOf(long id) => motion.TryGetValue(id, out var m) ? m.Place : Vector2.Zero;
+
+    /// <summary>Which standing place of its cell a creature has (-1: not drawn yet).</summary>
+    public int SlotOf(long id) => motion.TryGetValue(id, out var m) ? m.Slot : -1;
 
     private Vector2 DrawnAt(EntityRow row) => motion.TryGetValue(row.Id.Value, out var m) ? m.Pos : new Vector2(row.X, row.Y);
 
@@ -655,15 +691,11 @@ public partial class MapRenderer : Node2D
     private static bool Lying(EntityRow row, bool animal) =>
         row.LifeState == LifeStates.Dead || (!animal && (ActionKind)row.Action == ActionKind.Sleep);
 
-    /// <summary>UX1: each creature keeps its own small place on a cell, so a crowd reads as people and not one stack. Constant
-    /// per id (nobody jumps when company arrives) and never up the screen, so builders stay in front of their walls.</summary>
-    public static Vector2 Stagger(long id) => new((id * 5 % 9 - 4) * 3f, id * 7 % 4 * 2f);
-
     private void DrawCreature(EntityRow row, float alpha = 1f)
     {
         bool dead = row.LifeState == LifeStates.Dead;
         var at = DrawnAt(row);
-        var feet = Iso.Feet(at.X, at.Y) + Stagger(row.Id.Value);
+        var feet = Iso.Feet(at.X, at.Y) + PlaceOf(row.Id.Value);
         if (alpha == 1f && observer is not null && row.Id.Value == observer.SelectedId)
         {
             DrawSetTransform(feet, 0, new Vector2(1, 0.5f)); // a ring flat on the ground
@@ -716,7 +748,7 @@ public partial class MapRenderer : Node2D
     {
         if (SpriteOf(row) is not { } sprite) return null;
         var at = DrawnAt(row);
-        var feet = Iso.Feet(at.X, at.Y) + Stagger(row.Id.Value);
+        var feet = Iso.Feet(at.X, at.Y) + PlaceOf(row.Id.Value);
         return new Rect2(feet - sprite.Anchor * sprite.Scale, sprite.Region.Size * sprite.Scale);
     }
 }

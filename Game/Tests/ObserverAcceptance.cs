@@ -45,6 +45,11 @@ public partial class ObserverAcceptance : Node
             int live = a.Snapshot.Chunks.Sum(c => c.Length);
             Check(live >= 100, $"starter population present ({live})");
 
+            // UX1: creatures sharing a cell stand apart (up to one per slot).
+            var shared = a.Snapshot.Chunks.SelectMany(c => c).GroupBy(r => (r.X, r.Y)).Where(g => g.Count() > 1).ToList();
+            Check(shared.Count > 0, "some creatures share a cell");
+            Check(shared.All(g => g.Select(r => renderer.SlotOf(r.Id.Value)).Distinct().Count() == Math.Min(g.Count(), MapRenderer.SlotCount)), "creatures on one cell stand apart");
+
             // Inspect and follow a living entity.
             var target = a.Snapshot.Chunks.SelectMany(c => c).First(r => r.LifeState == LifeStates.Alive);
             // ISO: a click hits the sprite where it is drawn, including its head, not just a point near its cell.
