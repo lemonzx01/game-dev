@@ -45,6 +45,19 @@ public partial class ObserverController : Node2D
 
     public void SetFollow(bool follow) => Following = follow && SelectedId != 0;
 
+    // Where it is drawn, not its cell: following the cell made the view jump and the walker seem to slide.
+    private Vector2 FeetOf(EntityRow row) => renderer?.DrawnFeet(row) ?? Iso.Feet(row.X, row.Y);
+
+    /// <summary>UX2: takes the view to a creature and follows it, or to a cell when it is dead, gone or none.</summary>
+    public void GoTo(long id, int x, int y)
+    {
+        Select(id);
+        SetFollow(SelectedRow() is { LifeState: LifeStates.Alive });
+        var at = Following && SelectedRow() is { } row ? FeetOf(row) : Iso.Feet(x, y);
+        camera.Position = at;
+        if (camera.Zoom.X < 2f) camera.Zoom = new Vector2(2, 2); // close enough to see who it is
+    }
+
     /// <summary>The creature under a world position: the front-most one whose drawn sprite contains it, else the nearest
     /// within the select radius (presentation-side pick).</summary>
     public long PickAt(Vector2 worldPosition)
@@ -86,7 +99,7 @@ public partial class ObserverController : Node2D
     {
         if (seenGeneration != bridge.WorldGeneration) { seenGeneration = bridge.WorldGeneration; Select(0); } // world replaced by a load
         if (Following && SelectedRow() is { } row)
-            camera.Position = Iso.Feet(row.X, row.Y);
+            camera.Position = FeetOf(row);
         else if (Following)
             Following = false; // the followed animal died or left the view model: stop, keep the selection for history
     }

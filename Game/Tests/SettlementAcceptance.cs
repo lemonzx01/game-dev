@@ -58,11 +58,37 @@ public partial class SettlementAcceptance : Node
             Check(firstNames.Distinct().Count() == firstNames.Count, "no two settlers share a name");
             Check(houseLine, "the feed reports a finished house");
 
+            var renderer = root.GetNode<MapRenderer>("MapRenderer");
+            // UX2: an alert takes the view to a living person and follows them; a fight in one town stays one card.
+            var alerts = root.GetNode<AlertsPanel>("UI/Alerts");
+            var watcher = root.GetNode<ObserverController>("Observer");
+            var eye = root.GetNode<CameraController>("Camera2D");
+            var born = alerts.AlertFor(new WorldEvent(0, bridge.Snapshot.Tick, EventKinds.EntityBorn, 0, 0, settler.Id.Value));
+            Check(born is { Danger: false } && born.Value.Text.StartsWith(Names.Of(bridge, settler.Id.Value)), "a birth is an alert, by name");
+            alerts.Open(born!.Value);
+            Check(watcher.SelectedId == settler.Id.Value && watcher.Following && eye.Position == renderer.DrawnFeet(watcher.SelectedRow()!.Value), "clicking an alert goes there");
+            var danger1 = alerts.AlertFor(new WorldEvent(0, 1, EventKinds.GuardAlert, 0, 1, settler.Id.Value, 0, 0, 1));
+            var danger2 = alerts.AlertFor(new WorldEvent(0, 9, EventKinds.TownAlarm, 0, 2, settler.Id.Value, 0, 0, 1));
+            Check(danger1 is { Danger: true } && danger1.Value.Key == danger2!.Value.Key, "one card per town in danger");
+            var sheep = bridge.Snapshot.Chunks.SelectMany(c => c).First(r => r.VisualKey == SpeciesCatalog.Sheep);
+            Check(alerts.AlertFor(new WorldEvent(0, 1, EventKinds.EntityBorn, 0, 0, sheep.Id.Value)) is null, "a lamb is not an alert");
+            watcher.Select(0);
+
+            // UX2: the house under the mouse turns thin, and no other place does.
+            var hut = towns.SelectMany(t => bridge.Houses(t.Id)).First(h => h.Built);
+            var foot = Iso.ToWorld(hut.X + 1, hut.Y + 1);
+            renderer.PointerOverride = foot + new Vector2(0, -30);
+            renderer._Process(0);
+            Check(renderer.IsInTheWay("house_slate", foot), "the house under the mouse is thin");
+            renderer.PointerOverride = foot + new Vector2(400, 0);
+            renderer._Process(0);
+            Check(!renderer.IsInTheWay("house_slate", foot), "a house away from the mouse is solid");
+            renderer.PointerOverride = null;
+
             // ISO ground marks: dirt routes from each town centre over land only, never through a house (except the one
             // they lead to); a road joins the two towns; furrowed soil under every plot and fences round the fields; and none
             // of it touches the simulation.
             var map = bridge.Map;
-            var renderer = root.GetNode<MapRenderer>("MapRenderer");
             var hashBefore = bridge.StateHash();
             renderer._Process(0);
             var marks = renderer.Marks;
@@ -119,7 +145,7 @@ public partial class SettlementAcceptance : Node
             god.Select(GodTools.Tool.Settlement);
             god.ApplyAt(site % map.Width, site / map.Width);
             Frame(0.1);
-            Check(bridge.Settlements().Count == 3 && feed.Lines.Any(l => l.Contains("God founded Human town")), "God tool founded a town");
+            Check(bridge.Settlements().Count == 3 && feed.Lines.Any(l => l.Contains("คุณก่อตั้งเมืองมนุษย์")), "God tool founded a town");
 
             GD.Print($"SETTLEMENT_ACCEPTANCE_PASS tick={bridge.Snapshot.Tick} houses={houseCells.Count} routes={marks.Routes.Count} fences={marks.Fences.Count} " +
                 string.Join(" ", towns.Select(t => $"{t.Name}:pop{t.Population}/food{t.Food}/wood{t.Wood}")));

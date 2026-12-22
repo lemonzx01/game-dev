@@ -27,7 +27,7 @@ public partial class EventFeed : Label
     public override void _Process(double delta)
     {
         bool changed = false;
-        if (bridge.LastGap is { } gap) changed |= Add($"(events {gap.From}-{gap.Through} lost; view rebuilt from snapshot)");
+        if (bridge.LastGap is { } gap) changed |= Add("(เหตุการณ์บางส่วนหายไปเพราะโลกเดินเร็วเกินไป)");
         foreach (var e in bridge.EventsThisFrame)
             if (Format(e) is { } line) changed |= Add(line);
         foreach (var (command, outcome) in bridge.PlayerOutcomesThisFrame)
@@ -45,15 +45,14 @@ public partial class EventFeed : Label
 
     public string FormatPlayer(GameCommand command, in WorldEvent outcome)
     {
-        bool ok = outcome.Kind == EventKinds.CommandApplied;
         string what = command switch
         {
-            SpawnEntityCommand s => ok ? $"spawned {bridge.SpeciesName(s.SpeciesKey)} #{outcome.Target} at {s.X},{s.Y}" : $"spawn {bridge.SpeciesName(s.SpeciesKey)} at {s.X},{s.Y}",
-            SetTerrainCommand t => $"terrain {t.X},{t.Y} -> {t.Terrain}",
-            FoundSettlementCommand f => $"founded {f.Faction} town {f.Name} at {f.X},{f.Y}",
+            SpawnEntityCommand s => $"เสก{Names.Species(bridge, s.SpeciesKey)}",
+            SetTerrainCommand t => $"เปลี่ยนพื้นเป็น{Names.Of(t.Terrain)}",
+            FoundSettlementCommand f => $"ก่อตั้งเมือง{Names.Of(f.Faction)} {f.Name}",
             _ => command.Kind.ToString(),
         };
-        return ok ? $"t{outcome.Tick}: God {what}" : $"t{outcome.Tick}: God {what} rejected ({(CommandReason)outcome.Reason})";
+        return $"{ClockOf(outcome.Tick)}  " + (outcome.Kind == EventKinds.CommandApplied ? $"คุณ{what}" : $"{what}ไม่ได้: {Names.Of((CommandReason)outcome.Reason)}");
     }
 
     private bool Add(string line)
@@ -86,7 +85,7 @@ public partial class EventFeed : Label
         EventKinds.SettlementFounded => $"ก่อตั้งเมือง {Town(e.Target)}",
         EventKinds.HouseBuilt => $"{Who(e.Actor)}สร้างบ้านหลังใหม่เสร็จที่ {Town(e.Target)}",
         EventKinds.TradeSold => $"พ่อค้า{Who(e.Actor)}ขาย{Names.Of((ResourceKind)e.Reason)} {e.Amount} ให้ {Town(e.Target)}",
-        EventKinds.TradePaid => $"{Town(e.Actor)} จ่าย {e.Amount} เหรียญให้{Who(e.Target)}",
+        EventKinds.TradePaid => $"{Town(e.Actor)} จ่าย {e.Amount} เหรียญให้ {Town(e.Target)}",
         EventKinds.GuardAlert => $"ยาม{Who(e.Actor)}เข้าป้องกันเมืองจาก{Who(e.Target)}",
         EventKinds.SpellCast => e.Reason == (int)Spell.Firebolt ? $"{Who(e.Actor)}ยิงลูกไฟใส่{Who(e.Target)}" : $"{Who(e.Actor)}รักษา{Who(e.Target)}",
         EventKinds.AnimalTamed => $"{Who(e.Actor)}ทำให้{Who(e.Target)}เชื่องกับ {Town(e.Reason)}",

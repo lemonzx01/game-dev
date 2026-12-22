@@ -38,7 +38,7 @@ public partial class ObserverAcceptance : Node
             void Frame(double dt)
             {
                 a._Process(dt); b._Process(dt);
-                observer._Process(dt); feed._Process(dt); inspector._Process(dt); renderer._Process(dt);
+                renderer._Process(dt); observer._Process(dt); feed._Process(dt); inspector._Process(dt); // the scene's order
             }
 
             Frame(1.0); // tick 10: starter herd placed and moving
@@ -68,7 +68,7 @@ public partial class ObserverAcceptance : Node
             {
                 Frame(0.5);
                 if (observer.SelectedRow() is { } row)
-                    Check(camera.Position == Iso.Feet(row.X, row.Y), "camera follows the selection");
+                    Check(camera.Position == renderer.DrawnFeet(row), "camera follows the selection where it is drawn");
             }
             string text = inspector.Describe(target.Id.Value);
             Check(text.Contains(Names.Species(a, target.VisualKey)) && text.Contains("ความหิว") && text.Contains("นิสัย"), "inspector shows identity, vitals and mind");

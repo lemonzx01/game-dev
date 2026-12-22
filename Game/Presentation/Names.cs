@@ -57,6 +57,37 @@ public static class Names
         Weather.Clear => "ฟ้าใส", Weather.Rain => "ฝนตก", Weather.Snow => "หิมะตก", Weather.Drought => "แล้ง", _ => weather.ToString(),
     };
 
+    public static string Of(Season season) => season switch
+    {
+        Season.Spring => "ฤดูใบไม้ผลิ", Season.Summer => "ฤดูร้อน", Season.Autumn => "ฤดูใบไม้ร่วง", Season.Winter => "ฤดูหนาว", _ => season.ToString(),
+    };
+
+    public static string Of(Terrain terrain) => terrain switch
+    {
+        Terrain.Grass => "ทุ่งหญ้า", Terrain.Forest => "ป่า", Terrain.Water => "น้ำ", Terrain.Mountain => "ภูเขา", Terrain.Snow => "หิมะ", _ => terrain.ToString(),
+    };
+
+    public static string Of(Faction faction) => faction switch { Faction.Human => "มนุษย์", Faction.Demon => "ปีศาจ", _ => faction.ToString() };
+
+    public static string Of(PlayerVerb verb) => verb switch
+    {
+        PlayerVerb.Eat => "กิน", PlayerVerb.Drink => "ดื่ม", PlayerVerb.Attack => "โจมตี", PlayerVerb.Firebolt => "ยิงลูกไฟ", PlayerVerb.Heal => "รักษา",
+        PlayerVerb.Feed => "ให้อาหารสัตว์", PlayerVerb.Rest => "พัก", PlayerVerb.Shoot => "ยิงธนู", _ => verb.ToString(),
+    };
+
+    /// <summary>Why the world refused a command. Reasons a player cannot meet keep their code, for bug reports.</summary>
+    public static string Of(CommandReason reason) => reason switch
+    {
+        CommandReason.OutOfBounds => "อยู่นอกแผนที่", CommandReason.Impassable => "ตรงนั้นเป็นน้ำหรือภูเขา", CommandReason.NoResource => "ไม่มีของให้ใช้",
+        CommandReason.InsufficientStock => "ของไม่พอ", CommandReason.ActorDead => "ตัวนี้ตายแล้ว", CommandReason.UnknownEntity => "ไม่พบตัวนี้แล้ว",
+        CommandReason.NotNeeded => "ยังไม่จำเป็น", CommandReason.HasResource => "ตรงนั้นมีต้นไม้หรือพุ่มไม้อยู่", CommandReason.Occupied => "มีบางอย่างอยู่ตรงนั้น",
+        CommandReason.WrongDiet => "กินสิ่งนี้ไม่ได้", CommandReason.TooClose => "ใกล้เมืองอื่นเกินไป", CommandReason.TooSoon => "ยังเร็วเกินไป",
+        _ => $"ทำไม่ได้ ({reason})",
+    };
+
+    /// <summary>The same for a command refused before it was queued: its receipt carries the reason as text.</summary>
+    public static string Refusal(string reason) => System.Enum.TryParse<CommandReason>(reason, out var known) ? Of(known) : reason;
+
     public static string Of(Job job) => job switch
     {
         Job.Farmer => "ชาวไร่", Job.Gatherer => "คนหาของป่า", Job.Woodcutter => "คนตัดไม้", Job.Guard => "ยาม", Job.Trader => "พ่อค้า", _ => "ยังไม่มีงานประจำ",

@@ -36,6 +36,23 @@ public partial class GodToolsAcceptance : Node
             void Frame(double dt) { bridge._Process(dt); feed._Process(dt); renderer._Process(dt); observer._Process(dt); }
             Frame(0.1);
 
+            // UX2: the bar's buttons do what the keys do, and follow the keys.
+            var bar = root.GetNode<Hotbar>("UI/Hotbar");
+            void Press(string text) { bar.Find(text)!.EmitSignal(BaseButton.SignalName.Pressed); bar._Process(0); }
+            Press("หยุด");
+            Check(bridge.Clock.Paused && bar.Find("หยุด")!.ButtonPressed, "pause button");
+            Press("x4");
+            Check(!bridge.Clock.Paused && bridge.Clock.Speed == 4 && bar.Find("x4")!.ButtonPressed, "speed button resumes");
+            observer.SetSpeed(1);
+            Check(!bar.Find("มังกร")!.IsVisibleInTree(), "powers hidden outside God mode");
+            Press("พลังพระเจ้า (G)");
+            Press("มังกร");
+            Check(god.Enabled && god.CurrentSpecies == SpeciesCatalog.Dragon && bar.Find("มังกร")!.ButtonPressed, "spawn button");
+            Press("น้ำ");
+            Check(god.Current == GodTools.Tool.Terrain && god.CurrentTerrain == Terrain.Water && !bar.Find("มังกร")!.ButtonPressed, "terrain button");
+            god.Toggle();
+            god.Select(GodTools.Tool.Spawn);
+
             // Spawn: God mode off does nothing; on, a wolf is placed through a command.
             Check(god.ApplyAt(1, 1) is null, "tools inactive outside God mode");
             god.Toggle();
@@ -48,7 +65,7 @@ public partial class GodToolsAcceptance : Node
             Frame(0.1);
             var wolf = bridge.Snapshot.Chunks.SelectMany(c => c).Single(r => r.VisualKey == SpeciesCatalog.Wolf);
             Check(wolf.X == gx && wolf.Y == gy, "wolf placed on the clicked tile");
-            Check(feed.Lines.Any(l => l.Contains("God spawned Wolf")), "feed reports the spawn");
+            Check(feed.Lines.Any(l => l.Contains("คุณเสกหมาป่า")), "feed reports the spawn");
 
             // Terrain brush: water on a mountain tile (no resources there); the view refreshes.
             god.Select(GodTools.Tool.Terrain);
@@ -65,7 +82,7 @@ public partial class GodToolsAcceptance : Node
             var row = bridge.Snapshot.Chunks.SelectMany(c => c).First();
             god.ApplyAt(row.X, row.Y);
             Frame(0.1);
-            Check(feed.Lines.Any(l => l.Contains("rejected (Occupied)")) && bridge.Map.At(row.X, row.Y) != Terrain.Mountain, "occupied tile refused");
+            Check(feed.Lines.Any(l => l.Contains("ไม่ได้: มีบางอย่างอยู่ตรงนั้น")) && bridge.Map.At(row.X, row.Y) != Terrain.Mountain, "occupied tile refused");
 
             // Save, continue, load: exact restore and identical continuation.
             Directory.CreateDirectory(dir);
@@ -90,7 +107,7 @@ public partial class GodToolsAcceptance : Node
             god.SavePathOverride = Path.Combine(dir, "bad.fws");
             string before = bridge.StateHash();
             god.QuickLoad();
-            Check(bridge.StateHash() == before && feed.Lines.Any(l => l.StartsWith("Load failed")), "corrupt save refused");
+            Check(bridge.StateHash() == before && feed.Lines.Any(l => l.StartsWith("โหลดไม่สำเร็จ")), "corrupt save refused");
 
             GD.Print($"GODTOOLS_ACCEPTANCE_PASS tick={bridge.Snapshot.Tick}");
             GetTree().Quit();

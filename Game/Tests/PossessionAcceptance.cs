@@ -48,12 +48,12 @@ public partial class PossessionAcceptance : Node
             long dragon = bridge.Snapshot.Chunks.SelectMany(c => c).Single(r => r.VisualKey == SpeciesCatalog.Dragon).Id.Value;
 
             Press(Key.P);
-            Check(feed.Lines.Any(l => l.Contains("Click a creature first")), "P without a selection explains itself");
+            Check(feed.Lines.Any(l => l.Contains("คลิกคนหรือสัตว์ก่อน")), "P without a selection explains itself");
             observer.Select(dragon);
             Press(Key.P);
             Frame(0.1);
             Frame(0.1);
-            Check(bridge.PossessedId == dragon && label.Visible && label.Text.Contains("PLAYING Dragon"), "playing the dragon");
+            Check(bridge.PossessedId == dragon && label.Visible && label.Text.Contains("คุณคือมังกร"), "playing the dragon");
             Check(god.Locked && !god.Enabled && observer.Following && observer.SelectedId == dragon, "God tools off, camera follows");
             god.Toggle();
             Check(!god.Enabled, "G does nothing while playing");
@@ -74,7 +74,7 @@ public partial class PossessionAcceptance : Node
             Press(Key.Z);
             Frame(0.1);
             Press(Key.T);
-            Check(feed.Lines.Any(l => l.Contains("Firebolt: nothing in reach")), "a dragon has no spells");
+            Check(feed.Lines.Any(l => l.Contains("ยิงลูกไฟ: ไม่มีเป้าหมาย")), "a dragon has no spells");
 
             Press(Key.X);
             Frame(0.1);
@@ -82,7 +82,7 @@ public partial class PossessionAcceptance : Node
             for (int i = 0; i < 20; i++) Frame(1.0);
             Check(bridge.Details(dragon)!.LifeState == LifeStates.Alive, "the same dragon lives on");
 
-            Check(!feed.Lines.Any(l => l.Contains("God Move") || l.Contains("God Interact")), "walking does not flood the feed");
+            Check(!feed.Lines.Any(l => l.Contains("Move") || l.Contains("Interact")), "walking does not flood the feed");
 
             GD.Print($"POSSESSION_ACCEPTANCE_PASS tick={bridge.Snapshot.Tick}");
             GetTree().Quit();

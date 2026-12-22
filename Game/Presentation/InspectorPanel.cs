@@ -35,7 +35,7 @@ public partial class InspectorPanel : Label
 
     public string Describe(long id)
     {
-        if (id == 0) return "คลิกคนหรือสัตว์เพื่อดูเรื่องราวของเขา\nSpace หยุดเวลา · 1-4 ความเร็ว · F ติดตาม · P สวมร่าง · G พลังพระเจ้า";
+        if (id == 0) return "คลิกคนหรือสัตว์เพื่อดูเรื่องราวของเขา\nลูกศรเลื่อนแผนที่ · ล้อเมาส์ซูม · F ติดตาม · P สวมร่าง";
         var d = bridge.Details(id);
         if (d is null) return $"#{id}: ไม่รู้จัก";
         var sb = new StringBuilder();
@@ -78,8 +78,8 @@ public partial class InspectorPanel : Label
             string bravery = m.Bravery >= 700 ? "กล้าหาญ" : m.Bravery <= 300 ? "ขี้กลัว" : "กล้าพอตัว";
             string social = m.Sociability >= 700 ? "ชอบเข้าหาผู้อื่น" : m.Sociability <= 300 ? "รักสันโดษ" : "เข้ากับผู้อื่นได้";
             sb.AppendLine($"นิสัย: {bravery} {social}" + (m.Fear >= 500 ? " · ตอนนี้กำลังกลัวมาก" : m.Fear >= 150 ? " · ตอนนี้ยังหวาดระแวง" : ""));
-            foreach (var mem in m.Memories.OrderByDescending(x => x.LastRelevantTick).DistinctBy(x => (x.Kind, x.Subject)).Take(3))
-                sb.AppendLine("  จำได้ว่า" + Remembered(mem));
+            foreach (string memory in m.Memories.OrderByDescending(x => x.LastRelevantTick).Select(Remembered).Distinct().Take(3))
+                sb.AppendLine("  จำได้ว่า" + memory);
             foreach (var rel in m.Relationships.Where(x => x.Affinity != 0).OrderByDescending(x => System.Math.Abs(x.Affinity)).Take(3))
                 sb.AppendLine($"  {(rel.Affinity > 0 ? "ผูกพันกับ" : "ไม่ชอบ")}{Names.Of(bridge, rel.Other)}");
         }

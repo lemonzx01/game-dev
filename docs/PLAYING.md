@@ -12,6 +12,8 @@
 A 128×128 pixel-art world generated from seed 1 (placeholder art, `Assets/CREDITS.md`) with 120 animals and two towns: Ashford (humans, blue tunics) and Cinderhold (demons, red skin and horns). The camera starts close to Ashford; zoom out with the mouse wheel. Day and night follow the simulation clock. They eat, drink, rest, flee, hunt, breed, age and die on their own; seasons change the plants. The top line shows year, season, day and tick.
 
 ## Controls
+Speed, God powers, save and load are also buttons at the bottom left. Point at a house or tree to see through it. Cards under the town panel report big events; click one to go there. In God mode a left click places too.
+
 | Key / mouse | Action |
 |---|---|
 | Arrow keys, mouse wheel | Pan, zoom |

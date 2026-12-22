@@ -34,7 +34,7 @@ public partial class PossessionController : Node
 
     public bool Take()
     {
-        if (observer.SelectedId == 0) { feed?.Note("Click a creature first, then press P"); return false; }
+        if (observer.SelectedId == 0) { feed?.Note("คลิกคนหรือสัตว์ก่อน แล้วค่อยกด P"); return false; }
         return Report(bridge.PossessEntity(observer.SelectedId));
     }
 
@@ -51,7 +51,7 @@ public partial class PossessionController : Node
         if (verb is PlayerVerb.Attack or PlayerVerb.Firebolt or PlayerVerb.Heal or PlayerVerb.Feed)
         {
             target = bridge.PlayerTarget(verb);
-            if (target == 0) { feed?.Note($"{verb}: nothing in reach"); return; }
+            if (target == 0) { feed?.Note($"{Names.Of(verb)}: ไม่มีเป้าหมายใกล้พอ"); return; }
         }
         Report(bridge.ActBody(verb, target));
     }
@@ -64,7 +64,7 @@ public partial class PossessionController : Node
     private bool Report(CommandReceipt receipt)
     {
         if (receipt.Status == "Queued") return true;
-        feed?.Note($"Refused: {receipt.Reason}");
+        feed?.Note($"ทำไม่ได้: {Names.Refusal(receipt.Reason)}");
         return false;
     }
 
@@ -73,7 +73,7 @@ public partial class PossessionController : Node
         // Walking refusals (too soon, a wall) are expected while a key is held; other refusals are worth a line.
         foreach (var (command, outcome) in bridge.PlayerOutcomesThisFrame)
             if (command is InteractCommand a && outcome.Kind == EventKinds.CommandRejected)
-                feed?.Note($"{a.Verb}: {(CommandReason)outcome.Reason}");
+                feed?.Note($"{Names.Of(a.Verb)}: {Names.Of((CommandReason)outcome.Reason)}");
 
         long now = bridge.PossessedId;
         if (now != held)
@@ -92,8 +92,8 @@ public partial class PossessionController : Node
         else if (Input.IsPhysicalKeyPressed(Key.D)) Walk(1, 0);
 
         if (label is not null && bridge.Details(held) is { } d)
-            label.Text = $"PLAYING {bridge.SpeciesName(d.SpeciesKey)} #{held}  health {d.Health / 10_000}%  hunger {d.Hunger / 10_000}%  thirst {d.Thirst / 10_000}%\n"
-                + "WASD walk   E eat/drink   R attack   T firebolt   H heal   Y feed   Z rest   X leave";
+            label.Text = $"คุณคือ{Names.Of(bridge, held)}  ·  สุขภาพ {d.Health / 10_000}%  ความหิว {d.Hunger / 10_000}%  ความกระหาย {d.Thirst / 10_000}%\n"
+                + "WASD เดิน   E กิน/ดื่ม   R โจมตี   T ลูกไฟ   H รักษา   Y ให้อาหารสัตว์   Z พัก   X ออกจากร่าง";
     }
 
     public override void _UnhandledInput(InputEvent @event)
