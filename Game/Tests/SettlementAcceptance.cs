@@ -214,6 +214,14 @@ public partial class SettlementAcceptance : Node
             alerts._Process(0);
             Check(!alerts.Shown.Any(s => s.Key == $"danger{pet.Town}"), "a tamed animal is still announced as a danger");
             var lair = bridge.Settlements()[pet.Town - 1];
+            // One that stepped out just before another was dealt with is still announced, for as long as a lone one would be.
+            var away = bridge.Snapshot.Chunks.SelectMany(c => c).First(r => r.LifeState == LifeStates.Alive && !Names.IsPerson(r.VisualKey) && (bridge.Adventure(r.Id.Value)?.TamedTo ?? 0) == 0 && Math.Max(Math.Abs(r.X - lair.X), Math.Abs(r.Y - lair.Y)) > lair.Radius + 2);
+            alerts.Raise(Threat(away.Id.Value));
+            alerts.Raise(Threat(pet.Id));
+            alerts._Process(1);
+            Check(alerts.Shown.Single(s => s.Key == $"danger{pet.Town}").Entity == away.Id.Value, "the one that stepped out is forgotten");
+            alerts._Process(60);
+            Check(!alerts.Shown.Any(s => s.Key == $"danger{pet.Town}"), "a threat long gone keeps its card");
             var visitor = bridge.Snapshot.Chunks.SelectMany(c => c).First(r => r.LifeState == LifeStates.Alive && Names.IsPerson(r.VisualKey) && Math.Max(Math.Abs(r.X - lair.X), Math.Abs(r.Y - lair.Y)) <= lair.Radius);
             alerts.Raise(Threat(visitor.Id.Value));
             alerts.Raise(Threat(pet.Id));
@@ -249,17 +257,6 @@ public partial class SettlementAcceptance : Node
                         if (r.X == h.X && r.Y == h.Y && Names.IsPerson(r.VisualKey) && (ActionKind)r.Action == ActionKind.Sleep) sleeper = (r, h);
             }
             Check(sleeper is not null, "someone sleeps at home");
-            // Nobody's head sticks out: whoever lies off the middle of a house points towards it.
-            int offCentre = 0;
-            foreach (var h in bridge.Settlements().SelectMany(t => bridge.Houses(t.Id)).Where(h => h.Built))
-                foreach (var r in bridge.Snapshot.Chunks.SelectMany(c => c))
-                    if (r.X == h.X && r.Y == h.Y && Names.IsPerson(r.VisualKey) && (ActionKind)r.Action == ActionKind.Sleep && renderer.SlotOf(r.Id.Value) > 0)
-                    {
-                        offCentre++;
-                        float middle = Iso.Feet(h.X, h.Y).X, feet = renderer.DrawnFeet(r).X, head = renderer.DrawnBounds(r)!.Value.GetCenter().X;
-                        Check((head - feet) * (middle - feet) > 0, $"#{r.Id.Value} in place {renderer.SlotOf(r.Id.Value)} lies with the head outwards");
-                    }
-            Check(offCentre > 1, $"people share a house ({offCentre})");
             var (abed, home) = sleeper!.Value;
             Check(renderer.DepthOf(abed) < Iso.Feet(home.X, home.Y).Y - 0.01f, "the sleeper is behind the house");
             var homeFoot = Iso.ToWorld(home.X + 1, home.Y + 1);
@@ -285,7 +282,31 @@ public partial class SettlementAcceptance : Node
             renderer._Process(0);
             Check(!renderer.IsInTheWay("storehouse", Iso.ToWorld(front.Value.Town.X + 1, front.Value.Town.Y + 1)), "the storehouse stays solid behind who stands before it");
 
-            GD.Print($"SETTLEMENT_ACCEPTANCE_PASS tick={bridge.Snapshot.Tick} bedtimes={bedtimes} offcentre={offCentre} houses={houseCells.Count} routes={marks.Routes.Count} fences={marks.Fences.Count} " +
+            // Those who share a house lie side by side behind its walls: nobody on top of another, no head outside.
+            int pairs = 0;
+            for (int i = 0; i < 480 && pairs < 60; i++)
+            {
+                Frame(1.0);
+                renderer._Process(1.0);
+                foreach (var h in bridge.Settlements().SelectMany(t => bridge.Houses(t.Id)).Where(h => h.Built))
+                {
+                    var beds = bridge.Snapshot.Chunks.SelectMany(c => c).Where(r => r.X == h.X && r.Y == h.Y && Names.IsPerson(r.VisualKey) && (ActionKind)r.Action == ActionKind.Sleep)
+                        .Select(r => (Id: r.Id.Value, Slot: renderer.SlotOf(r.Id.Value), Body: renderer.DrawnBounds(r)!.Value)).ToArray();
+                    foreach (var p in beds)
+                        Check(Math.Abs(p.Body.GetCenter().X - Iso.Feet(h.X, h.Y).X) + p.Body.Size.X / 2 <= Iso.TileW / 2 + 2, $"#{p.Id} in place {p.Slot} sticks out of the house");
+                    foreach (var p in beds)
+                        foreach (var q in beds)
+                            if (p.Id < q.Id)
+                            {
+                                pairs++;
+                                float over = p.Body.Intersection(q.Body).Area / Math.Min(p.Body.Area, q.Body.Area);
+                                Check(over < 0.3f, $"#{q.Id} (place {q.Slot}) lies on #{p.Id} (place {p.Slot}): {over:P0}");
+                            }
+                }
+            }
+            Check(pairs >= 60, $"people share houses ({pairs})");
+
+            GD.Print($"SETTLEMENT_ACCEPTANCE_PASS tick={bridge.Snapshot.Tick} bedtimes={bedtimes} pairs={pairs} houses={houseCells.Count} routes={marks.Routes.Count} fences={marks.Fences.Count} " +
                 string.Join(" ", towns.Select(t => $"{t.Name}:pop{t.Population}/food{t.Food}/wood{t.Wood}")));
             GetTree().Quit();
         }

@@ -19,11 +19,12 @@
 - **Antigravity on UX1** (`review/UX1-antigravity` 334bf0a, CHANGES REQUESTED, 13 findings): 1, 5 (parts 1, 2) and 10 were
   already fixed by UX2; the rest are fixed in e1fd8bd.
 - **Four reviewers with refuters on e1fd8bd**: 34 of 40 findings held (some are the same). **Three more on those fixes**: 13
-  of 14 held (one twice). All that held are fixed. The larger ones:
+  of 14 held (one twice). **Two on the last small fixes**: 3 of 3 held. All that held are fixed. The larger ones:
   - God mode: a click on a panel or between buttons placed something in the world behind it. Beside a short row it still places.
   - Alert cards start below the town list, wait while paused or under the mouse, and a town's danger card lasts as long as a
     living, untamed threat is there. Calm news never replaces danger.
-  - Walk frames were lost at x4 and x8. Sleepers lay across the front of their house; they now walk in, then lie behind the wall.
+  - Walk frames were lost at x4 and x8. Sleepers lay across the front of their house; they now walk in, then lie behind the wall,
+    side by side.
   - Two towns founded while paused got the same name, also across a save and load.
   - Arrow keys let go of a followed creature; choosing a speed resumes; loading without a save says so in Thai.
 - The six remarks on names and wording that were rejected are matters of taste; most of those names were changed anyway.
@@ -31,11 +32,13 @@
 ## Verification
 - Game build 0 warnings. All 7 Godot acceptances pass on the final code. Simulation.Tests 268/268; `Simulation/` and
   `Tests/` do not differ from main.
-- The new checks were tried against the old bugs, put back one at a time in a scratch copy: 41 of 41 caught. Four checks had
+- The new checks were tried against the old bugs, put back one at a time in a scratch copy: 43 of 43 caught. Four checks had
   missed theirs at first and were made stronger. Not covered by a check, seen in pictures only: the town name and people's
   names at each zoom, the shadow's size, a house staying solid behind a button.
 - Frame time, 180 people in one town, real window, no VSync: zoom 2-3 was 19-24 ms before e1fd8bd, 5.0-7.5 ms now (x1 to x8).
-- Recorded frames viewed: opening, five towns with a danger card, zoom 4, zoomed out and back in, bedtime, night, a selected sleeper.
+- A sleeper on a full cell stood up when another place fell free. No check covers it; tried in a scratch scene with 14
+  homeless people for 5 days on seeds 1-4: 12 times before the fix (all on seed 2), none after.
+- Recorded frames viewed: opening, five towns with a danger card, zoom 4, zoomed out and back in, bedtime, night, two people asleep in one house.
 - NOT RUN: a person playing it, long runs, a screen other than 1152x648.
 
 ## Open

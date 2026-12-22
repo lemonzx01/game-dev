@@ -760,6 +760,7 @@ public partial class MapRenderer : Node2D
                 if (m.Slot >= 0 && !m.Shared) continue;
                 int taken = slotsTaken.GetValueOrDefault(m.Cell), slot = 0;
                 if (m.Slot >= 0 && (taken & 1 << m.Slot) == 0) slot = m.Slot; // whose place it was has left
+                else if (m.Shared && InBed(row)) continue; // asleep: not moved for a better place
                 else while (slot < Slots.Length && (taken & 1 << slot) != 0) slot++;
                 if (slot < Slots.Length)
                 {
@@ -851,7 +852,7 @@ public partial class MapRenderer : Node2D
         // At high speed a whole step fits in one frame, so having moved counts as well as having some way to go.
         bool moving = !Lying(row) && m is not null && (m.Moved || m.Pos.DistanceSquaredTo(m.Goal) > 0.25f);
         bool mirrored = m is { Mirrored: true };
-        if (m is { Slot: > 0 } && InBedAtHome(row)) mirrored = Slots[m.Slot].X > 0; // head towards the middle: the walls cover everyone
+        if (m is { Slot: > 0 } && InBedAtHome(row)) mirrored = Slots[m.Slot].X > 0 != m.Slot <= 2; // the two beside the middle point outwards, clear of whoever lies there; the rest inwards, or they would stick out of the walls
         if (SpeciesSprite(row) is not { } species) return null;
         string name = $"{species}_{(m is { Back: true } ? "back" : "front")}_{(dead ? "idle" : Column(row, species, moving))}";
         if (!atlas.ContainsKey(name))

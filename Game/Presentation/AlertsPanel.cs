@@ -23,8 +23,9 @@ public partial class AlertsPanel : VBoxContainer
         public required Alert Alert;
         public required Button Button;
         public float Left;
-        public readonly List<Alert> Others = []; // threats to the same town that this card told of before
+        public readonly List<Threat> Others = []; // threats to the same town that this card told of before
     }
+    private sealed class Threat(Alert alert, float left) { public readonly Alert Alert = alert; public float Left = left; }
 
     private SimulationBridge bridge = null!;
     private ObserverController observer = null!;
@@ -61,10 +62,21 @@ public partial class AlertsPanel : VBoxContainer
         {
             var card = cards[i];
             var danger = DangerOf(card.Alert);
-            if (danger != Danger.Near && card.Others.FindLastIndex(a => DangerOf(a) == Danger.Near) is >= 0 and var other)
+            foreach (var o in card.Others)
             {
-                Show(card, card.Others[other]); // this one is dead or gone, another is still there
-                card.Others.RemoveAt(other);
+                if (DangerOf(o.Alert) == Danger.Near) o.Left = CardSeconds;
+                else if (!waiting) o.Left -= (float)delta;
+            }
+            // This threat is dead or gone: another may still be there, or have stepped out only a moment ago.
+            int next = danger == Danger.Near ? -1 : card.Others.FindLastIndex(o => DangerOf(o.Alert) == Danger.Near);
+            if (next < 0 && danger == Danger.Over && !hovered) next = card.Others.FindLastIndex(o => o.Left > 0 && DangerOf(o.Alert) == Danger.None);
+            if (next >= 0)
+            {
+                var other = card.Others[next];
+                card.Others.RemoveAt(next);
+                if (danger == Danger.None) card.Others.Add(new(card.Alert, card.Left)); // only away: it may come back
+                Show(card, other.Alert);
+                card.Left = other.Left;
             }
             else if (danger == Danger.Near) card.Left = CardSeconds;
             else if (danger == Danger.Over) { if (!hovered) Remove(i); }
@@ -111,8 +123,8 @@ public partial class AlertsPanel : VBoxContainer
         }
         else if (alert.Town != 0 && alert.Entity != card.Alert.Entity)
         {
-            card.Others.RemoveAll(a => a.Entity == alert.Entity);
-            card.Others.Add(card.Alert);
+            card.Others.RemoveAll(o => o.Alert.Entity == alert.Entity);
+            card.Others.Add(new(card.Alert, card.Left));
         }
         Show(card, alert);
     }
