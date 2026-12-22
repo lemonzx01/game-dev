@@ -13,6 +13,7 @@ public static class UiStyle
             ContentMarginLeft = 10, ContentMarginRight = 10, ContentMarginTop = 6, ContentMarginBottom = 6,
             CornerRadiusTopLeft = 4, CornerRadiusTopRight = 4, CornerRadiusBottomLeft = 4, CornerRadiusBottomRight = 4,
         };
+        label.MouseFilter = Control.MouseFilterEnum.Stop; // clicks stay on the panel; the wheel still zooms
         label.AddThemeStyleboxOverride("normal", box);
         label.AddThemeFontSizeOverride("font_size", fontSize);
         label.AddThemeColorOverride("font_color", new Color(0.93f, 0.93f, 0.88f));

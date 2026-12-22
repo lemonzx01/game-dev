@@ -97,17 +97,40 @@ public partial class ObserverAcceptance : Node
                 camera._UnhandledInput(new InputEventMouseButton { ButtonIndex = wheel, Pressed = true });
             Check(Mathf.IsEqualApprox(camera.Zoom.X, 2f), $"the wheel undoes itself ({camera.Zoom.X})");
             // What the panel says about one creature does not depend on which one is selected.
-            var other2 = a.Snapshot.Chunks.SelectMany(c => c).First(r => r.LifeState == LifeStates.Alive && r.Id.Value != observer.SelectedId);
+            var other2 = a.Snapshot.Chunks.SelectMany(c => c).First(r => r.LifeState == LifeStates.Alive && r.Id.Value != observer.SelectedId && r.Action != observer.SelectedRow()!.Value.Action);
             string unselected = inspector.Describe(other2.Id.Value);
             long chosen = observer.SelectedId;
             observer.Select(other2.Id.Value);
             observer.SetFollow(false);
             Check(inspector.Describe(other2.Id.Value) == unselected, "the panel describes the creature asked for");
             observer.Select(chosen);
-            observer.TogglePause();
+            // Panning lets go of the creature that is followed.
+            observer.SetFollow(true);
+            Input.ActionPress("ui_left");
+            observer._Process(0);
+            Input.ActionRelease("ui_left");
+            Check(!observer.Following, "an arrow key stops following");
             observer.SetSpeed(4);
+            Check(!a.Clock.Paused, "choosing a speed resumes");
             a._Process(0.1);
             Check(a.Snapshot.Tick == t0 + 1 + 4, "speed x4");
+            observer.SetSpeed(1);
+            // At x8 a step can fit in a single frame: whoever changes cells is drawn walking all the same.
+            observer.SetSpeed(8);
+            renderer._Process(1); // it has not drawn the ticks just run: a step out and back in them leaves nothing to walk
+            int walkers = 0;
+            for (int i = 0; i < 60; i++)
+            {
+                var before = a.Snapshot.Chunks.SelectMany(c => c).ToDictionary(r => r.Id.Value, r => (r.X, r.Y));
+                a._Process(1 / 60.0);
+                renderer._Process(1 / 60.0);
+                foreach (var r in a.Snapshot.Chunks.SelectMany(c => c).Where(r => r.LifeState == LifeStates.Alive && before.TryGetValue(r.Id.Value, out var was) && was != (r.X, r.Y)))
+                {
+                    walkers++;
+                    Check(renderer.SpriteOf(r)!.Value.Name.Contains("_walk_"), $"#{r.Id.Value} slides as {renderer.SpriteOf(r)!.Value.Name} (frame {i}, tick {a.Snapshot.Tick})");
+                }
+            }
+            Check(walkers > 20, $"creatures walked ({walkers})");
             observer.SetSpeed(1);
             while (b.Snapshot.Tick < a.Snapshot.Tick) b._Process(0.1);
             Check(b.Snapshot.Tick == a.Snapshot.Tick && a.StateHash() == b.StateHash(), "host pacing never changes outcomes");
@@ -125,7 +148,7 @@ public partial class ObserverAcceptance : Node
             observer.Select(deadId);
             Frame(1.0);
             string dead = inspector.Describe(deadId);
-            Check(dead.Contains("เสียชีวิตแล้ว") && a.Details(deadId)!.DeathTick is not null, "dead entity's history retained in the inspector");
+            Check(dead.Contains(Names.IsPerson(a.Details(deadId)!.SpeciesKey) ? "เสียชีวิตแล้ว" : "ตายแล้ว") && a.Details(deadId)!.DeathTick is not null, "dead entity's history retained in the inspector");
             // UX1 review: nobody's panel has a dangling separator, an empty line or the same line twice, dead or alive, and an
             // animal that refused its first meal is not said to trust anyone.
             for (long id = 1; a.Details(id) is not null; id++)
@@ -134,6 +157,7 @@ public partial class ObserverAcceptance : Node
                 var panelLines = panel.Split('\n');
                 Check(panelLines.All(l => l.Trim().Length > 0 && !l.TrimEnd().EndsWith('·')) && panelLines.Distinct().Count() == panelLines.Length, $"clean panel for #{id}:\n{panel}");
                 Check(a.Adventure(id) is not { Trust: 0, TamedTo: 0 } || !panel.Contains("เริ่มไว้ใจ"), $"no trust yet for #{id}");
+                Check(a.Adventure(id) is not { TamedTo: > 0, TamerId: > 0 } pet || panel.Split("ผูกพันกับ" + Names.Of(a, pet.TamerId)).Length <= 2, $"the tamer is named once for #{id}:\n{panel}");
             }
             Check(a.StateHash() == b.StateHash(), "observer actions over the whole run left the simulation identical");
 

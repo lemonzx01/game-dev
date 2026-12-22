@@ -68,10 +68,11 @@ public partial class GodTools : Node2D
     private static readonly string[] HumanTowns = ["Brookmere", "Oakhollow", "Fairhaven", "Stonebridge", "Rowanfield", "Millbrook"];
     private static readonly string[] DemonTowns = ["Emberfall", "Duskmoor", "Blackspire", "Ashenreach", "Smoulder", "Nightvale"];
 
-    // The first name no town of this world has (a loaded world may already use some).
+    // The first name no town of this world has or is about to have (a loaded world may already use some;
+    // while paused, towns wait for the next tick).
     private string NextTownName()
     {
-        var taken = bridge.Settlements().Select(t => t.Name).ToHashSet();
+        var taken = bridge.Settlements().Select(t => t.Name).Concat(bridge.PendingTownNames).ToHashSet();
         var names = CurrentFaction == Faction.Demon ? DemonTowns : HumanTowns;
         for (int round = 1; ; round++)
             foreach (string name in names)
@@ -106,13 +107,15 @@ public partial class GodTools : Node2D
         }
         catch (Exception e) when (e is System.IO.IOException or UnauthorizedAccessException or InvalidOperationException)
         {
-            feed?.Note($"บันทึกไม่สำเร็จ: {e.Message}");
+            GD.PushWarning(e.Message);
+            feed?.Note("บันทึกไม่สำเร็จ: เขียนไฟล์ไม่ได้");
         }
     }
 
     public void QuickLoad()
     {
         string path = SavePathOverride ?? SimulationBridge.QuickSavePath;
+        if (!System.IO.File.Exists(path)) { feed?.Note("ยังไม่มีเกมที่บันทึกไว้"); return; }
         try
         {
             bridge.LoadFrom(path);
@@ -120,7 +123,8 @@ public partial class GodTools : Node2D
         }
         catch (Exception e) when (e is SaveFormatException or System.IO.IOException or UnauthorizedAccessException)
         {
-            feed?.Note($"โหลดไม่สำเร็จ (โลกเดิมยังอยู่): {e.Message}");
+            GD.PushWarning(e.Message);
+            feed?.Note("โหลดไม่สำเร็จ (โลกเดิมยังอยู่): " + (e is SaveFormatException ? "ไฟล์เสียหรือมาจากเกมคนละรุ่น" : "เปิดไฟล์ไม่ได้ ลองใหม่อีกครั้ง"));
         }
     }
 

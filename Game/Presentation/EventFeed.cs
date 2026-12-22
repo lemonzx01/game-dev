@@ -63,7 +63,7 @@ public partial class EventFeed : Label
         {
             SpawnEntityCommand s => $"เสก{Names.Species(bridge, s.SpeciesKey)}",
             SetTerrainCommand t => $"เปลี่ยนพื้นเป็น{Names.Of(t.Terrain)}",
-            FoundSettlementCommand f => $"ก่อตั้งเมือง{Names.Of(f.Faction)} {f.Name}",
+            FoundSettlementCommand f => $"ก่อตั้งเมือง{Names.Of(f.Faction)} {f.Name} ",
             _ => command.Kind.ToString(),
         };
         return $"{ClockOf(outcome.Tick)}  " + (outcome.Kind == EventKinds.CommandApplied ? $"คุณ{what}" : $"{what}ไม่ได้: {Names.Of((CommandReason)outcome.Reason)}");
@@ -102,9 +102,9 @@ public partial class EventFeed : Label
         EventKinds.TradePaid => $"{Town(e.Actor)} จ่าย {e.Amount} เหรียญให้ {Town(e.Target)}",
         EventKinds.GuardAlert => $"ยาม{Who(e.Actor)}เข้าป้องกันเมืองจาก{Who(e.Target)}",
         EventKinds.SpellCast => e.Reason == (int)Spell.Firebolt ? $"{Who(e.Actor)}ยิงลูกไฟใส่{Who(e.Target)}" : $"{Who(e.Actor)}รักษา{(e.Actor == e.Target ? "ตัวเอง" : Who(e.Target))}",
-        EventKinds.AnimalTamed => $"{Who(e.Actor)}ทำให้{Who(e.Target)}เชื่องกับ {Town(e.Reason)}",
+        EventKinds.AnimalTamed => $"{Who(e.Actor)}ทำให้{Who(e.Target)}เชื่องกับชาว {Town(e.Reason)}",
         EventKinds.TameFed when e.Reason == 0 => $"{Who(e.Target)}ไม่ยอมกินอาหารจาก{Who(e.Actor)}",
-        EventKinds.CarryLost => $"{Who(e.Actor)}ตายขณะขน{Names.Of((ResourceKind)e.Reason)} {e.Amount} หน่วย",
+        EventKinds.CarryLost => $"{Names.Of((ResourceKind)e.Reason)} {e.Amount} หน่วยที่{Who(e.Actor)}ขนอยู่สูญหายไป",
         EventKinds.FellIll => $"{Who(e.Target)}เป็นไข้",
         EventKinds.Recovered => $"{Who(e.Target)}หายไข้แล้ว",
         EventKinds.Migrated => $"{Who(e.Actor)}ย้ายจาก {Town(e.Reason)} ไป {Town(e.Target)}",

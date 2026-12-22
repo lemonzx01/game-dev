@@ -35,7 +35,12 @@ public partial class ObserverController : Node2D
         if (bridge.Clock.Paused) bridge.Clock.RequestSingleStep();
     }
 
-    public void SetSpeed(int speed) => bridge.Clock.Speed = speed;
+    /// <summary>Runs at a speed; choosing one while paused resumes.</summary>
+    public void SetSpeed(int speed)
+    {
+        bridge.Clock.Paused = false;
+        bridge.Clock.Speed = speed;
+    }
 
     public void Select(long id)
     {
@@ -68,7 +73,7 @@ public partial class ObserverController : Node2D
             foreach (EntityRow row in chunk)
             {
                 var bounds = renderer?.DrawnBounds(row);
-                float feet = FeetOf(row).Y;
+                float feet = renderer?.DepthOf(row) ?? FeetOf(row).Y;
                 if (bounds is { } b && b.HasPoint(worldPosition) && (feet > hitFeet || (feet == hitFeet && row.Id.Value > hit)))
                 {
                     hit = row.Id.Value; // the renderer's order: lower feet in front, then the higher id
@@ -102,6 +107,8 @@ public partial class ObserverController : Node2D
     public override void _Process(double delta)
     {
         if (seenGeneration != bridge.WorldGeneration) { seenGeneration = bridge.WorldGeneration; Select(0); } // world replaced by a load
+        // Panning lets go of whoever is followed, except one's own body (PossessionController keeps the view on it).
+        if (Following && bridge.PossessedId == 0 && Input.GetVector("ui_left", "ui_right", "ui_up", "ui_down") != Vector2.Zero) Following = false;
         if (Following && SelectedRow() is { } row)
             camera.Position = FeetOf(row);
         else if (Following)

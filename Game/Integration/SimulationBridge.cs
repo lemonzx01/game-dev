@@ -264,6 +264,14 @@ public partial class SimulationBridge : Node
     /// <summary>True while a movement command waits for its tick (one at a time, also while paused).</summary>
     public bool MovePending => playerCommands.Values.Any(c => c is MoveCommand);
 
+    /// <summary>Names of towns whose founding waits for the next tick.</summary>
+    public IEnumerable<string> PendingTownNames => playerCommands.Values.OfType<FoundSettlementCommand>().Select(c => c.Name)
+        .Concat(Snapshot.Tick == savedTownsTick ? savedTowns : []);
+
+    // Towns that waited for their tick when the loaded save was made; the simulation still has their commands.
+    private string[] savedTowns = [];
+    private long savedTownsTick = -1;
+
     private CommandReceipt Submit(GameCommand command)
     {
         var receipt = simulation.SubmitCommand(command);
@@ -285,6 +293,9 @@ public partial class SimulationBridge : Node
     public void LoadFrom(string path)
     {
         var loaded = SaveFiles.Read(path); // throws SaveFormatException and leaves the current world untouched on failure
+        var ahead = SaveFiles.Read(path); // a second copy, one tick on, tells which towns are about to be founded
+        ahead.Step();
+        savedTowns = ahead.ReadSettlements().Select(t => t.Name).Except(loaded.ReadSettlements().Select(t => t.Name)).ToArray();
         simulation = loaded;
         playerCommands.Clear();
         birthRanks.Clear();
@@ -292,6 +303,7 @@ public partial class SimulationBridge : Node
         rankedThrough = 0;
         eventCursor = simulation.ReadEvents(0, 1).LatestSequence; // old events belong to the replaced timeline view
         PreviousSnapshot = Snapshot = simulation.ReadSnapshot();
+        savedTownsTick = Snapshot.Tick;
         EventsThisFrame = [];
         PlayerOutcomesThisFrame = [];
         LastGap = null;

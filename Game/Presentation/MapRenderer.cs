@@ -131,16 +131,22 @@ public partial class MapRenderer : Node2D
     private ImageTexture? marksTexture;
     private long marksSignature = long.MinValue;
     private readonly List<TownMarks> townMarks = [];
+    private readonly HashSet<int> homes = []; // cells with a finished house
     public GroundMarks Marks => marks;
 
     private void UpdateMarks(bool force)
     {
         long signature = 17;
         townMarks.Clear();
+        homes.Clear();
         foreach (var town in bridge.Settlements())
         {
             var houseCells = new List<Vector2I>();
-            foreach (var house in bridge.Houses(town.Id)) houseCells.Add(new Vector2I(house.X, house.Y));
+            foreach (var house in bridge.Houses(town.Id))
+            {
+                houseCells.Add(new Vector2I(house.X, house.Y));
+                if (house.Built) homes.Add(house.Y * bridge.Map.Width + house.X);
+            }
             var plotCells = new List<Vector2I>();
             foreach (var plot in bridge.FarmPlots(town.Id)) plotCells.Add(new Vector2I(plot.X, plot.Y));
             townMarks.Add(new TownMarks(new Vector2I(town.X, town.Y), houseCells, plotCells));
@@ -359,7 +365,8 @@ public partial class MapRenderer : Node2D
     // ---- Depth-sorted drawing ----
     // Everything standing on the ground is drawn back to front by the world y of its feet. Buildings sort at their cell
     // centre, just ahead of anyone on that cell: builders work on the site's own cell, the homeless sleep at the town
-    // centre, so those people are drawn in front of the walls. Plots are low and sort at their back corner, so anyone
+    // centre, so those people are drawn in front of the walls. Whoever sleeps in a finished house is indoors, behind it
+    // (DepthOf). Plots are low and sort at their back corner, so anyone
     // on or next to a plot stands on top of it. Ties break by kind, then by a fixed key (creature id), so overlapping
     // sprites never swap order from frame to frame.
     private enum ItemKind : byte { Decor, Resource, Plot, Fence, House, Store, Creature }
@@ -373,6 +380,16 @@ public partial class MapRenderer : Node2D
     private Rect2 view;
 
     private bool InView(Vector2 at) => view.HasPoint(at);
+
+    /// <summary>The line a creature is sorted by: its feet, or just behind the house it sleeps in.</summary>
+    public float DepthOf(EntityRow row) => InBedAtHome(row) ? Iso.Feet(row.X, row.Y).Y - 0.02f : DrawnFeet(row).Y;
+
+    // The simulation puts someone to sleep on the very tick of their last step; on screen they first have to get there.
+    private bool InBed(EntityRow row) =>
+        (ActionKind)row.Action == ActionKind.Sleep && Names.IsPerson(row.VisualKey) && row.LifeState == LifeStates.Alive
+            && (!motion.TryGetValue(row.Id.Value, out var m) || m.Pos.DistanceSquaredTo(m.Goal) <= 0.25f);
+
+    private bool InBedAtHome(EntityRow row) => InBed(row) && homes.Contains(row.Y * bridge.Map.Width + row.X);
 
     public override void _Draw()
     {
@@ -440,7 +457,7 @@ public partial class MapRenderer : Node2D
                 var feet = DrawnFeet(row);
                 if (!InView(feet)) continue;
                 rows.Add(row);
-                items.Add(new Item(feet.Y, ItemKind.Creature, rows.Count - 1, row.Id.Value));
+                items.Add(new Item(DepthOf(row), ItemKind.Creature, rows.Count - 1, row.Id.Value));
             }
 
         items.Sort((a, b) => a.Y != b.Y ? a.Y.CompareTo(b.Y) : a.Kind != b.Kind ? a.Kind.CompareTo(b.Kind) : a.Key.CompareTo(b.Key));
@@ -464,15 +481,16 @@ public partial class MapRenderer : Node2D
     private const float ThinHouse = 0.28f, ThinTree = 0.1f, FadePerSecond = 6f;
     private readonly Dictionary<Vector2, float> thinned = []; // opacity by foot point, for what is not fully solid
     private Vector2 pointer;
-    private Vector2? hidden; // the selected creature's feet
+    private (Vector2 Feet, float Depth)? hidden; // the selected creature
 
     /// <summary>Where the mouse points, in world pixels; tests set it.</summary>
     public Vector2? PointerOverride { get; set; }
 
     private void FindPointers()
     {
-        pointer = PointerOverride ?? GetGlobalMousePosition();
-        hidden = observer?.SelectedRow() is { } row ? DrawnFeet(row) : null;
+        // On a button or a panel the mouse points at that, not at the house behind it.
+        pointer = PointerOverride ?? (GetViewport().GuiGetHoveredControl() is null ? GetGlobalMousePosition() : Vector2.Inf);
+        hidden = observer?.SelectedRow() is { } row ? (DrawnFeet(row), DepthOf(row)) : null;
     }
 
     /// <summary>Whether something drawn from this sprite with its foot at a point should be thin now.</summary>
@@ -481,14 +499,17 @@ public partial class MapRenderer : Node2D
         var (region, anchor) = atlas[name];
         if (region.Size.Y < 30) return false; // bushes and stumps hide nobody
         var body = new Rect2(at - anchor, region.Size);
+        float depth = IsBuilding(name) ? at.Y - Iso.TileH / 2 - 0.01f : at.Y; // buildings stand on their cell's front corner but sort at its centre
         return body.GrowIndividual(-region.Size.X * 0.1f, 0, -region.Size.X * 0.1f, 0).HasPoint(pointer)
-            || (hidden is { } feet && at.Y > feet.Y && body.Intersects(new Rect2(feet - new Vector2(8, 20), new Vector2(16, 20))));
+            || (hidden is { } who && depth > who.Depth && body.Intersects(new Rect2(who.Feet - new Vector2(8, 20), new Vector2(16, 20))));
     }
+
+    private static bool IsBuilding(string name) => name.StartsWith("house", System.StringComparison.Ordinal) || name.StartsWith("store", System.StringComparison.Ordinal); // asked for every tree: comparing by language is slow in Thai
 
     private void DrawSeeThrough(string name, Vector2 at)
     {
         float now = thinned.GetValueOrDefault(at, 1f);
-        float next = Mathf.MoveToward(now, IsInTheWay(name, at) ? (name.StartsWith("house") || name.StartsWith("store") ? ThinHouse : ThinTree) : 1f, FadePerSecond * (float)GetProcessDeltaTime());
+        float next = Mathf.MoveToward(now, IsInTheWay(name, at) ? (IsBuilding(name) ? ThinHouse : ThinTree) : 1f, FadePerSecond * (float)GetProcessDeltaTime());
         if (next >= 1f) thinned.Remove(at); else thinned[at] = next;
         DrawAtlas(name, at, tint: new Color(1, 1, 1, next));
     }
@@ -542,7 +563,7 @@ public partial class MapRenderer : Node2D
 
     // UX1: a town is packed with houses and trees, so people awake carry their name overhead once the view is close;
     // it shows above whatever hides them. Names that would cover another are left out; the selected person's always shows.
-    private const float NameZoom = 1.95f; // a little under the opening zoom, so rounding while zooming never hides them
+    private const float NameZoom = 1.82f; // just over one wheel step below the opening zoom of 2: whatever step the way back in lands on, names show
     private const int NameSize = 13, NameOutline = 4;
     private static readonly Color NameColor = new("f4f1e4"), SelectedName = new("ffe066"), LabelOutline = new(0.05f, 0.05f, 0.08f);
     // Names by id, shaped once: a name never changes, and Godot remembers only a few dozen shaped strings itself, so with
@@ -557,18 +578,17 @@ public partial class MapRenderer : Node2D
         nameBoxes.Clear();
         foreach (var town in towns) // people's names keep clear of the town's
         {
-            var at = Iso.Feet(town.X, town.Y) + new Vector2(-Iso.TileW / 2, TownNameY);
+            var at = TownNameAt(town, zoom);
             nameBoxes.Add(new Rect2(at - new Vector2(0, 18 / zoom), new Vector2(18 * 0.6f * (town.Name.Length + 5), 22) / zoom));
         }
         long selected = observer?.SelectedId ?? 0;
         foreach (var row in rows)
-            if (row.Id.Value == selected && ShownOnTop(row)) DrawPersonName(row, zoom, true);
+            if (row.Id.Value == selected && Names.IsPerson(row.VisualKey) && row.LifeState == LifeStates.Alive) DrawPersonName(row, zoom, true); // asleep too
         foreach (var row in rows)
             if (row.Id.Value != selected && ShownOnTop(row)) DrawPersonName(row, zoom, false);
     }
 
-    private static bool ShownOnTop(EntityRow row) =>
-        Names.IsPerson(row.VisualKey) && row.LifeState == LifeStates.Alive && (ActionKind)row.Action != ActionKind.Sleep;
+    private bool ShownOnTop(EntityRow row) => Names.IsPerson(row.VisualKey) && !Lying(row);
 
     private void DrawPersonName(EntityRow row, float zoom, bool selected)
     {
@@ -579,10 +599,18 @@ public partial class MapRenderer : Node2D
             tag.AddString(Names.Of(bridge, row.Id.Value), ThemeDB.FallbackFont, NameSize);
         }
         var extent = tag.GetSize() / zoom;
-        var box = new Rect2(body.GetCenter().X - extent.X / 2, body.Position.Y - 1 - extent.Y, extent);
+        // One height, whatever the frame: some are shorter, and the name would hop with every stroke of work.
+        float top = Lying(row) ? body.Position.Y : DrawnFeet(row).Y - atlas[$"{SpeciesSprite(row)}_front_idle"].Anchor.Y;
+        var box = new Rect2(body.GetCenter().X - extent.X / 2, top - 1 - extent.Y, extent);
         var outlined = box.GrowIndividual(NameOutline / zoom, 0, NameOutline / zoom, 0); // the outline is drawn outside the text
         foreach (var other in nameBoxes)
-            if (other.Intersects(outlined)) return;
+            if (other.Intersects(outlined))
+            {
+                if (!selected) return;
+                float up = outlined.End.Y - other.Position.Y; // only town names are placed before the selected person's: stand above it
+                box.Position -= new Vector2(0, up);
+                outlined.Position -= new Vector2(0, up);
+            }
         nameBoxes.Add(outlined);
         DrawSetTransform(box.Position, 0, Vector2.One / zoom);
         tag.DrawOutline(GetCanvasItem(), Vector2.Zero, NameOutline, LabelOutline);
@@ -600,7 +628,9 @@ public partial class MapRenderer : Node2D
         DrawSetTransform(Vector2.Zero, 0, Vector2.One);
     }
 
-    private const float TownNameY = -100; // clear of the storehouse roof
+    // Above the storehouse roof, and closer to it when zoomed in so far that the name would leave the screen.
+    private Vector2 TownNameAt(SettlementView town, float zoom) =>
+        Iso.Feet(town.X, town.Y) + new Vector2(-Iso.TileW / 2, Mathf.Max(-100, -(GetViewportRect().Size.Y / 2 - 74) / zoom));
 
     private void DrawTownNames()
     {
@@ -609,7 +639,7 @@ public partial class MapRenderer : Node2D
         {
             var faction = town.Faction == Faction.Human ? new Color("7fb0ff") : new Color("ff7a7a");
             string label = town.Abandoned ? $"{town.Name} (ร้าง)" : $"{town.Name} ({town.Population})";
-            var at = Iso.Feet(town.X, town.Y) + new Vector2(-Iso.TileW / 2, TownNameY);
+            var at = TownNameAt(town, 1f / scale);
             DrawLabel(at, label, 18, scale, faction);
         }
     }
@@ -638,7 +668,9 @@ public partial class MapRenderer : Node2D
         public Vector2 Pos, Goal;  // world px: where its feet are drawn, and where they are going
         public float Speed;        // px per second
         public bool Back, Mirrored;
+        public bool Moved;         // took part of a step this frame
         public int Slot = -1;
+        public bool Shared;        // the cell was full: its slot is someone else's
         public long SeenTick;
     }
 
@@ -665,7 +697,7 @@ public partial class MapRenderer : Node2D
                     var step = Iso.ScreenStep(cell.X - m.Cell.X, cell.Y - m.Cell.Y);
                     if (step.Y != 0) m.Back = step.Y < 0;
                     if (step.X != 0) m.Mirrored = step.X < 0;
-                    if (m.Cell != cell) m.Slot = -1; // a new cell: choose a place again
+                    if (m.Cell != cell) (m.Slot, m.Shared) = (-1, false); // a new cell: choose a place again
                     m.Cell = cell;
                     m.SeenTick = snapshot.Tick;
                 }
@@ -678,7 +710,12 @@ public partial class MapRenderer : Node2D
                 foreach (var id in gone) { motion.Remove(id); nameTags.Remove(id); }
             }
         }
-        foreach (var m in motion.Values) m.Pos = m.Pos.MoveToward(m.Goal, m.Speed * delta);
+        foreach (var m in motion.Values)
+        {
+            var was = m.Pos;
+            m.Pos = was.MoveToward(m.Goal, m.Speed * delta);
+            m.Moved = m.Pos != was;
+        }
     }
 
     // UX2: feet cross a cell in the time the simulation gives that species for one, at a steady pace. They used to dash over
@@ -704,7 +741,8 @@ public partial class MapRenderer : Node2D
 
     // UX1: creatures sharing a cell stand side by side. The simulation lets any number share one; drawn on one spot they
     // looked like a single odd animal. The first takes the centre and nobody who stays put is moved by a newcomer. No slot
-    // is above the centre, so builders stay in front of their walls. Beyond seven on a cell, places are shared.
+    // is above the centre, so builders stay in front of their walls. Beyond seven on a cell, latecomers
+    // share a place until one falls free.
     private static readonly Vector2[] Slots = [new(0, 0), new(-15, 1), new(15, 1), new(-8, 9), new(8, 9), new(-27, 0), new(27, 0)];
     public static int SlotCount => Slots.Length;
     private readonly Dictionary<Vector2, int> slotsTaken = []; // bit per slot, by cell
@@ -714,21 +752,22 @@ public partial class MapRenderer : Node2D
         slotsTaken.Clear();
         foreach (var chunk in snapshot.Chunks)
             foreach (var row in chunk)
-                if (motion[row.Id.Value] is { Slot: >= 0 } m)
-                {
-                    int taken = slotsTaken.GetValueOrDefault(m.Cell);
-                    if ((taken & 1 << m.Slot) != 0) m.Slot = -1; // shared while the cell was crowded: look for a free one again
-                    else slotsTaken[m.Cell] = taken | 1 << m.Slot;
-                }
+                if (motion[row.Id.Value] is { Slot: >= 0, Shared: false } m) slotsTaken[m.Cell] = slotsTaken.GetValueOrDefault(m.Cell) | 1 << m.Slot;
         foreach (var chunk in snapshot.Chunks)
             foreach (var row in chunk)
-                if (motion[row.Id.Value] is { Slot: < 0 } m)
+            {
+                var m = motion[row.Id.Value];
+                if (m.Slot >= 0 && !m.Shared) continue;
+                int taken = slotsTaken.GetValueOrDefault(m.Cell), slot = 0;
+                if (m.Slot >= 0 && (taken & 1 << m.Slot) == 0) slot = m.Slot; // whose place it was has left
+                else while (slot < Slots.Length && (taken & 1 << slot) != 0) slot++;
+                if (slot < Slots.Length)
                 {
-                    int taken = slotsTaken.GetValueOrDefault(m.Cell), slot = 0;
-                    while (slot < Slots.Length && (taken & 1 << slot) != 0) slot++;
-                    m.Slot = slot < Slots.Length ? slot : (int)(row.Id.Value % Slots.Length);
-                    slotsTaken[m.Cell] = taken | 1 << m.Slot;
+                    (m.Slot, m.Shared) = (slot, false);
+                    slotsTaken[m.Cell] = taken | 1 << slot;
                 }
+                else if (m.Slot < 0) (m.Slot, m.Shared) = ((int)(row.Id.Value % Slots.Length), true);
+            }
     }
 
     /// <summary>Which standing place of its cell a creature has (-1: not drawn yet).</summary>
@@ -774,8 +813,7 @@ public partial class MapRenderer : Node2D
     }
 
     // People asleep or dead lie down: their idle frame turned on its side (there is no lying frame yet).
-    private static bool Lying(EntityRow row, bool animal) =>
-        row.LifeState == LifeStates.Dead || (!animal && (ActionKind)row.Action == ActionKind.Sleep);
+    private bool Lying(EntityRow row) => row.LifeState == LifeStates.Dead || InBed(row);
 
     private void DrawCreature(EntityRow row)
     {
@@ -792,9 +830,8 @@ public partial class MapRenderer : Node2D
             DrawRect(new Rect2(feet - new Vector2(6, 12), new Vector2(12, 12)), dead ? new Color(0.45f, 0.45f, 0.45f, 0.8f) : PlaceholderColor);
             return;
         }
-        bool animal = row.VisualKey != SpeciesCatalog.Human && row.VisualKey != SpeciesCatalog.Demon;
-        float turn = Lying(row, animal) ? Mathf.Pi / 2 * (sprite.Mirrored ? -1 : 1) : 0;
-        if (turn == 0) DrawShadowOn(this, feet, sprite.Region.Size.X * 0.55f); // feet on the ground
+        float turn = Lying(row) ? Mathf.Pi / 2 * (sprite.Mirrored ? -1 : 1) : 0;
+        if (turn == 0) DrawShadowOn(this, feet, atlas[$"{SpeciesSprite(row)}_front_idle"].Region.Size.X * 0.55f); // one size, whatever the frame
         // Lying sprites pivot on the feet and settle so the body rests on the ground.
         var origin = turn == 0 ? feet : feet + new Vector2(0, -2);
         DrawSetTransform(origin, turn, new Vector2(sprite.Mirrored ? -sprite.Scale : sprite.Scale, sprite.Scale));
@@ -811,8 +848,10 @@ public partial class MapRenderer : Node2D
     {
         bool dead = row.LifeState == LifeStates.Dead;
         motion.TryGetValue(row.Id.Value, out var m);
-        bool moving = !dead && m is not null && m.Pos.DistanceSquaredTo(m.Goal) > 0.25f;
+        // At high speed a whole step fits in one frame, so having moved counts as well as having some way to go.
+        bool moving = !Lying(row) && m is not null && (m.Moved || m.Pos.DistanceSquaredTo(m.Goal) > 0.25f);
         bool mirrored = m is { Mirrored: true };
+        if (m is { Slot: > 0 } && InBedAtHome(row)) mirrored = Slots[m.Slot].X > 0; // head towards the middle: the walls cover everyone
         if (SpeciesSprite(row) is not { } species) return null;
         string name = $"{species}_{(m is { Back: true } ? "back" : "front")}_{(dead ? "idle" : Column(row, species, moving))}";
         if (!atlas.ContainsKey(name))
@@ -835,7 +874,7 @@ public partial class MapRenderer : Node2D
         if (SpriteOf(row) is not { } sprite) return null;
         var feet = DrawnFeet(row);
         var (size, anchor) = (sprite.Region.Size * sprite.Scale, sprite.Anchor * sprite.Scale);
-        if (!Lying(row, !Names.IsPerson(row.VisualKey))) return new Rect2(feet - anchor, size);
+        if (!Lying(row)) return new Rect2(feet - anchor, size);
         // Turned a quarter about the feet (DrawCreature): the head points right, or left when mirrored.
         return new Rect2(feet + new Vector2(sprite.Mirrored ? -anchor.Y : anchor.Y - size.Y, -2 - anchor.X), new Vector2(size.Y, size.X));
     }

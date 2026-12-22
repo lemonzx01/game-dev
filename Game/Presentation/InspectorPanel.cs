@@ -51,7 +51,8 @@ public partial class InspectorPanel : Label
         sb.AppendLine();
         if (d.LifeState == LifeStates.Dead)
         {
-            sb.Append($"เสียชีวิตแล้ว ({Names.Of(d.DeathCause)}) เมื่อวันที่ {(d.DeathTick ?? 0) / bridge.TicksPerDay + 1} ของโลก");
+            long ago = bridge.Snapshot.Tick / bridge.TicksPerDay - (d.DeathTick ?? 0) / bridge.TicksPerDay;
+            sb.Append($"{(person ? "เสียชีวิต" : "ตาย")}แล้ว ({Names.Of(d.DeathCause)}) {(ago <= 0 ? "วันนี้" : $"เมื่อ {ago} วันก่อน")}");
             return sb.ToString();
         }
         if (observer.RowOf(id) is { } row) sb.AppendLine($"กำลัง{Names.Of((ActionKind)row.Action)}{(observer.Following && id == observer.SelectedId ? "  [กำลังติดตาม]" : "")}");
@@ -60,10 +61,12 @@ public partial class InspectorPanel : Label
         sb.AppendLine($"ความหิว: {Need(d.Hunger, "อิ่ม", "เริ่มหิว", "หิวมาก")} · น้ำ: {Need(d.Thirst, "ไม่กระหาย", "เริ่มกระหาย", "กระหายมาก")} · สุขภาพ {d.Health / 10_000}%"
             + (d.PregnantUntil != 0 ? " · กำลังตั้งท้อง" : "")
             + (d.Illness switch { Illness.Ill => " · เป็นไข้", Illness.Immune => " · มีภูมิคุ้มกันไข้", _ => "" }));
+        long tamer = 0; // already named as such: not again among the bonds
         if (bridge.Adventure(id) is { } a)
         {
+            if (a.TamedTo != 0) tamer = a.TamerId;
             if (a.KnowsMagic) sb.AppendLine($"ใช้เวทได้: ลูกไฟ รักษา · มานา {a.Mana}/{a.MaxMana}");
-            if (a.TamedTo != 0) sb.AppendLine($"เชื่องกับเมือง {Names.Town(bridge, a.TamedTo)}" + (a.TamerId != 0 ? $" · ผูกพันกับ{Names.Of(bridge, a.TamerId)}" : ""));
+            if (a.TamedTo != 0) sb.AppendLine($"เชื่องกับชาวเมือง {Names.Town(bridge, a.TamedTo)}" + (a.TamerId != 0 ? $" · ผูกพันกับ{Names.Of(bridge, a.TamerId)}" : ""));
             else if (a.TamerId != 0 && a.Trust > 0) sb.AppendLine($"เริ่มไว้ใจ{Names.Of(bridge, a.TamerId)}");
         }
         if (bridge.Skills(id) is { } k)
@@ -81,7 +84,7 @@ public partial class InspectorPanel : Label
             sb.AppendLine($"นิสัย: {bravery} {social}" + (m.Fear >= 500 ? " · ตอนนี้กำลังกลัวมาก" : m.Fear >= 150 ? " · ตอนนี้ยังหวาดระแวง" : ""));
             foreach (string memory in m.Memories.OrderByDescending(x => x.LastRelevantTick).Select(Remembered).Distinct().Take(3))
                 sb.AppendLine("  จำได้ว่า" + memory);
-            foreach (string bond in m.Relationships.Where(x => x.Affinity != 0).OrderByDescending(x => System.Math.Abs(x.Affinity))
+            foreach (string bond in m.Relationships.Where(x => x.Affinity != 0 && (tamer == 0 || x.Other != tamer)).OrderByDescending(x => System.Math.Abs(x.Affinity))
                          .Select(x => (x.Affinity > 0 ? "ผูกพันกับ" : "ไม่ชอบ") + Names.Of(bridge, x.Other)).Distinct().Take(3)) // three sheep are one line
                 sb.AppendLine("  " + bond);
         }

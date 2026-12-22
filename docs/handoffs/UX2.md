@@ -1,7 +1,7 @@
 # UX2 — Alerts to follow, on-screen controls, walking on the ground, see-through buildings
 
 - **Agent:** Claude Code | **Status:** REVIEW | **Date:** 2026-12-22
-- **Branch:** `feat/UX2-follow-events`, stacked on `feat/UX1-opening-names` 1629bf3 (that head is under Antigravity's review)
+- **Branch:** `feat/UX2-follow-events`, stacked on `feat/UX1-opening-names` 1629bf3
 - **Files:** `Game/` and docs only; `Simulation/` and `Tests/` are identical to main
 
 ## Changes
@@ -15,16 +15,34 @@
 - Owner: point at a house or tree to see behind it. It thins under the mouse, or in front of the selected creature.
 - Fix of a UX1 bug: `TradePaid.Target` is the selling town, and the feed named it as a person.
 
+## Reviews closed here
+- **Antigravity on UX1** (`review/UX1-antigravity` 334bf0a, CHANGES REQUESTED, 13 findings): 1, 5 (parts 1, 2) and 10 were
+  already fixed by UX2; the rest are fixed in e1fd8bd.
+- **Four reviewers with refuters on e1fd8bd**: 34 of 40 findings held (some are the same). **Three more on those fixes**: 13
+  of 14 held (one twice). All that held are fixed. The larger ones:
+  - God mode: a click on a panel or between buttons placed something in the world behind it. Beside a short row it still places.
+  - Alert cards start below the town list, wait while paused or under the mouse, and a town's danger card lasts as long as a
+    living, untamed threat is there. Calm news never replaces danger.
+  - Walk frames were lost at x4 and x8. Sleepers lay across the front of their house; they now walk in, then lie behind the wall.
+  - Two towns founded while paused got the same name, also across a save and load.
+  - Arrow keys let go of a followed creature; choosing a speed resumes; loading without a save says so in Thai.
+- The six remarks on names and wording that were rejected are matters of taste; most of those names were changed anyway.
+
 ## Verification
-- Game build 0 warnings; all 7 Godot acceptances pass on the final code, with new checks for the buttons, alerts, follow
-  and thinning. Simulation.Tests 268/268 was run on UX1; nothing it covers has changed since.
-- Seen in recorded frames: hover, God mode, following, two wolves placed by clicks and the alert they raised.
-- NOT RUN: a person playing it, long runs, frame time.
+- Game build 0 warnings. All 7 Godot acceptances pass on the final code. Simulation.Tests 268/268; `Simulation/` and
+  `Tests/` do not differ from main.
+- The new checks were tried against the old bugs, put back one at a time in a scratch copy: 41 of 41 caught. Four checks had
+  missed theirs at first and were made stronger. Not covered by a check, seen in pictures only: the town name and people's
+  names at each zoom, the shadow's size, a house staying solid behind a button.
+- Frame time, 180 people in one town, real window, no VSync: zoom 2-3 was 19-24 ms before e1fd8bd, 5.0-7.5 ms now (x1 to x8).
+- Recorded frames viewed: opening, five towns with a danger card, zoom 4, zoomed out and back in, bedtime, night, a selected sleeper.
+- NOT RUN: a person playing it, long runs, a screen other than 1152x648.
 
 ## Open
 - At x1 a person crosses a 6 m cell in 0.2 s, so walking still looks hurried. That is `TicksPerSecond` = 10 (host pace);
   halving it would calm the walk and double the length of a day. Owner decision.
 - Scenery in the zoomed-out baked layer does not thin.
+- A load reads the save twice, to learn which towns are about to be founded.
 
 ## Next step
-- Owner plays it; review after UX1's is in.
+- Owner plays it, then decides on merging UX1 and UX2 together.

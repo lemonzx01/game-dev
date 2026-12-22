@@ -11,20 +11,20 @@ public static class Names
     // Whole names for humans: joined syllables gave words that mean something else in Thai, or read as another sound.
     private static readonly string[] HumanWomen = (
         "เอลิน เอริน เอลล่า เอมม่า เอมิลี่ อลิซ อาเรีย อาเดล อันย่า แอนนา แอกเนส ไอริส ไอด้า ไอวี่ ไอลีน โอลีฟ โอลิเวีย อิซาเบล เบลล่า เบียงก้า " +
-        "เบธานี แบลร์ คลาร่า แครอล คาร่า คอร่า โคลอี้ ดาน่า เดซี่ เดลล่า ไดแอน เอดิธ เอสเธอร์ เอวา ฟลอร่า เฟย์ ฟรีด้า เกรซ เกวน กลอเรีย " +
-        "ฮันนาห์ เฮเลน เฮเซล ไฮดี้ เจน จูดิธ ลอร่า ลีน่า ลิลลี่ ลินดา ลูซี่ ลูน่า ไลล่า มาเบล มาร์ธา มาริน มารี มาทิลด้า เมลิน มีร่า " +
-        "มิรันด้า โมนา มอลลี่ นาดีน นีน่า นอร่า โนเอล เพิร์ล เพเนโลพี ฟีบี้ พอลล่า ควินนี่ ราเชล เรจิน่า โรส โรซ่า รูบี้ รูธ ซาบริน่า ซาร่า " +
-        "เซเลน่า โซฟี สเตลล่า ซูซาน ซิลเวีย ทาร่า เทสซ่า ทีน่า วาเลอรี่ เวร่า วิโอล่า วิเวียน เวนดี้ วินนี่ อีวอนน์ โซอี้").Split(' ');
+        "เบธานี แบลร์ คลาร่า แครอล วิกตอเรีย คอร่า โคลอี้ ดาน่า เดซี่ เดลล่า ไดแอน เอดิธ เอสเธอร์ เอวา ฟลอร่า เฟย์ ฟรีด้า เกรซ เกวน กลอเรีย " +
+        "ฮันนาห์ เฮเลน เฮเซล ไฮดี้ เจน จูดิธ ลอร่า ลีน่า ลิลลี่ ลินดา ลูซี่ ลูน่า นาตาลี มาเบล มาร์ธา มาริน มารี มาทิลด้า เมลิน มีร่า " +
+        "มิรันด้า โมนา มอลลี่ นาดีน นีน่า นอร่า โนเอล เพิร์ล เพเนโลพี ฟีบี้ พอลล่า แคทเธอรีน ราเชล เรจิน่า โรส โรซ่า รูบี้ รูธ ซาบริน่า ซาร่า " +
+        "เซเลน่า โซฟี สเตลล่า ซูซาน ซิลเวีย ทาร่า เทสซ่า ทีน่า วาเลอรี่ เวร่า วิโอล่า วิเวียน เวนดี้ วินนี่ มาร์กาเร็ต โซอี้").Split(' ');
     private static readonly string[] HumanMen = (
-        "อาเธอร์ อดัม อลัน อัลเบิร์ต อัลเฟรด แอนดรูว์ อาร์โนลด์ ออสการ์ ออสติน ออสวิน บาร์ต เบซิล เบอร์นาร์ด บรูโน่ ไบรอัน คาร์ล ซีซาร์ คลาร์ก คอลิน คอนราด " +
-        "เซดริก แดเนียล ดาริล เดวิด ดันแคน ไดแลน เอ็ดการ์ เอ็ดวิน อีไล อีธาน เอริก เอวาน เฟลิกซ์ ฟินน์ แฟรงก์ เฟรเดอริก กาเร็ธ แกวิน จอร์จ กิลเบิร์ต " +
-        "เกรแฮม แฮร์รี่ แฮโรลด์ เฮนรี่ ฮิวโก้ ฮูเบิร์ต อีวาน แจ็ค เจค็อบ เจมส์ แจสเปอร์ โจนาส โจเซฟ คีธ เคนเนธ ลีออน ลีโอ ลูคัส ลูอิส ลุค " +
-        "มาร์ก มาร์ติน แมทธิว แม็กซ์ ไมโล มอร์แกน นาธาน นีล นิโคลัส โนอาห์ นอร์แมน โอลิเวอร์ โอเว่น แพทริก พอล เพอร์ซี่ ปีเตอร์ ฟิลิป เควนติน ราล์ฟ " +
+        "อาเธอร์ อดัม อลัน อัลเบิร์ต อัลเฟรด แอนดรูว์ อาร์โนลด์ ออสการ์ ออสติน ออสวิน เบนจามิน เบซิล เบอร์นาร์ด บรูโน่ ไบรอัน คาร์ล ซีซาร์ คลาร์ก คอลิน คอนราด " +
+        "เซดริก แดเนียล ดาริล เดวิด ดันแคน ไดแลน เอ็ดการ์ เอ็ดวิน โดมินิก ฮาร์วีย์ เอริก เอวาน เฟลิกซ์ ฟินน์ แฟรงก์ เฟรเดอริก กาเร็ธ แกวิน จอร์จ กิลเบิร์ต " +
+        "เกรแฮม แฮร์รี่ แฮโรลด์ เฮนรี่ ฮิวโก้ ฮูเบิร์ต เออร์เนสต์ แจ็ค เจค็อบ เจมส์ แจสเปอร์ โจนาส โจเซฟ คีธ เคนเนธ ลีออน ลีโอ ลูคัส ลูอิส ลุค " +
+        "มาร์ก มาร์ติน แมทธิว แม็กซ์ ไมเคิล มอร์แกน นาธาน นีล นิโคลัส โนอาห์ นอร์แมน โอลิเวอร์ โอเว่น แพทริก พอล เพอร์ซี่ ปีเตอร์ ฟิลิป เควนติน ราล์ฟ " +
         "เรย์มอนด์ โรบิน โรเบิร์ต โรเจอร์ โรแลนด์ โรวัน รูเพิร์ต แซมสัน ไซมอน สตีเฟ่น ธีโอ โทมัส โทบี้ วิกเตอร์ วินเซนต์ วอลเตอร์ วอร์เรน").Split(' ');
     // Demons' are invented, so they are joined from a start and an ending that stay clear in every pair.
-    private static readonly string[] DemonStart = ["ซา", "คา", "วา", "รา", "ไซ", "เซ", "มอร์", "มัล", "เบล", "อัซ", "ดรา", "วาล"];
-    private static readonly string[] DemonWomen = Join(DemonStart, ["ริสซ่า", "ธีร่า", "เวน่า", "มีร่า", "ลิธ", "รีน", "ญ่า", "เนธ"]);
-    private static readonly string[] DemonMen = Join(DemonStart, ["โรธ", "ธาร์", "มอธ", "กาน", "วอส", "นอร์", "เธียส", "ริก"]);
+    private static readonly string[] DemonStart = ["ซา", "คา", "วา", "รา", "ไซ", "เซ", "มอร์", "ทอร์", "เบล", "อัซ", "ดรา", "ซิล"];
+    private static readonly string[] DemonWomen = Join(DemonStart, ["ริสซ่า", "ธีร่า", "เวน่า", "มีร่า", "ลิธ", "รีน", "บีน่า", "เนธ"]);
+    private static readonly string[] DemonMen = Join(DemonStart, ["โรธ", "ธาร์", "มอธ", "เวล", "วอส", "เดรธ", "เธียส", "ริก"]);
 
     private static string[] Join(string[] starts, string[] ends)
     {
@@ -43,7 +43,7 @@ public static class Names
         var pool = Pool(species, sex);
         int total = pool.Count, round = rank / total;
         ulong k = ((ulong)(rank % total) * 37 + seed % (ulong)total) % (ulong)total; // 37 is prime and divides no list's length, so each name comes once a round
-        return pool[(int)k] + (round > 0 ? $"ที่ {round + 1}" : "");
+        return pool[(int)k] + (round > 0 ? $"ที่ {round + 1} " : "");
     }
 
     public static bool IsPerson(int species) => species is SpeciesCatalog.Human or SpeciesCatalog.Demon;
@@ -102,10 +102,11 @@ public static class Names
     /// <summary>Why the world refused a command. Reasons a player cannot meet keep their code, for bug reports.</summary>
     public static string Of(CommandReason reason) => reason switch
     {
-        CommandReason.OutOfBounds => "อยู่นอกแผนที่", CommandReason.Impassable => "ตรงนั้นเป็นน้ำหรือภูเขา", CommandReason.NoResource => "ไม่มีของให้ใช้",
-        CommandReason.InsufficientStock => "ของไม่พอ", CommandReason.ActorDead => "ตัวนี้ตายแล้ว", CommandReason.UnknownEntity => "ไม่พบตัวนี้แล้ว",
-        CommandReason.NotNeeded => "ยังไม่จำเป็น", CommandReason.HasResource => "ตรงนั้นมีต้นไม้หรือพุ่มไม้อยู่", CommandReason.Occupied => "มีบางอย่างอยู่ตรงนั้น",
-        CommandReason.WrongDiet => "กินสิ่งนี้ไม่ได้", CommandReason.TooClose => "ใกล้เมืองอื่นเกินไป", CommandReason.TooSoon => "ยังเร็วเกินไป",
+        CommandReason.OutOfBounds => "อยู่นอกแผนที่", CommandReason.Impassable => "ตรงนั้นเป็นน้ำหรือภูเขา", CommandReason.NoResource => "ไม่มีอยู่ใกล้ ๆ",
+        CommandReason.InsufficientStock => "ตรงนี้หมดแล้ว", CommandReason.ActorDead => "ตัวนี้ตายแล้ว", CommandReason.UnknownEntity => "ไม่พบตัวนี้แล้ว",
+        CommandReason.NotNeeded => "ยังไม่จำเป็น", CommandReason.HasResource => "ตรงนั้นมีต้นไม้ พุ่มไม้ หรือเป็นริมน้ำ", CommandReason.Occupied => "มีบางอย่างอยู่ตรงนั้น",
+        CommandReason.WrongDiet => "กินสิ่งนี้ไม่ได้", CommandReason.TooClose => "ใกล้เมืองอื่นเกินไป", CommandReason.TooSoon => "ต้องรอสักครู่",
+        CommandReason.InvalidTarget => "เป้าหมายไม่อยู่ในระยะแล้ว", CommandReason.NotPossessing => "ออกจากร่างแล้ว",
         _ => $"ทำไม่ได้ ({reason})",
     };
 
@@ -125,7 +126,7 @@ public static class Names
     public static string Of(ActionKind action) => action switch
     {
         ActionKind.Idle => "ยืนพัก", ActionKind.Wander => "เดินเล่น", ActionKind.Eat => "กินอาหาร", ActionKind.Drink => "ดื่มน้ำ", ActionKind.Rest => "พักเหนื่อย",
-        ActionKind.Flee => "หนีอันตราย", ActionKind.Hunt => "ล่าเหยื่อ", ActionKind.Mate => "หาคู่", ActionKind.Work => "ทำงาน", ActionKind.Defend => "ต่อสู้ป้องกัน",
-        ActionKind.Read => "อ่านหนังสือ", ActionKind.Tame => "ผูกมิตรกับสัตว์", ActionKind.Sleep => "นอนหลับ", ActionKind.Gather => "รวมกลุ่ม", _ => action.ToString(),
+        ActionKind.Flee => "หนีอันตราย", ActionKind.Hunt => "ล่าเหยื่อ", ActionKind.Mate => "หาคู่", ActionKind.Work => "ทำงาน", ActionKind.Defend => "ต่อสู้",
+        ActionKind.Read => "อ่านหนังสือ", ActionKind.Tame => "ผูกมิตรกับสัตว์", ActionKind.Sleep => "นอนหลับ", ActionKind.Gather => "หลบภัย", _ => action.ToString(),
     };
 }

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using FantasyWorld.Simulation;
 using Game.Integration;
 using Godot;
@@ -18,13 +19,15 @@ public partial class Hotbar : VBoxContainer
     private GodTools god = null!;
     private VBoxContainer powers = null!;
     private readonly List<(Button Button, Func<bool> Lit)> toggles = [];
+    private readonly List<Control> rows = [];
 
     public override void _Ready()
     {
         bridge = GetNode<SimulationBridge>(BridgePath);
         var observer = GetNode<ObserverController>(ObserverPath);
         god = GetNode<GodTools>(GodPath);
-        MouseFilter = MouseFilterEnum.Ignore;
+        MouseFilter = MouseFilterEnum.Stop; // a click between two buttons must not reach the map behind the bar (_HasPoint)
+        rows.AddRange(GetChildren().OfType<Control>()); // the line that says what a click does
 
         powers = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
         AddChild(powers);
@@ -41,16 +44,21 @@ public partial class Hotbar : VBoxContainer
         var main = Row(this, null);
         Toggle(main, "หยุด", observer.TogglePause, () => bridge.Clock.Paused);
         foreach (int speed in new[] { 1, 2, 4, 8 })
-            Toggle(main, $"x{speed}", () => { bridge.Clock.Paused = false; observer.SetSpeed(speed); }, () => !bridge.Clock.Paused && bridge.Clock.Speed == speed);
+            Toggle(main, $"x{speed}", () => observer.SetSpeed(speed), () => !bridge.Clock.Paused && bridge.Clock.Speed == speed);
         Toggle(main, "พลังพระเจ้า (G)", god.Toggle, () => god.Enabled);
         Plain(main, "บันทึก (F5)", god.QuickSave);
         Plain(main, "โหลด (F9)", god.QuickLoad);
         Refresh();
     }
 
-    private static HBoxContainer Row(Container parent, string? title)
+    // The bar is as wide as its widest row. Beside a shorter row there is only map, and clicks there belong to it.
+    public override bool _HasPoint(Vector2 point) =>
+        rows.Any(r => r.IsVisibleInTree() && new Rect2(r.GlobalPosition - GlobalPosition, r.Size).Grow(2).HasPoint(point)); // 2: half the gap between rows
+
+    private HBoxContainer Row(Container parent, string? title)
     {
-        var row = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
+        var row = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore, SizeFlagsHorizontal = SizeFlags.ShrinkBegin };
+        rows.Add(row);
         row.AddThemeConstantOverride("separation", 4);
         parent.AddChild(row);
         if (title is not null)

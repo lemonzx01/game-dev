@@ -35,6 +35,7 @@ public partial class PossessionController : Node
     public bool Take()
     {
         if (observer.SelectedId == 0) { feed?.Note("คลิกคนหรือสัตว์ก่อน แล้วค่อยกด P"); return false; }
+        if (bridge.Details(observer.SelectedId) is { LifeState: LifeStates.Dead }) { feed?.Note("สวมร่างไม่ได้: ตายไปแล้ว"); return false; }
         return Report(bridge.PossessEntity(observer.SelectedId));
     }
 
