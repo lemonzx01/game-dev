@@ -24,10 +24,23 @@ public partial class EventFeed : Label
         Visible = false; // no empty box before the first line
     }
 
+    private int seenGeneration;
+
+    // A load replaces the world: lines about a future that no longer happens would stand above the new ones.
+    private void ForgetOldWorld()
+    {
+        if (seenGeneration == bridge.WorldGeneration) return;
+        seenGeneration = bridge.WorldGeneration;
+        lines.Clear();
+        Text = "";
+        Visible = false;
+    }
+
     public override void _Process(double delta)
     {
+        ForgetOldWorld();
         bool changed = false;
-        if (bridge.LastGap is { } gap) changed |= Add($"(events {gap.From}-{gap.Through} lost; view rebuilt from snapshot)");
+        if (bridge.LastGap is { } gap) changed |= Add("(เหตุการณ์บางส่วนหายไปเพราะโลกเดินเร็วเกินไป)");
         foreach (var e in bridge.EventsThisFrame)
             if (Format(e) is { } line) changed |= Add(line);
         foreach (var (command, outcome) in bridge.PlayerOutcomesThisFrame)
@@ -39,21 +52,21 @@ public partial class EventFeed : Label
     /// <summary>Host messages (save/load results, refused tool use).</summary>
     public void Note(string message)
     {
+        ForgetOldWorld(); // first, so "loaded" is not cleared with the old lines
         Add(message);
         Text = string.Join("\n", lines);
     }
 
     public string FormatPlayer(GameCommand command, in WorldEvent outcome)
     {
-        bool ok = outcome.Kind == EventKinds.CommandApplied;
         string what = command switch
         {
-            SpawnEntityCommand s => ok ? $"spawned {bridge.SpeciesName(s.SpeciesKey)} #{outcome.Target} at {s.X},{s.Y}" : $"spawn {bridge.SpeciesName(s.SpeciesKey)} at {s.X},{s.Y}",
-            SetTerrainCommand t => $"terrain {t.X},{t.Y} -> {t.Terrain}",
-            FoundSettlementCommand f => $"founded {f.Faction} town {f.Name} at {f.X},{f.Y}",
+            SpawnEntityCommand s => $"เสก{Names.Species(bridge, s.SpeciesKey)}",
+            SetTerrainCommand t => $"เปลี่ยนพื้นเป็น{Names.Of(t.Terrain)}",
+            FoundSettlementCommand f => $"ก่อตั้งเมือง{Names.Of(f.Faction)} {f.Name} ",
             _ => command.Kind.ToString(),
         };
-        return ok ? $"t{outcome.Tick}: God {what}" : $"t{outcome.Tick}: God {what} rejected ({(CommandReason)outcome.Reason})";
+        return $"{ClockOf(outcome.Tick)}  " + (outcome.Kind == EventKinds.CommandApplied ? $"คุณ{what}" : $"{what}ไม่ได้: {Names.Of((CommandReason)outcome.Reason)}");
     }
 
     private bool Add(string line)
@@ -81,17 +94,17 @@ public partial class EventFeed : Label
         EventKinds.Possessed => $"คุณสวมร่าง{Who(e.Target)}",
         EventKinds.Released => $"คุณออกจากร่าง{Who(e.Target)}" + (e.Reason == (int)ReleaseReason.Died ? " (ตายแล้ว)" : ""),
         EventKinds.EntityBorn => Born(e),
-        EventKinds.EntityDied => $"{Who(e.Target)}ตาย ({Names.Of((DeathCause)e.Reason)})" + (e.Actor != 0 ? $" โดย{Who(e.Actor)}" : ""),
+        EventKinds.EntityDied => Died(e),
         EventKinds.Attacked => $"{Who(e.Actor)}โจมตี{Who(e.Target)}",
         EventKinds.SettlementFounded => $"ก่อตั้งเมือง {Town(e.Target)}",
         EventKinds.HouseBuilt => $"{Who(e.Actor)}สร้างบ้านหลังใหม่เสร็จที่ {Town(e.Target)}",
-        EventKinds.TradeSold => $"พ่อค้า{Who(e.Actor)}ขาย{Names.Of((ResourceKind)e.Reason)} {e.Amount} ให้ {Town(e.Target)}",
-        EventKinds.TradePaid => $"{Town(e.Actor)} จ่าย {e.Amount} เหรียญให้{Who(e.Target)}",
+        EventKinds.TradeSold => $"{Names.Of(Job.Trader, bridge.Details(e.Actor)?.Sex ?? Sex.Unspecified)}{Who(e.Actor)}ขาย{Names.Of((ResourceKind)e.Reason)} {e.Amount} หน่วยให้ {Town(e.Target)}",
+        EventKinds.TradePaid => $"{Town(e.Actor)} จ่าย {e.Amount} เหรียญให้ {Town(e.Target)}",
         EventKinds.GuardAlert => $"ยาม{Who(e.Actor)}เข้าป้องกันเมืองจาก{Who(e.Target)}",
-        EventKinds.SpellCast => e.Reason == (int)Spell.Firebolt ? $"{Who(e.Actor)}ยิงลูกไฟใส่{Who(e.Target)}" : $"{Who(e.Actor)}รักษา{Who(e.Target)}",
-        EventKinds.AnimalTamed => $"{Who(e.Actor)}ทำให้{Who(e.Target)}เชื่องกับ {Town(e.Reason)}",
+        EventKinds.SpellCast => e.Reason == (int)Spell.Firebolt ? $"{Who(e.Actor)}ยิงลูกไฟใส่{Who(e.Target)}" : $"{Who(e.Actor)}รักษา{(e.Actor == e.Target ? "ตัวเอง" : Who(e.Target))}",
+        EventKinds.AnimalTamed => $"{Who(e.Actor)}ทำให้{Who(e.Target)}เชื่องกับชาว {Town(e.Reason)}",
         EventKinds.TameFed when e.Reason == 0 => $"{Who(e.Target)}ไม่ยอมกินอาหารจาก{Who(e.Actor)}",
-        EventKinds.CarryLost => $"{Who(e.Actor)}ตายขณะขน{Names.Of((ResourceKind)e.Reason)} {e.Amount}",
+        EventKinds.CarryLost => $"{Names.Of((ResourceKind)e.Reason)} {e.Amount} หน่วยที่{Who(e.Actor)}ขนอยู่สูญหายไป",
         EventKinds.FellIll => $"{Who(e.Target)}เป็นไข้",
         EventKinds.Recovered => $"{Who(e.Target)}หายไข้แล้ว",
         EventKinds.Migrated => $"{Who(e.Actor)}ย้ายจาก {Town(e.Reason)} ไป {Town(e.Target)}",
@@ -100,6 +113,18 @@ public partial class EventFeed : Label
         EventKinds.EventsDropped => $"ข้ามเหตุการณ์ย่อย {e.Amount} รายการ",
         _ => null, // applied commands, eating, drinking, wandering stay out of the feed (inspector shows them)
     };
+
+    private string Died(in WorldEvent e)
+    {
+        bool person = bridge.Details(e.Target) is { } d && Names.IsPerson(d.SpeciesKey);
+        string died = person ? "เสียชีวิต" : "ตาย";
+        return (DeathCause)e.Reason switch
+        {
+            DeathCause.Predation when e.Actor != 0 => $"{Who(e.Target)}ถูก{Who(e.Actor)}ล่าจน{died}",
+            DeathCause.Combat when e.Actor != 0 => $"{Who(e.Target)}{died}จากการต่อสู้กับ{Who(e.Actor)}",
+            var cause => $"{Who(e.Target)}{died} ({Names.Of(cause)})",
+        };
+    }
 
     private string Born(in WorldEvent e) =>
         bridge.Details(e.Target) is { } d && Names.IsPerson(d.SpeciesKey) ? $"{Who(e.Target)}เกิดแล้ว เป็นลูกของ{Who(e.Actor)}" : $"ลูก{Who(e.Target)}เกิดใหม่";

@@ -29,7 +29,7 @@ public partial class CameraController : Camera2D
         float factor = mouse.ButtonIndex switch
         {
             MouseButton.WheelUp => 1f + ZoomStep,
-            MouseButton.WheelDown => 1f - ZoomStep,
+            MouseButton.WheelDown => 1f / (1f + ZoomStep), // undoes one step up exactly
             _ => 1f,
         };
         if (factor == 1f)
