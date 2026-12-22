@@ -6,7 +6,8 @@ using Godot;
 namespace Game.Presentation;
 
 // Plays pixel-art effects (pixelfx sprite sheets, Assets/Effects, MIT) for real simulation events drained this frame:
-// Firebolt (a fireball flying caster → target, then an impact), Heal (a green ring on the healed) and melee hits (claw
+// Firebolt (a fireball flying caster → target, then an impact), a guard's shot (an arrow or a crossbow bolt flying the same
+// way), Heal (a green ring on the healed) and melee hits (claw
 // marks when a wolf bites, a scorching hit when the dragon attacks, a blunt hit otherwise). Only things that physically
 // happen in the world get an effect; the sheets have their faint glow trimmed (tools/art/trim_fx_glow.py) so they sit
 // on the daylight map. Presentation only: it reads events and never changes the world. Lives in its own
@@ -25,13 +26,15 @@ public partial class EffectsLayer : Node2D
         public Vector2 Pos, From, To;
         public float Age, Scale = 1f, Flight; // Flight > 0: a projectile travelling From → To in that many seconds
         public Color Tint = Colors.White;
+        public float Length;                  // an arrow or bolt this many world px long, instead of a sheet
     }
 
     private SimulationBridge bridge = null!;
     private Sheet fireball = null!, hit = null!, heal = null!, claw = null!;
+    private static readonly Sheet Arrow = new("arrow", null!, 1, 1, Vector2.Zero, Vector2.Zero, 1f, true); // drawn as a line
     private static readonly Color Scorch = new(1f, 0.72f, 0.45f); // fire-tinted impact: a landed Firebolt, a dragon's attack
     private readonly List<Fx> active = [];
-    // Firebolts whose matching Attacked record may arrive in a later drain (FIX-R2 #10): one use each, bounded,
+    // Firebolts and shots whose matching Attacked record may arrive in a later drain (FIX-R2 #10): one use each, bounded,
     // expired by simulation tick and cleared when the world is replaced (#11).
     private readonly List<(long Tick, long Actor, long Target)> pendingBolts = [];
     private const int MaxPendingBolts = 64, BoltTicksToLive = 2;
@@ -93,17 +96,17 @@ public partial class EffectsLayer : Node2D
     /// <summary>Starts effects for a batch of drained events.</summary>
     public void Handle(IEnumerable<WorldEvent> events)
     {
-        // Firebolts first, so the impact they cause is drawn when the fireball lands rather than at once. The suppression
+        // What flies first, so the impact it causes is drawn when it lands rather than at once. The suppression
         // entry is kept even when there is no room to draw the fireball, so the matching hit is never drawn early.
         long latest = long.MinValue;
         foreach (var e in events)
         {
             latest = System.Math.Max(latest, e.Tick);
+            if (e.Kind == EventKinds.Shot) { Loose(e); continue; }
             if (e.Kind != EventKinds.SpellCast) continue;
             if (e.Reason == (int)Spell.Firebolt)
             {
-                if (pendingBolts.Count == MaxPendingBolts) pendingBolts.RemoveAt(0);
-                pendingBolts.Add((e.Tick, e.Actor, e.Target));
+                ExpectHit(e);
                 if (!HasRoom) continue; // no allocation or caster lookup for an effect that would be dropped (FIX-R2 #12)
                 var to = Feet(e.X, e.Y) - new Vector2(0, 10);
                 var from = bridge.Details(e.Actor) is { } c ? Feet(c.X, c.Y) - new Vector2(0, 12) : to;
@@ -126,6 +129,23 @@ public partial class EffectsLayer : Node2D
     }
 
     public int PendingBoltCount => pendingBolts.Count;
+
+    private void ExpectHit(WorldEvent e)
+    {
+        if (pendingBolts.Count == MaxPendingBolts) pendingBolts.RemoveAt(0);
+        pendingBolts.Add((e.Tick, e.Actor, e.Target));
+    }
+
+    // An arrow is about 0.8 m long, a crossbow bolt half that. Every shot hits (RG), and Attacked reports it on the same tick.
+    private void Loose(WorldEvent e)
+    {
+        ExpectHit(e);
+        if (!HasRoom || bridge.Details(e.Actor) is not { } shooter) return;
+        var from = Feet(shooter.X, shooter.Y) - new Vector2(0, 13);
+        var to = Feet(e.X, e.Y) - new Vector2(0, 7);
+        float flight = Mathf.Clamp(from.DistanceTo(to) / 480f, 0.08f, 0.8f); // 45 m/s
+        Spawn(new Fx { Sheet = Arrow, Pos = from, From = from, To = to, Flight = flight, Length = e.Reason == (int)Weapon.Crossbow ? 4.5f : 8.5f });
+    }
 
     // A wolf rakes its prey with claws; the dragon's attack scorches (its own attack frame draws the flame); any other
     // attacker lands a blunt blow.
@@ -154,7 +174,9 @@ public partial class EffectsLayer : Node2D
                 if (fx.Age >= fx.Flight)
                 {
                     active.RemoveAt(i);
-                    Spawn(new Fx { Sheet = hit, Pos = fx.To + new Vector2(0, 10), Scale = 0.5f, Tint = Scorch });
+                    Spawn(fx.Length > 0
+                        ? new Fx { Sheet = hit, Pos = fx.To + new Vector2(0, 7), Scale = 0.3f }
+                        : new Fx { Sheet = hit, Pos = fx.To + new Vector2(0, 10), Scale = 0.5f, Tint = Scorch });
                 }
             }
             else if (!fx.Sheet.Loop && (int)(fx.Age * fx.Sheet.Fps) >= fx.Sheet.Frames)
@@ -167,6 +189,16 @@ public partial class EffectsLayer : Node2D
         foreach (var fx in active)
         {
             var s = fx.Sheet;
+            if (fx.Length > 0)
+            {
+                var ahead = (fx.To - fx.From).Normalized();
+                DrawSetTransform(Vector2.Zero, 0, Vector2.One);
+                var tail = fx.Pos - ahead * fx.Length;
+                DrawLine(tail, fx.Pos, ShaftColor, 2 * Iso.ArtPixel);
+                DrawLine(tail, tail + ahead * 1.6f, FletchColor, 3 * Iso.ArtPixel);
+                DrawLine(fx.Pos - ahead, fx.Pos, HeadColor, 3 * Iso.ArtPixel);
+                continue;
+            }
             int frame = (int)(fx.Age * s.Fps) % s.Frames;
             var src = new Rect2(frame % s.Columns * s.Size.X, frame / s.Columns * s.Size.Y, s.Size.X, s.Size.Y);
             float angle = fx.Flight > 0 ? (fx.To - fx.From).Angle() : 0f; // the fireball sheet faces right
@@ -175,4 +207,6 @@ public partial class EffectsLayer : Node2D
         }
         DrawSetTransform(Vector2.Zero, 0, Vector2.One);
     }
+
+    private static readonly Color ShaftColor = new("5a3f28"), FletchColor = new("d8d2c4"), HeadColor = new("a9b0b8");
 }

@@ -76,8 +76,10 @@ Sprites come in two facings (front down-right, back up-right) and are mirrored f
 Revised 2026-12-09 (owner; ISO handoff, "Owner art direction" and "World scale decided: 204 px cells"): sprites are imported
 at their native art grid, not scaled to 10.7 px per metre. The cell becomes a 204 x 102 diamond (TILE_W about 204-208) with
 heights at 34 px per metre (the villager 58 px). Buildings are drawn narrow to fit one cell; creatures and trees keep their
-drawn proportions. Until that change lands, Iso.TileW/TileH stay 64 x 32 and the importer still scales; update the
-projection numbers above at the same time.
+drawn proportions.
+Landed 2026-12-22 (ISO2): world units stay 64 x 32 per cell, so picking, camera and effects are unchanged, and the art is
+drawn at `Iso.ArtPixel` = 64/204 of a unit: one art pixel is 1/34 m, a person 58, a cell 204 x 102. At zoom 3.19
+(`Iso.FullZoom`) one art pixel is one screen pixel; the view opens at 2.25 (`Iso.TownZoom`) and goes to twice full size.
 
 ## A019 (2026-12-09, Accepted): guards' bows and crossbows extend the contract additively
 RG adds `SimulationOptions.Ranged` (`RangedConfig`, off by default, on in the realism preset), enum `Weapon`, `EntityDetails.Weapon` (defaulted), `PlayerVerb.Shoot` (8) and event `Shot` (226). A person's weapon is derived from the world seed and their id, never stored. State schema 30 on the branch, 32 on main (after LR 30 and MKT 31); older saves are rejected as before. A018 is taken on the ISO branch, hence A019.

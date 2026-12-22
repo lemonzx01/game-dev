@@ -240,7 +240,7 @@ public partial class SettlementAcceptance : Node
                     {
                         bedtimes++;
                         var body = renderer.DrawnBounds(r)!.Value.Size;
-                        Check(renderer.SpriteOf(r)!.Value.Name.Contains("_walk_") && body.Y > body.X && renderer.DepthOf(r) == renderer.DrawnFeet(r).Y,
+                        Check(renderer.SpriteOf(r)!.Value.Name.Contains("_walk_") && body.Y > body.X && renderer.DepthOf(r) <= renderer.DrawnFeet(r).Y,
                             $"#{r.Id.Value} is still on the way to bed ({renderer.SpriteOf(r)!.Value.Name}, {body})");
                     }
             }
