@@ -7,9 +7,9 @@ namespace Game.Presentation;
 public partial class CameraController : Camera2D
 {
     [Export] public float PanSpeed = 400f;
-    [Export] public float ZoomStep = 0.1f;
+    [Export] public float ZoomStep = 0.18920712f; // four steps double the zoom, so the wheel passes the crisp ones (Iso.FullZoom)
     [Export] public float MinZoom = 0.25f;
-    [Export] public float MaxZoom = 4f;
+    [Export] public float MaxZoom = 2 * Iso.FullZoom;
 
     public override void _Process(double delta)
     {

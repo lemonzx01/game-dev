@@ -60,7 +60,7 @@ public partial class ObserverController : Node2D
         SetFollow(SelectedRow() is { LifeState: LifeStates.Alive });
         var at = Following && SelectedRow() is { } row ? FeetOf(row) : Iso.Feet(x, y);
         camera.Position = at;
-        if (camera.Zoom.X < 2f) camera.Zoom = new Vector2(2, 2); // close enough to see who it is
+        if (camera.Zoom.X < Iso.TownZoom) camera.Zoom = Vector2.One * Iso.TownZoom; // close enough to see who it is
     }
 
     /// <summary>The creature under a world position: the one drawn last (in front) of those whose sprite contains it, else

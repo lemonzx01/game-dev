@@ -3,7 +3,7 @@ Task ID: ISO | agent: Claude Code (Antigravity drew the art and made a first imp
 
 - Projection: `Game/Presentation/Iso.cs` (ADR A018).
 - Renderer: `Game/Presentation/MapRenderer.cs`.
-- Art import: `tools/art/import_iso_art.py`. After adding art, run `python tools/art/import_iso_art.py [preview.png]`.
+- Art import: `tools/art/import_iso_art.py`. After adding art, run `python tools/art/import_iso_art.py [preview folder]`.
 - Effects: `Game/Presentation/EffectsLayer.cs`. Only physical acts get an effect; pixelfx was removed.
 - Reports: `docs/reports/ISO-isometric.md` and `docs/reports/ISO-effects.md`.
 

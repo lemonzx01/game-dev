@@ -355,6 +355,12 @@ public partial class SimulationBridge : Node
 
     public System.Collections.Generic.IReadOnlyList<ResourceView> ResourceNodes() => simulation.ReadResourceNodes();
 
+    /// <summary>Meat left in the carcass on a cell (0: none, eaten or rotted away).</summary>
+    public int CarcassMeat(int x, int y) => simulation.ReadCarcassMeat(x, y);
+
+    /// <summary>How long a body lies before it has rotted away.</summary>
+    public int CarcassDecayTicks => simulation.Options.Ecology.CarcassDecayTicks;
+
     public ulong WorldSeed => simulation.Options.Seed;
 
     // How many of the same species and sex came into the world before each person. Ids count every creature, so rabbits
@@ -377,6 +383,8 @@ public partial class SimulationBridge : Node
         }
         return birthRanks.GetValueOrDefault(id);
     }
+
+    public int DaysPerSeason => simulation.Options.Calendar.DaysPerSeason;
 
     public int TicksPerDay => simulation.Options.Calendar.TicksPerDay;
 

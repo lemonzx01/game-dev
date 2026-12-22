@@ -2182,9 +2182,9 @@ sent.
 - Not drawn: a path, sand and mud. The chat stopped drawing after 63 (64-65b). To be asked again later in the same chat,
   which keeps the diamond and the villager, or in a new chat with the layout set up again (16:9, a 320 x 180 art px
   picture, the diamond 222 art px wide).
-- The game's ground kinds are `grass_a`, `grass_b`, `grass_c`, `forest`, `rock`, `snow`, `shallow`, `deep`, `farmland`,
-  `path`, `sand` and `mud` (`GROUND` in `tools/art/import_iso_art.py`), and its crop stages `crop_young`, `crop_tall`
-  and `crop_ripe`: all but `path`, `sand` and `mud` now have a picture at this scale.
+- The game's ground kinds with a picture at this scale are `ground_grass`, `ground_forest`, `ground_rock`, `ground_snow`,
+  `ground_shallow`, `ground_deep` and `ground_farmland` (`GROUND` in `tools/art/iso_ground.py`), and its crop stages
+  `crop_young`, `crop_tall` and `crop_ripe`. `grass_b`, `grass_c`, `path`, `sand` and `mud` have none there.
 
 ### 2b. `02b-trees-rocks.png` (16:9), replaces image 2
 Image 2 drew every prop on a thick ground block, which cannot sit on the game's own ground tiles.

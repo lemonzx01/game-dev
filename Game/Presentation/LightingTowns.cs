@@ -13,7 +13,6 @@ public partial class LightingTowns : Node2D
     private readonly HashSet<int> removed = new();
     private SimulationBridge bridge = null!;
     private GradientTexture2D falloff = null!;
-    private CanvasItemMaterial emissive = null!;
     private long tick = -1;
     private int generation = -1;
 
@@ -32,7 +31,6 @@ public partial class LightingTowns : Node2D
                 Colors = [Colors.White, new("f0d2a0"), new("8a6a40"), new("2a1c0c"), Colors.Black]
             }
         };
-        emissive = new CanvasItemMaterial { LightMode = CanvasItemMaterial.LightModeEnum.Unshaded };
     }
 
     public override void _Process(double delta)
@@ -45,6 +43,7 @@ public partial class LightingTowns : Node2D
         removed.UnionWith(lamps.Keys);
         foreach (var town in bridge.Settlements())
         {
+            if (town.Abandoned) continue; // nobody lights a lamp in a ruin
             removed.Remove(town.Id);
             if (!lamps.TryGetValue(town.Id, out var lamp))
             {
@@ -54,15 +53,9 @@ public partial class LightingTowns : Node2D
                     BlendMode = Light2D.BlendModeEnum.Add, ShadowEnabled = false
                 };
                 AddChild(lamp);
-                // A two-pixel lit window at the left of the store door.
-                lamp.AddChild(new Polygon2D
-                {
-                    Polygon = [new(-1,-1), new(1,-1), new(1,1), new(-1,1)],
-                    Color = new("ffe4a3"), Material = emissive, ZIndex = 1
-                });
                 lamps.Add(town.Id, lamp);
             }
-            lamp.Position = Iso.Feet(town.X, town.Y) + new Vector2(6, -10); // by the storehouse door
+            lamp.Position = Iso.Feet(town.X, town.Y) + new Vector2(5.5f, -6); // by the storehouse door
             lamp.Visible = lamp.Enabled = strength > 0;
             lamp.Energy = 0.95f * strength;
             lamp.Modulate = new Color(1, 1, 1, strength);

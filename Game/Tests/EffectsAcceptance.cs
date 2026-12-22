@@ -84,7 +84,7 @@ public partial class EffectsAcceptance : Node
             // ISO: every living person and animal is drawn from its own species' isometric sprite (guards from the guard's).
             var prefixes = new Dictionary<int, string[]>
             {
-                [SpeciesCatalog.Human] = ["human_", "guard_"], [SpeciesCatalog.Demon] = ["demon_"], [SpeciesCatalog.Sheep] = ["sheep_"],
+                [SpeciesCatalog.Human] = ["human_", "guard_", "archer_", "crossbow_"], [SpeciesCatalog.Demon] = ["demon_"], [SpeciesCatalog.Sheep] = ["sheep_"],
                 [SpeciesCatalog.Deer] = ["deer_"], [SpeciesCatalog.Rabbit] = ["rabbit_"], [SpeciesCatalog.Wolf] = ["wolf_"],
             };
             int people = 0;
@@ -110,14 +110,14 @@ public partial class EffectsAcceptance : Node
                 Frame();
                 foreach (var e in bridge.EventsThisFrame)
                     if (e.Kind == EventKinds.CommandApplied && dragon == 0 && bridge.Details(e.Target)?.SpeciesKey == SpeciesCatalog.Dragon) dragon = e.Target;
-                // FIX-R2 #15, ISO: the dragon is drawn from its isometric atlas frames at real size (5.5-6 m, 59-63 px, beside a 1.7 m, 18 px person),
+                // FIX-R2 #15, ISO: the dragon is drawn from its isometric atlas frames at real size (7 m to the wing tips, beside a 1.7 m person),
                 // a non-empty frame, mirrored when its last step went left on screen.
                 if (dragon != 0 && bridge.Snapshot.Chunks.SelectMany(c => c).FirstOrDefault(r => r.Id.Value == dragon) is { VisualKey: SpeciesCatalog.Dragon } row
                     && row.LifeState == LifeStates.Alive)
                 {
                     var sprite = renderer.SpriteOf(row);
                     Check(sprite is { } sp && sp.Sheet.ResourcePath.EndsWith("iso_atlas.png") && sp.Name.StartsWith("dragon_")
-                          && Mathf.IsEqualApprox(sp.Scale, 1f) && sp.Region.Size.Y >= 50 && sp.Region.Size.Y <= 85,
+                          && sp.Region.Size.Y * sp.Scale is >= 60 and <= 90,
                         $"the dragon is drawn from the isometric atlas at real size ({sprite?.Name}, {sprite?.Region.Size})");
                     float screenStep = lastX == int.MinValue ? 0 : Iso.ScreenStep(row.X - lastX, row.Y - lastY).X;
                     if (screenStep != 0)
@@ -163,6 +163,16 @@ public partial class EffectsAcceptance : Node
             Check(effects.Active.Count(n => n == "blunt-hit") == 1, "the dragon's own attack plays at once (a scorching hit)");
             effects.Advance(0.6f);
             Check(!effects.Active.Contains("fireball") && effects.Active.Count(n => n == "blunt-hit") == 2, "the fireball landed as exactly one impact");
+
+            // A guard's shot: the arrow flies, and the hit the simulation reports with it is drawn when it lands.
+            effects.Advance(5f);
+            effects.Handle([
+                new WorldEvent(0, t, EventKinds.Shot, 0, mage, dragon, target.X, target.Y, (int)Weapon.Bow, 5),
+                new WorldEvent(0, t, EventKinds.Attacked, 0, mage, dragon, target.X, target.Y, 0, 75_000),
+            ]);
+            Check(effects.Active.SequenceEqual(new[] { "arrow" }) && effects.PendingBoltCount == 0, $"an arrow in flight, no early impact ({string.Join(",", effects.Active)})");
+            effects.Advance(0.9f);
+            Check(effects.Active.SequenceEqual(new[] { "blunt-hit" }), $"the arrow landed as one impact ({string.Join(",", effects.Active)})");
 
             // FIX-R2 #12: a flood of events never exceeds the cap, and suppression stays bounded.
             effects.Advance(5f);
