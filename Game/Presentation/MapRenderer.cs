@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using FantasyWorld.Simulation;
 using Game.Integration;
 using Godot;
@@ -573,21 +574,30 @@ public partial class MapRenderer : Node2D
 
     private float DepthOf(Body b) => homes.Contains(b.Cell) ? HomeDepth(b.X, b.Y) : b.At.Y;
 
-    /// <summary>The cell of the building a creature is walking through (null: none). Going from one place in front of its walls
-    /// to another only cuts its front corner, and is not indoors; the dragon is too big for any.</summary>
-    public Vector2I? IndoorsAt(EntityRow row)
-    {
-        if (row.VisualKey == SpeciesCatalog.Dragon || BuildingAt(DrawnFeet(row)) is not { } cell) return null;
-        float middle = Iso.Feet(cell.X, cell.Y).Y;
-        return motion.TryGetValue(row.Id.Value, out var m) && m.From.Y > middle && m.Goal.Y > middle ? null : cell;
-    }
+    /// <summary>The cell of the building a creature is walking through (null: none); the dragon is too big for any.</summary>
+    public Vector2I? IndoorsAt(EntityRow row) =>
+        row.VisualKey != SpeciesCatalog.Dragon && motion.TryGetValue(row.Id.Value, out var m) && m.Indoors ? BuildingAt(m.Pos) : null;
+
+    private const float Walls = 0.92f; // how far a building reaches from the middle of its cell to the edge
 
     /// <summary>The cell of the building whose walls stand around a world point (null: open ground).</summary>
     public Vector2I? BuildingAt(Vector2 at)
     {
         var cell = Iso.CellAt(at);
         var off = (at - Iso.Feet(cell.X, cell.Y)).Abs();
-        return off.X / (Iso.TileW / 2) + off.Y / (Iso.TileH / 2) < 0.92f && buildings.Contains(cell.Y * bridge.Map.Width + cell.X) ? cell : null;
+        return off.X / (Iso.TileW / 2) + off.Y / (Iso.TileH / 2) < Walls && buildings.Contains(cell.Y * bridge.Map.Width + cell.X) ? cell : null;
+    }
+
+    // Whoever walks through a building stays indoors until out of it again. Whoever goes from one place in front of it (or
+    // beside it) to another would cut its front corner, and walks along the foot of the walls instead.
+    private void MeetWalls(Motion m, Vector2 was)
+    {
+        if (BuildingAt(m.Pos) is not { } cell) { m.Indoors = false; return; }
+        if (m.Indoors) return;
+        var middle = Iso.Feet(cell.X, cell.Y);
+        bool before = m.From.Y > middle.Y - 1 && m.Goal.Y > middle.Y - 1;
+        if (!before || BuildingAt(was) is not null) m.Indoors = true; // or the building has just been begun around it
+        else m.Pos.Y = middle.Y + (Walls + 0.001f - Mathf.Abs(m.Pos.X - middle.X) / (Iso.TileW / 2)) * (Iso.TileH / 2);
     }
 
     private static float HomeDepth(int x, int y) => Iso.Feet(x, y).Y - 0.02f;
@@ -913,10 +923,11 @@ public partial class MapRenderer : Node2D
         public float Speed;        // px per second
         public bool Back, Mirrored;
         public bool Moved;         // took part of a step this frame
+        public bool Indoors;       // inside the walls of a building
         public int Slot = -1;
         public bool Shared;        // the cell was full: its slot is someone else's
         public long SeenTick;
-        public long Arrived = -1;  // when it last came to a stand
+        public long Left, Arrived = -1;  // when it last set out, and when it last came to a stand
     }
 
     private readonly Dictionary<long, Motion> motion = [];
@@ -960,6 +971,7 @@ public partial class MapRenderer : Node2D
         {
             var was = m.Pos;
             m.Pos = was.MoveToward(m.Goal, m.Speed * delta);
+            MeetWalls(m, was);
             if (was != m.Goal && m.Pos == m.Goal) m.Arrived = bridge.Snapshot.Tick;
             m.Moved = m.Pos != was;
         }
@@ -994,7 +1006,7 @@ public partial class MapRenderer : Node2D
                 if (m.Speed == 0 || m.Pos.DistanceTo(goal) > 3 * Iso.TileW) m.Pos = m.From = goal; // new, or a load or long catch-up: no sliding across the map
                 else if (m.Goal == goal) continue;
                 int ticks = bridge.Species.TryGetValue(row.VisualKey, out var species) ? species.MoveTicksPerTile : 1;
-                m.From = m.Pos;
+                (m.From, m.Left) = (m.Pos, snapshot.Tick);
                 m.Goal = goal;
                 m.Speed = Mathf.Max(1f, m.Pos.DistanceTo(goal)) / (ticks * tick * StepSlack);
             }
@@ -1069,7 +1081,7 @@ public partial class MapRenderer : Node2D
             if (act.Kind == EventKinds.Shot && look is "archer" or "crossbow")
             {
                 // Whoever loosed on the last of a step shows it on arrival.
-                long still = motion.TryGetValue(row.Id.Value, out var m) && m.Arrived > act.Tick ? m.Arrived : act.Tick;
+                long still = motion.TryGetValue(row.Id.Value, out var m) && m.Left <= act.Tick && m.Arrived > act.Tick ? m.Arrived : act.Tick;
                 if (since < HoldTicks && bridge.Snapshot.Tick - still < 3) return "shoot";
                 if (look == "crossbow" && since < 20) return "reload";
             }
@@ -1107,7 +1119,7 @@ public partial class MapRenderer : Node2D
     // A body lies where it fell for as long as the simulation keeps it (CarcassDecayTicks): the snapshot shows the dead on
     // one tick only, so they come from the history of deaths, which a loaded world has too. What is left of it follows the
     // meat on its cell. Eaten up, animals leave their bones and people nothing.
-    private readonly record struct Body(long Id, string? Look, int Meat, int X, int Y, int Cell, Vector2 At, bool Mirrored, long Died, bool Eaten = false);
+    private readonly record struct Body(long Id, string? Look, int Meat, int X, int Y, int Cell, Vector2 At, bool Mirrored, long Died, bool Begun = false, bool Eaten = false);
     private readonly List<Body> bodies = [];
     private readonly Dictionary<int, int> meatAtFirst = []; // by cell, of the bodies on it: the simulation keeps one heap of meat per cell
     private long historyCursor;
@@ -1122,8 +1134,15 @@ public partial class MapRenderer : Node2D
     {
         int keep = bridge.CarcassDecayTicks;
         int changed = bodies.RemoveAll(b => now - b.Died >= keep);
+        bool afresh = historyCursor == 0; // a new or loaded world
         for (int i = 0; i < bodies.Count; i++) // before new meat falls on the same cell, which is not theirs
-            if (!bodies[i].Eaten && bridge.CarcassMeat(bodies[i].X, bodies[i].Y) == 0) { bodies[i] = bodies[i] with { Eaten = true }; changed++; }
+        {
+            var b = bodies[i];
+            if (b.Eaten) continue;
+            int left = bridge.CarcassMeat(b.X, b.Y);
+            if (left == 0) { bodies[i] = b with { Eaten = true }; changed++; }
+            else if (!b.Begun && InPart(b, left)) bodies[i] = b with { Begun = true };
+        }
         for (var page = bridge.History(historyCursor, 256); page.Status == PageStatus.Ok; page = bridge.History(historyCursor, 256))
         {
             historyCursor = page.NextCursor;
@@ -1132,8 +1151,29 @@ public partial class MapRenderer : Node2D
                 if (e.Kind == EventKinds.EntityDied && now - e.Tick < keep) { AddBody(e); changed++; }
         }
         if (changed == 0) return;
+        if (afresh)
+            foreach (var cell in bodies.GroupBy(b => b.Cell).Where(g => g.Count() > 1).ToArray())
+            {
+                var latest = cell.OrderByDescending(b => b.Died).ToArray();
+                int whole = NotEaten(bridge.CarcassMeat(latest[0].X, latest[0].Y), latest.Select(b => b.Meat));
+                foreach (var b in latest.Skip(whole)) bodies[bodies.IndexOf(b)] = b with { Eaten = true };
+            }
         meatAtFirst.Clear();
         foreach (var b in bodies) if (!b.Eaten) meatAtFirst[b.Cell] = meatAtFirst.GetValueOrDefault(b.Cell) + b.Meat;
+    }
+
+    /// <summary>How many of the bodies on a cell, the latest first, the meat left there can be from. Nothing in a saved world
+    /// tells whose it is, and those who died first were eaten first.</summary>
+    public static int NotEaten(int left, IEnumerable<int> meats)
+    {
+        int count = 0;
+        foreach (int meat in meats)
+        {
+            if (left <= 0) break;
+            left -= meat;
+            count++;
+        }
+        return count;
     }
 
     private void AddBody(WorldEvent e)
@@ -1147,12 +1187,14 @@ public partial class MapRenderer : Node2D
         bodies.Add(new Body(e.Target, look, meat, e.X, e.Y, cell, Iso.Feet(e.X, e.Y) + (homes.Contains(cell) ? Beds : PlacesOn(cell))[slot], m?.Mirrored ?? (e.Target & 1) == 1, e.Tick));
     }
 
+    private bool InPart(Body b, int left) => left * 3 < meatAtFirst[b.Cell] * 2; // a third of it is gone
+
     private DrawnSprite? BodySprite(Body b)
     {
         if (b.Look is null) return null;
         int left = b.Eaten ? 0 : bridge.CarcassMeat(b.X, b.Y);
         if (left == 0) return atlas.ContainsKey($"{b.Look}_bones") ? Pose($"{b.Look}_bones", b.Mirrored) : null;
-        return left * 3 < meatAtFirst[b.Cell] * 2 && atlas.ContainsKey($"{b.Look}_eaten") ? Pose($"{b.Look}_eaten", b.Mirrored) : LyingSprite(b.Look, "dead", b.Mirrored);
+        return (b.Begun || InPart(b, left)) && atlas.ContainsKey($"{b.Look}_eaten") ? Pose($"{b.Look}_eaten", b.Mirrored) : LyingSprite(b.Look, "dead", b.Mirrored);
     }
 
     private void DrawBody(Body b)

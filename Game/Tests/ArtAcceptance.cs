@@ -89,7 +89,8 @@ public partial class ArtAcceptance : Node
             var b = bodies[id];
             Check((b.X, b.Y) == (e.X, e.Y), $"{when}: the body of #{id} lies at ({b.X},{b.Y}), it died at ({e.X},{e.Y})");
             int meat = bridge.CarcassMeat(e.X, e.Y);
-            Check(meat == 0 ? b.Sprite is null || b.Sprite.EndsWith("_bones") : b.Sprite is not null && !b.Sprite.EndsWith("_bones"),
+            bool latest = !dead.Any(o => o.Key != id && (o.Value.X, o.Value.Y) == (e.X, e.Y) && o.Value.Tick >= e.Tick); // else the meat may be another's
+            Check(meat == 0 ? b.Sprite is null || b.Sprite.EndsWith("_bones") : !latest || b.Sprite is not null && !b.Sprite.EndsWith("_bones"),
                 $"{when}: #{id} with {meat} meat left is drawn as {b.Sprite}");
             if (b.Sprite is null) continue;
             var d = bridge.Details(id)!;
@@ -111,14 +112,14 @@ public partial class ArtAcceptance : Node
         int crossing = 0;
         foreach (var row in Alive(bridge))
         {
-            if (row.VisualKey == SpeciesCatalog.Dragon || renderer.BuildingAt(renderer.DrawnFeet(row)) is not { } cell) continue;
-            if (renderer.IndoorsAt(row) is null) // cutting the front corner: in front of the walls all the way
+            if (row.VisualKey == SpeciesCatalog.Dragon) continue;
+            var feet = renderer.DrawnFeet(row);
+            if (renderer.BuildingAt(feet) is not { } cell)
             {
-                Check(renderer.DepthOf(row) == renderer.DrawnFeet(row).Y, $"#{row.Id.Value} blinks out in front of the building at {cell}");
-                corners++;
+                if (renderer.BuildingAt(feet - new Vector2(0, 0.2f)) is not null) corners++; // along the foot of its front walls
                 continue;
             }
-            Check(renderer.DepthOf(row) < Iso.Feet(cell.X, cell.Y).Y - 0.01f, $"#{row.Id.Value} is drawn over the wall of the building at {cell}");
+            Check(renderer.IndoorsAt(row) == cell && renderer.DepthOf(row) < Iso.Feet(cell.X, cell.Y).Y - 0.01f, $"#{row.Id.Value} is drawn over the wall of the building at {cell}");
             Check(renderer.SpriteOf(row)!.Value.Name.Contains("_walk_"), $"#{row.Id.Value} stands inside the building at {cell}");
             crossing++;
         }
@@ -368,6 +369,7 @@ public partial class ArtAcceptance : Node
             // A frame is at most 10 ticks, and a look is read again every 20: two frames, so that growing up has been noticed.
             void Look(int times) { for (int i = 0; i < times; i++) { Frame(2.0); Frame(2.0); CheckLooks(); } }
             Look(40);
+            Check(MapRenderer.NotEaten(5, [10, 10]) == 1 && MapRenderer.NotEaten(15, [10, 10]) == 2 && MapRenderer.NotEaten(0, [10]) == 0, "the meat left is of those who died last");
             int crossing = 0;
             for (int i = 0; i < 2000; i++) { Frame(0.1); crossing += CheckWalls(bridge, renderer); CheckFacing(bridge, renderer); }
             Check(steps > 100 && byPlants > 0, $"somebody walked ({steps} steps) and somebody stood by a plant ({byPlants})");
@@ -380,6 +382,8 @@ public partial class ArtAcceptance : Node
             bridge.SaveTo(save);
             bridge.LoadFrom(save);
             Frame(0);
+            foreach (var cell in RecentDead(bridge).Values.GroupBy(e => (e.X, e.Y)).Where(g => g.Count() > 1)) // whose meat is left is guessed again
+                foreach (var e in cell) eatenTo.Remove(e.Target);
             Check(CheckBodies(bridge, renderer, "after a load") == lying, "the bodies are back after a load");
             for (int i = 0; i < bridge.CarcassDecayTicks / 10; i++) { Frame(2.0); if (i % 8 == 0) CheckBodies(bridge, renderer, "since then"); }
             CheckBodies(bridge, renderer, "two days later");

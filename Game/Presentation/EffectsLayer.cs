@@ -125,7 +125,7 @@ public partial class EffectsLayer : Node2D
                 Spawn(new Fx { Sheet = fireball, Pos = from, From = from, To = to, Flight = flight, Scale = 0.6f, Target = e.Target, Above = new Vector2(0, -10) });
             }
             else if (e.Reason == (int)Spell.Heal && HasRoom)
-                Spawn(new Fx { Sheet = heal, Pos = Feet(e.X, e.Y), Scale = 0.6f });
+                Spawn(new Fx { Sheet = heal, Pos = Standing(e.Target, Feet(e.X, e.Y)), Scale = 0.6f });
         }
         foreach (var e in events)
         {

@@ -1,6 +1,6 @@
 # ISO2 — The remaining drawn art, at true size
 
-- **Agent:** Claude Code | **Status:** IN_REVIEW | **Date:** 2026-12-22
+- **Agent:** Claude Code | **Status:** HANDOFF_READY | **Date:** 2026-12-22
 - **Branch:** `feat/ISO2-true-size-art` from main 9a48e38
 - **Files:** `Game/`, `tools/art/` and docs only; `Simulation/` and `Tests/` are identical to main
 
@@ -17,7 +17,8 @@
 - **Facing.** Whoever strikes, shoots or casts turns to the target; builders face the wall they work on. An arrow or fireball
   flies to where its target is drawn, not to the cell it left.
 - **Places.** Nobody stands in the middle of a bush or on a stump, and two who share a place stand a little apart.
-- **Buildings** fill their cell. Whoever crosses that cell is drawn behind its walls or at the doorstep, never over a wall.
+- **Buildings** fill their cell. Whoever crosses that cell is drawn behind its walls until out of them; whoever passes
+  in front goes along the foot of the walls instead of cutting the corner.
   They cast a shadow on the ground, none by lamp light. Ruined towns show ruins. The square that stood for a lantern is gone.
 - **Trees** stand small and large; none of the giant ones within a town. Oaks turn one by one in autumn and are bare in winter,
   pines carry snow, and snow patches spread over the ground in winter.
@@ -49,18 +50,24 @@
 - Snow does not lie on roofs. Rabbits are drawn on the large side (0.68 m with the ears up).
 - Individuals of one species are all drawn at one size. `EntityDetails.SizePercent` is there on `feat/SIZE-body-sizes`; drawing it
   comes after both are merged.
+- After a load, whose meat is left on a cell with several bodies is guessed (the last to die): the save has one heap a cell.
+- When several ticks share a frame (high speed, few frames), an archer's shoot frame can be left out; the arrow is still drawn.
 - For integration: KNOWN_ISSUES P1, P2 and P5 are out of date (children, lying people, carcasses, archers and arrows are drawn now;
   P5's missing `Shoot` key and event line remain).
 
 ## Checks (2026-12-22, on the committed code)
 - `godot-mono.console.exe --headless --path Game res://Tests/<name>Acceptance.tscn`: Art, Settlement, Observer, GodTools,
   Presentation, Effects, Possession and Mood all exit 0 with their PASS line.
-- `dotnet run --project Tests/Simulation.Tests -c Release`: 268/268 test groups passed.
+- `dotnet run --project Tests/Simulation.Tests -c Release`: 268/268 test groups passed (`Simulation/` and `Tests/` are main's own code).
 - `python tools/art/import_iso_art.py` twice: the same bytes.
-- `ArtAcceptance` was run against 14 deliberately broken versions (shadow moved aside, no turn to the target, wrong look for a
-  crossbow, broken ground shader, giants in town, no snow, and so on): it fails on 13. It does not catch a body that turns
+- `ArtAcceptance` was run against 15 deliberately broken versions (shadow moved aside, no turn to the target, wrong look for a
+  crossbow, broken ground shader, giants in town, no snow, and so on): it fails on 14. It does not catch a body that turns
   whole again when new meat falls on its cell, because that never happens in the test's world.
 - Frame time at 1280 x 720 with 180 people, over the densest wood, other programs running: 13 ms at zoom 0.8, 16 ms at 0.56 (the
-  last step with every tree sorted), 13 ms at 0.3. In town 9 to 12 ms at every zoom.
+  last step with every tree sorted), 13 ms at 0.3. In town 9 to 13 ms at every zoom (one run each).
 - Pictures of the real game looked at: early morning, day, night, winter, builders at work, four zooms.
-- Independent review: four reviewers, their findings checked by others; the confirmed ones are fixed or listed above.
+- Independent review: four reviewers. A second agent checked the findings on the importer and the renderer; that check was stopped
+  before the other two parts, whose findings I judged myself. What was confirmed is fixed or listed above.
+- A fifth reviewer read the fixes: seven findings, all fixed, and rechecked by the same reviewer. One more came out of that (a
+  half-eaten body looked whole when another fell on its cell), fixed after the recheck.
+- 9,000 frames at 60 a second followed one by one: nobody at or in a building moves further in a frame than its walking pace.
