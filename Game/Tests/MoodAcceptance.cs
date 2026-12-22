@@ -23,8 +23,9 @@ public partial class MoodAcceptance : Node
         try
         {
             var scene = GD.Load<PackedScene>("res://Presentation/Main.tscn").Instantiate();
-            AddChild(scene);
             var bridge = scene.GetNode<SimulationBridge>("SimulationBridge");
+            bridge.WarmUpTicks = 0; // the game opens in the morning; this test starts with the night
+            AddChild(scene);
             var lamps = scene.GetNode<LightingTowns>("LightingTowns");
             var focus = scene.GetNode<LightingFocus>("LightingFocus/Focus");
             var tint = scene.GetNode<DayNightTint>("DayNight");

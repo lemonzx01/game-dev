@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using FantasyWorld.Simulation;
 using Game.Integration;
@@ -80,6 +81,20 @@ public partial class EffectsAcceptance : Node
 
             // Phase B (day): a dragon spawned away from both towns is awake and wanders; check what is drawn for it.
             while (bridge.Snapshot.Time.TickOfDay < bridge.TicksPerDay * 3 / 10) Frame(); // 07:12, dragons are awake
+            // ISO: every living person and animal is drawn from its own species' isometric sprite (guards from the guard's).
+            var prefixes = new Dictionary<int, string[]>
+            {
+                [SpeciesCatalog.Human] = ["human_", "guard_"], [SpeciesCatalog.Demon] = ["demon_"], [SpeciesCatalog.Sheep] = ["sheep_"],
+                [SpeciesCatalog.Deer] = ["deer_"], [SpeciesCatalog.Rabbit] = ["rabbit_"], [SpeciesCatalog.Wolf] = ["wolf_"],
+            };
+            int people = 0;
+            foreach (var r in bridge.Snapshot.Chunks.SelectMany(c => c).Where(r => r.LifeState == LifeStates.Alive && prefixes.ContainsKey(r.VisualKey)))
+            {
+                var drawn = renderer.SpriteOf(r);
+                Check(drawn is { } d && prefixes[r.VisualKey].Any(p => d.Name.StartsWith(p)), $"species {r.VisualKey} drawn as {drawn?.Name}");
+                if (r.VisualKey is SpeciesCatalog.Human or SpeciesCatalog.Demon) people++;
+            }
+            Check(people >= 10, $"the settlers are drawn ({people})");
             var towns = bridge.Settlements();
             int site = Enumerable.Range(0, map.Cells.Length).First(c =>
             {
@@ -89,24 +104,29 @@ public partial class EffectsAcceptance : Node
             });
             bridge.SpawnAt(site % map.Width, site / map.Width, SpeciesCatalog.Dragon);
             long dragon = 0;
-            int lastX = int.MinValue, turnsSeen = 0, bodiesChecked = 0;
+            int lastX = int.MinValue, lastY = int.MinValue, turnsSeen = 0, bodiesChecked = 0;
             for (int i = 0; i < 800 && (dragon == 0 || turnsSeen == 0 || bodiesChecked == 0); i++)
             {
                 Frame();
                 foreach (var e in bridge.EventsThisFrame)
                     if (e.Kind == EventKinds.CommandApplied && dragon == 0 && bridge.Details(e.Target)?.SpeciesKey == SpeciesCatalog.Dragon) dragon = e.Target;
-                // FIX-R2 #15: the dragon is drawn 1:1 from its row of the owner sheet, a non-empty frame, mirrored when it last stepped left.
+                // FIX-R2 #15, ISO: the dragon is drawn from its isometric atlas frames at real size (5.5-6 m, 59-63 px, beside a 1.7 m, 18 px person),
+                // a non-empty frame, mirrored when its last step went left on screen.
                 if (dragon != 0 && bridge.Snapshot.Chunks.SelectMany(c => c).FirstOrDefault(r => r.Id.Value == dragon) is { VisualKey: SpeciesCatalog.Dragon } row
                     && row.LifeState == LifeStates.Alive)
                 {
                     var sprite = renderer.SpriteOf(row);
-                    Check(sprite is { } sp && sp.Sheet.ResourcePath.EndsWith("owner_sheet.png") && sp.Region.Position.Y == 13 * 104 && sp.Scale == 1f, "the dragon is drawn 1:1 from its row of the owner sheet");
-                    if (lastX != int.MinValue && row.X != lastX)
+                    Check(sprite is { } sp && sp.Sheet.ResourcePath.EndsWith("iso_atlas.png") && sp.Name.StartsWith("dragon_")
+                          && Mathf.IsEqualApprox(sp.Scale, 1f) && sp.Region.Size.Y >= 50 && sp.Region.Size.Y <= 85,
+                        $"the dragon is drawn from the isometric atlas at real size ({sprite?.Name}, {sprite?.Region.Size})");
+                    float screenStep = lastX == int.MinValue ? 0 : Iso.ScreenStep(row.X - lastX, row.Y - lastY).X;
+                    if (screenStep != 0)
                     {
-                        Check(sprite!.Value.Mirrored == row.X < lastX, $"the dragon faces the way it stepped ({lastX} -> {row.X})");
+                        Check(sprite!.Value.Mirrored == screenStep < 0, $"the dragon faces the way it stepped ({lastX},{lastY} -> {row.X},{row.Y})");
                         turnsSeen++;
                     }
                     lastX = row.X;
+                    lastY = row.Y;
                     if (bodiesChecked < 3)
                     {
                         using var sheet = Image.LoadFromFile(sprite!.Value.Sheet.ResourcePath);
@@ -123,7 +143,7 @@ public partial class EffectsAcceptance : Node
             Check(dragon != 0 && bridge.Details(dragon)?.SpeciesKey == SpeciesCatalog.Dragon, "the dragon was spawned");
             Check(turnsSeen > 0 && bodiesChecked > 0, "the dragon moved sideways at least once (facing checked) and its frames were checked");
 
-            // Firebolt: a fireball flies, then lands as an impact; Heal and taming play their own effects.
+            // Firebolt: a fireball flies, then lands as an impact; Heal plays its ring; taming plays nothing (the feed reports it).
             effects.Advance(5f);
             Check(effects.ActiveCount == 0, "one-shots end");
             // A person casts at the dragon. FIX-R2 #10: the SpellCast and its Attacked arrive in different drains.
@@ -137,10 +157,10 @@ public partial class EffectsAcceptance : Node
                 new WorldEvent(0, t, EventKinds.AnimalTamed, 0, mage, dragon, target.X, target.Y, 1, SpeciesCatalog.Deer),
             ]);
             var names = effects.Active.OrderBy(n => n).ToArray();
-            Check(names.SequenceEqual(new[] { "collect-burst", "fireball", "heal-aoe" }), $"fireball in flight, no early impact across drains ({string.Join(",", names)})");
+            Check(names.SequenceEqual(new[] { "fireball", "heal-aoe" }), $"fireball in flight, no early impact across drains ({string.Join(",", names)})");
             Check(effects.PendingBoltCount == 0, "the bolt suppression was used once");
             effects.Handle([new WorldEvent(0, t, EventKinds.Attacked, 0, dragon, mage, target.X, target.Y, 0, 700_000)]);
-            Check(effects.Active.Count(n => n == "blunt-hit") == 1, "an unrelated melee hit still plays at once");
+            Check(effects.Active.Count(n => n == "blunt-hit") == 1, "the dragon's own attack plays at once (a scorching hit)");
             effects.Advance(0.6f);
             Check(!effects.Active.Contains("fireball") && effects.Active.Count(n => n == "blunt-hit") == 2, "the fireball landed as exactly one impact");
 
@@ -155,6 +175,23 @@ public partial class EffectsAcceptance : Node
             effects.Advance(5f); // the impacts finish
             Check(effects.ActiveCount == 0, "the flood fully expires");
 
+            // A wolf's bite rakes claw marks; events that are not a physical act (birth, death, a finished house, a paid
+            // trader, a guard's alarm, a taming) play no effect: the feed reports them.
+            Check(effects.MissingSheets == 0, $"every effect sheet loaded ({effects.MissingSheets} missing)");
+            long wolf = bridge.Snapshot.Chunks.SelectMany(c => c).First(r => r.VisualKey == SpeciesCatalog.Wolf && r.LifeState == LifeStates.Alive).Id.Value;
+            effects.Handle([
+                new WorldEvent(0, t, EventKinds.Attacked, 0, wolf, mage, target.X, target.Y, 0, 10_000),
+                new WorldEvent(0, t, EventKinds.EntityDied, 0, 0, mage, target.X, target.Y, 1),
+                new WorldEvent(0, t, EventKinds.EntityBorn, 0, mage, mage + 1, target.X, target.Y),
+                new WorldEvent(0, t, EventKinds.HouseBuilt, 0, mage, 1, target.X, target.Y, 1),
+                new WorldEvent(0, t, EventKinds.TradePaid, 0, 1, 1, target.X, target.Y, 5, 5),
+                new WorldEvent(0, t, EventKinds.GuardAlert, 0, mage, dragon, target.X, target.Y, 1),
+                new WorldEvent(0, t, EventKinds.AnimalTamed, 0, mage, dragon, target.X, target.Y, 1, SpeciesCatalog.Deer),
+            ]);
+            Check(effects.Active.SequenceEqual(new[] { "claw-swipe" }), $"a wolf's bite is a claw rake, nothing else plays ({string.Join(",", effects.Active)})");
+            effects.Advance(1f);
+            Check(effects.ActiveCount == 0, "the claw marks end");
+
             // FIX-R2 #11: a fireball in flight when the world is replaced never lands on the loaded world.
             string save = ProjectSettings.GlobalizePath("user://effects_acceptance.fws");
             bridge.SaveTo(save);
@@ -166,16 +203,17 @@ public partial class EffectsAcceptance : Node
             effects.Advance(1f);
             Check(effects.ActiveCount == 0, "no stale impact lands after load");
 
-            Check(feed.Format(new WorldEvent(0, 5, EventKinds.SpellCast, 0, 1, dragon, 0, 0, (int)Spell.Firebolt, 40))!.Contains("casts Firebolt"), "feed: Firebolt");
-            Check(feed.Format(new WorldEvent(0, 5, EventKinds.AnimalTamed, 0, 1, dragon, 0, 0, 1, 1))!.Contains("tamed by"), "feed: taming");
+            Check(feed.Format(new WorldEvent(0, 5, EventKinds.SpellCast, 0, 1, dragon, 0, 0, (int)Spell.Firebolt, 40))!.Contains("ยิงลูกไฟ"), "feed: Firebolt");
+            Check(feed.Format(new WorldEvent(0, 5, EventKinds.AnimalTamed, 0, 1, dragon, 0, 0, 1, 1))!.Contains("เชื่อง"), "feed: taming");
             string text = inspector.Describe(dragon);
-            Check(text.Contains("Dragon"), $"inspector names the dragon ({text.Split('\n')[0]})");
+            Check(text.Contains("มังกร"), $"inspector names the dragon ({text.Split('\n')[0]})");
 
             god.Toggle();
             god.Select(GodTools.Tool.Spawn);
             for (int i = 0; i < 7 && god.CurrentSpecies != SpeciesCatalog.Dragon; i++) god.CycleOption();
             Check(god.CurrentSpecies == SpeciesCatalog.Dragon, "God spawn cycle reaches the dragon");
 
+            Check(renderer.FallbackFrames == 0, $"every creature frame asked for exists in the atlas ({renderer.FallbackFrames} fell back)");
             GD.Print($"EFFECTS_ACCEPTANCE_PASS tick={bridge.Snapshot.Tick}");
             GetTree().Quit(0);
         }

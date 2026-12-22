@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c4len23ii1xpk"
-path="res://.godot/imported/collect-burst.png-44b6a5d9ea50e70d4f6a7ff1dec72b5c.ctex"
+uid="uid://cub33lyk58k7v"
+path="res://.godot/imported/iso_ground.png-9eb9159ee1a3106c8893171665c85c4f.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Assets/Effects/collect-burst.png"
-dest_files=["res://.godot/imported/collect-burst.png-44b6a5d9ea50e70d4f6a7ff1dec72b5c.ctex"]
+source_file="res://Assets/Art/iso/iso_ground.png"
+dest_files=["res://.godot/imported/iso_ground.png-9eb9159ee1a3106c8893171665c85c4f.ctex"]
 
 [params]
 

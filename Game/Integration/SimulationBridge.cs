@@ -24,6 +24,9 @@ public partial class SimulationBridge : Node
     [Export] public int StarterAnimals = 0;
     // Settlers per starter town (human west, demon east); used only when StarterAnimals > 0.
     [Export] public int StarterSettlers = 10;
+    // UX1: ticks the opening scene lives through before the first frame (with StarterAnimals > 0), so the player arrives in
+    // the morning with everyone already about their day. They are ordinary ticks: the same world as watching from midnight.
+    [Export] public int WarmUpTicks = 0;
 
     private static readonly WorldId World = new(1);
     private const long ScenarioAuthor = 1;
@@ -65,6 +68,8 @@ public partial class SimulationBridge : Node
         {
             if (StarterSettlers > 0) FoundStarterTowns(StarterSettlers);
             SpawnStarterPopulation(StarterAnimals);
+            for (int i = 0; i < WarmUpTicks; i++) simulation.Step();
+            if (WarmUpTicks > 0) eventCursor = simulation.ReadEvents(0, 1).LatestSequence; // the night's events are over: no effects or feed lines for them
         }
         PreviousSnapshot = Snapshot = simulation.ReadSnapshot();
     }
@@ -333,6 +338,8 @@ public partial class SimulationBridge : Node
     public System.Collections.Generic.IReadOnlyList<HouseView> Houses(int id) => simulation.ReadHouses(id);
 
     public System.Collections.Generic.IReadOnlyList<ResourceView> ResourceNodes() => simulation.ReadResourceNodes();
+
+    public ulong WorldSeed => simulation.Options.Seed;
 
     public int TicksPerDay => simulation.Options.Calendar.TicksPerDay;
 

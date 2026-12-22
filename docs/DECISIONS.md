@@ -68,5 +68,16 @@ Only ActionKind.Defend uses a budgeted path when the straight step fails, and re
 The nearest-threat scan is cached and shared by neighbours, so a brave person's exception is applied to its result, not inside it.
 Bravery 950/970 was picked by measurement: wild wolf numbers are level with the rule off, though fights halve and more wolves starve (docs/reports/K2-brave-tamer.md).
 
+## A018 (2026-12-08, Accepted): isometric view on one projection, art at real size
+The owner chose an isometric look (2026-12-08). Every presentation node goes through `Game/Presentation/Iso.cs`: a cell is a
+64 x 32 diamond, cell (x, y) maps to ((x-y)*32, (x+y)*16) and things stand at the cell centre. The ground is a TileMapLayer
+that an acceptance proves lines up with Iso. Art is scaled to real size (1 m about 10.7 px), so small animals are small.
+Sprites come in two facings (front down-right, back up-right) and are mirrored for the other two. The simulation is unchanged.
+Revised 2026-12-09 (owner; ISO handoff, "Owner art direction" and "World scale decided: 204 px cells"): sprites are imported
+at their native art grid, not scaled to 10.7 px per metre. The cell becomes a 204 x 102 diamond (TILE_W about 204-208) with
+heights at 34 px per metre (the villager 58 px). Buildings are drawn narrow to fit one cell; creatures and trees keep their
+drawn proportions. Until that change lands, Iso.TileW/TileH stay 64 x 32 and the importer still scales; update the
+projection numbers above at the same time.
+
 ## A019 (2026-12-09, Accepted): guards' bows and crossbows extend the contract additively
 RG adds `SimulationOptions.Ranged` (`RangedConfig`, off by default, on in the realism preset), enum `Weapon`, `EntityDetails.Weapon` (defaulted), `PlayerVerb.Shoot` (8) and event `Shot` (226). A person's weapon is derived from the world seed and their id, never stored. State schema 30 on the branch, 32 on main (after LR 30 and MKT 31); older saves are rejected as before. A018 is taken on the ISO branch, hence A019.

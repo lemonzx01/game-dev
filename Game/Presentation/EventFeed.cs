@@ -21,6 +21,7 @@ public partial class EventFeed : Label
     {
         bridge = GetNode<SimulationBridge>(BridgePath);
         UiStyle.Panel(this, 13);
+        Visible = false; // no empty box before the first line
     }
 
     public override void _Process(double delta)
@@ -57,35 +58,49 @@ public partial class EventFeed : Label
 
     private bool Add(string line)
     {
+        if (lines.Last?.Value == line) return false; // the same blow again within the minute
         lines.AddLast(line);
+        Visible = true;
         while (lines.Count > MaxLines) lines.RemoveFirst();
         return true;
     }
 
-    public string? Format(in WorldEvent e) => e.Kind switch
+    public string? Format(in WorldEvent e) => Say(e) is { } text ? $"{ClockOf(e.Tick)}  {text}" : null;
+
+    private string ClockOf(long tick)
     {
-        EventKinds.Possessed => $"t{e.Tick}: you take over {SpeciesOf(e.Target)} #{e.Target}",
-        EventKinds.Released => $"t{e.Tick}: you leave {SpeciesOf(e.Target)} #{e.Target}" + (e.Reason == (int)ReleaseReason.Died ? " (it died)" : ""),
-        EventKinds.EntityBorn => $"t{e.Tick}: {SpeciesOf(e.Target)} #{e.Target} born to #{e.Actor}",
-        EventKinds.EntityDied => $"t{e.Tick}: {SpeciesOf(e.Target)} #{e.Target} died ({(DeathCause)e.Reason})" + (e.Actor != 0 ? $" by #{e.Actor}" : ""),
-        EventKinds.Attacked => $"t{e.Tick}: #{e.Actor} attacked #{e.Target}",
-        EventKinds.SettlementFounded => $"t{e.Tick}: {(Faction)e.Reason} settlement #{e.Target} founded at {e.X},{e.Y}",
-        EventKinds.TradeSold => $"t{e.Tick}: trader #{e.Actor} sold {e.Amount} {(ResourceKind)e.Reason} to settlement #{e.Target}",
-        EventKinds.TradePaid => $"t{e.Tick}: settlement #{e.Actor} paid {e.Amount} coins to #{e.Target}",
-        EventKinds.GuardAlert => $"t{e.Tick}: guard #{e.Actor} defends against #{e.Target}",
-        EventKinds.SpellCast => e.Reason == (int)Spell.Firebolt ? $"t{e.Tick}: #{e.Actor} casts Firebolt at {SpeciesOf(e.Target)} #{e.Target}"
-            : $"t{e.Tick}: #{e.Actor} heals #{e.Target} (+{e.Amount / 10_000}%)",
-        EventKinds.AnimalTamed => $"t{e.Tick}: {SpeciesOf(e.Target)} #{e.Target} tamed by #{e.Actor} for settlement #{e.Reason}",
-        EventKinds.TameFed when e.Reason == 0 => $"t{e.Tick}: {SpeciesOf(e.Target)} #{e.Target} refused food from #{e.Actor}",
-        EventKinds.CarryLost => $"t{e.Tick}: #{e.Actor} died carrying {e.Amount} {(ResourceKind)e.Reason}",
-        EventKinds.FellIll => $"t{e.Tick}: {SpeciesOf(e.Target)} #{e.Target} has a fever",
-        EventKinds.Recovered => $"t{e.Tick}: {SpeciesOf(e.Target)} #{e.Target} recovered from the fever",
-        EventKinds.Migrated => $"t{e.Tick}: #{e.Actor} moves from settlement #{e.Reason} to #{e.Target}",
-        EventKinds.SettlementAbandoned => $"t{e.Tick}: settlement #{e.Target} is abandoned",
-        EventKinds.WeatherChanged => $"t{e.Tick}: weather turns {(Weather)e.Reason} ({e.Amount}°C)",
-        EventKinds.EventsDropped => $"t{e.Tick}: {e.Amount} minor events skipped",
+        long minutes = tick % bridge.TicksPerDay * 24 * 60 / bridge.TicksPerDay;
+        return $"{minutes / 60:00}:{minutes % 60:00}";
+    }
+
+    private string Who(long id) => Names.Of(bridge, id);
+    private string Town(long id) => Names.Town(bridge, id);
+
+    private string? Say(in WorldEvent e) => e.Kind switch
+    {
+        EventKinds.Possessed => $"คุณสวมร่าง{Who(e.Target)}",
+        EventKinds.Released => $"คุณออกจากร่าง{Who(e.Target)}" + (e.Reason == (int)ReleaseReason.Died ? " (ตายแล้ว)" : ""),
+        EventKinds.EntityBorn => Born(e),
+        EventKinds.EntityDied => $"{Who(e.Target)}ตาย ({Names.Of((DeathCause)e.Reason)})" + (e.Actor != 0 ? $" โดย{Who(e.Actor)}" : ""),
+        EventKinds.Attacked => $"{Who(e.Actor)}โจมตี{Who(e.Target)}",
+        EventKinds.SettlementFounded => $"ก่อตั้งเมือง {Town(e.Target)}",
+        EventKinds.HouseBuilt => $"{Who(e.Actor)}สร้างบ้านหลังใหม่เสร็จที่ {Town(e.Target)}",
+        EventKinds.TradeSold => $"พ่อค้า{Who(e.Actor)}ขาย{Names.Of((ResourceKind)e.Reason)} {e.Amount} ให้ {Town(e.Target)}",
+        EventKinds.TradePaid => $"{Town(e.Actor)} จ่าย {e.Amount} เหรียญให้{Who(e.Target)}",
+        EventKinds.GuardAlert => $"ยาม{Who(e.Actor)}เข้าป้องกันเมืองจาก{Who(e.Target)}",
+        EventKinds.SpellCast => e.Reason == (int)Spell.Firebolt ? $"{Who(e.Actor)}ยิงลูกไฟใส่{Who(e.Target)}" : $"{Who(e.Actor)}รักษา{Who(e.Target)}",
+        EventKinds.AnimalTamed => $"{Who(e.Actor)}ทำให้{Who(e.Target)}เชื่องกับ {Town(e.Reason)}",
+        EventKinds.TameFed when e.Reason == 0 => $"{Who(e.Target)}ไม่ยอมกินอาหารจาก{Who(e.Actor)}",
+        EventKinds.CarryLost => $"{Who(e.Actor)}ตายขณะขน{Names.Of((ResourceKind)e.Reason)} {e.Amount}",
+        EventKinds.FellIll => $"{Who(e.Target)}เป็นไข้",
+        EventKinds.Recovered => $"{Who(e.Target)}หายไข้แล้ว",
+        EventKinds.Migrated => $"{Who(e.Actor)}ย้ายจาก {Town(e.Reason)} ไป {Town(e.Target)}",
+        EventKinds.SettlementAbandoned => $"เมือง {Town(e.Target)} ร้างแล้ว",
+        EventKinds.WeatherChanged => $"อากาศวันนี้: {Names.Of((Weather)e.Reason)} {e.Amount}°C",
+        EventKinds.EventsDropped => $"ข้ามเหตุการณ์ย่อย {e.Amount} รายการ",
         _ => null, // applied commands, eating, drinking, wandering stay out of the feed (inspector shows them)
     };
 
-    private string SpeciesOf(long id) => bridge.Details(id) is { } d ? bridge.SpeciesName(d.SpeciesKey) : "?";
+    private string Born(in WorldEvent e) =>
+        bridge.Details(e.Target) is { } d && Names.IsPerson(d.SpeciesKey) ? $"{Who(e.Target)}เกิดแล้ว เป็นลูกของ{Who(e.Actor)}" : $"ลูก{Who(e.Target)}เกิดใหม่";
 }

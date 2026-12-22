@@ -25,6 +25,7 @@ shader = ExtResource("14_shader")
 [node name="SimulationBridge" type="Node" parent="."]
 script = ExtResource("1_bridge")
 StarterAnimals = 120
+WarmUpTicks = 700
 
 [node name="Camera2D" type="Camera2D" parent="."]
 script = ExtResource("2_camera")

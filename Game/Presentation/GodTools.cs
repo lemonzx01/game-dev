@@ -15,7 +15,6 @@ public partial class GodTools : Node2D
     [Export] public NodePath BridgePath = "../SimulationBridge";
     [Export] public NodePath FeedPath = "../UI/Feed";
     [Export] public NodePath LabelPath = "../UI/GodLabel";
-    [Export] public float CellSize = 16f;
 
     private static readonly int[] SpeciesCycle = [SpeciesCatalog.Deer, SpeciesCatalog.Sheep, SpeciesCatalog.Rabbit, SpeciesCatalog.Wolf, SpeciesCatalog.Human, SpeciesCatalog.Demon, SpeciesCatalog.Dragon];
     private static readonly Faction[] FactionCycle = [Faction.Human, Faction.Demon];
@@ -141,8 +140,7 @@ public partial class GodTools : Node2D
                 GetViewport().SetInputAsHandled();
                 break;
             case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Right } when Enabled:
-                var p = GetGlobalMousePosition() / CellSize;
-                int x = (int)MathF.Floor(p.X), y = (int)MathF.Floor(p.Y);
+                var (x, y) = Iso.CellAt(GetGlobalMousePosition());
                 if (x >= 0 && y >= 0 && x < bridge.Map.Width && y < bridge.Map.Height) ApplyAt(x, y);
                 GetViewport().SetInputAsHandled();
                 break;

@@ -33,21 +33,34 @@ public partial class ObserverAcceptance : Node
             var camera = observed.GetNode<CameraController>("Camera2D");
             var inspector = observed.GetNode<InspectorPanel>("UI/Inspector");
             var feed = observed.GetNode<EventFeed>("UI/Feed");
+            var renderer = observed.GetNode<MapRenderer>("MapRenderer");
 
             void Frame(double dt)
             {
                 a._Process(dt); b._Process(dt);
-                observer._Process(dt); feed._Process(dt); inspector._Process(dt);
+                observer._Process(dt); feed._Process(dt); inspector._Process(dt); renderer._Process(dt);
             }
 
             Frame(1.0); // tick 10: starter herd placed and moving
             int live = a.Snapshot.Chunks.Sum(c => c.Length);
             Check(live >= 100, $"starter population present ({live})");
 
+            // UX1: creatures sharing a cell stand apart (up to one per slot).
+            var shared = a.Snapshot.Chunks.SelectMany(c => c).GroupBy(r => (r.X, r.Y)).Where(g => g.Count() > 1).ToList();
+            Check(shared.Count > 0, "some creatures share a cell");
+            Check(shared.All(g => g.Select(r => renderer.SlotOf(r.Id.Value)).Distinct().Count() == Math.Min(g.Count(), MapRenderer.SlotCount)), "creatures on one cell stand apart");
+
             // Inspect and follow a living entity.
             var target = a.Snapshot.Chunks.SelectMany(c => c).First(r => r.LifeState == LifeStates.Alive);
-            long picked = observer.PickAt(new Vector2(target.X + 0.5f, target.Y + 0.5f) * observer.CellSize);
-            Check(picked == target.Id.Value || a.Snapshot.Chunks.SelectMany(c => c).Any(r => r.Id.Value == picked && r.X == target.X && r.Y == target.Y), "click picks the animal on that tile");
+            // ISO: a click hits the sprite where it is drawn, including its head, not just a point near its cell.
+            var drawn = renderer.DrawnBounds(target);
+            Check(drawn is { } box && box.Size.Y >= 5, "the target is drawn as a sprite");
+            foreach (var point in new[] { drawn!.Value.GetCenter(), drawn.Value.Position + new Vector2(drawn.Value.Size.X / 2, 1) })
+            {
+                long picked = observer.PickAt(point);
+                Check(picked == target.Id.Value || a.Snapshot.Chunks.SelectMany(c => c).Any(r => r.Id.Value == picked && renderer.DrawnBounds(r) is { } other
+                    && other.HasPoint(point) && other.End.Y >= drawn.Value.End.Y), $"click at {point} picks the animal drawn there (or one drawn in front of it)");
+            }
             observer.Select(target.Id.Value);
             observer.SetFollow(true);
             camera.Zoom = new Vector2(2, 2);
@@ -55,10 +68,10 @@ public partial class ObserverAcceptance : Node
             {
                 Frame(0.5);
                 if (observer.SelectedRow() is { } row)
-                    Check(camera.Position == new Vector2(row.X + 0.5f, row.Y + 0.5f) * observer.CellSize, "camera follows the selection");
+                    Check(camera.Position == Iso.Feet(row.X, row.Y), "camera follows the selection");
             }
             string text = inspector.Describe(target.Id.Value);
-            Check(text.Contains(a.SpeciesName(target.VisualKey)) && text.Contains("hunger") && text.Contains("bravery"), "inspector shows identity, vitals and mind");
+            Check(text.Contains(Names.Species(a, target.VisualKey)) && text.Contains("ความหิว") && text.Contains("นิสัย"), "inspector shows identity, vitals and mind");
             Check(a.StateHash() == b.StateHash(), "selecting, following and zooming did not change the simulation");
 
             // Pause, single step and speed on the observed instance only, then resync the reference.
@@ -86,11 +99,11 @@ public partial class ObserverAcceptance : Node
                     if (e.Kind == EventKinds.EntityDied) { deadId = e.Target; break; }
             }
             Check(deadId != 0, "an animal died within the run");
-            Check(feed.Lines.Any(l => l.Contains("died")), "feed reports the death");
+            Check(feed.Lines.Any(l => l.Contains("ตาย (")), "feed reports the death");
             observer.Select(deadId);
             Frame(1.0);
             string dead = inspector.Describe(deadId);
-            Check(dead.Contains("DIED") && a.Details(deadId)!.DeathTick is not null, "dead entity's history retained in the inspector");
+            Check(dead.Contains("เสียชีวิตแล้ว") && a.Details(deadId)!.DeathTick is not null, "dead entity's history retained in the inspector");
             Check(a.StateHash() == b.StateHash(), "observer actions over the whole run left the simulation identical");
 
             GD.Print($"T008_ACCEPTANCE_PASS tick={a.Snapshot.Tick} live={a.Snapshot.Chunks.Sum(c => c.Length)} dead=#{deadId}");

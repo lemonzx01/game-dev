@@ -31,22 +31,85 @@ public partial class SettlementAcceptance : Node
             var feed = root.GetNode<EventFeed>("UI/Feed");
             void Frame(double dt) { bridge._Process(dt); feed._Process(dt); }
 
+            long openedAt = bridge.Snapshot.Tick;
+            var firstNames = bridge.Snapshot.Chunks.SelectMany(c => c).Where(r => Names.IsPerson(r.VisualKey)).Select(r => Names.Of(bridge, r.Id.Value)).ToList();
+            bool houseLine = false;
             Frame(0.1);
             var towns = bridge.Settlements();
             Check(towns.Count == 2 && towns[0].Faction == Faction.Human && towns[1].Faction == Faction.Demon, "human and demon towns founded");
             Check(towns.All(t => t.Population == bridge.StarterSettlers), $"settlers joined ({string.Join(",", towns.Select(t => t.Population))})");
 
-            for (int i = 0; i < 300; i++) Frame(1.0);
+            for (int i = 0; i < 300; i++)
+            {
+                Frame(1.0);
+                houseLine |= feed.Lines.Any(l => l.Contains("สร้างบ้านหลังใหม่เสร็จ"));
+            }
             towns = bridge.Settlements();
             foreach (var t in towns)
                 Check(t.Food + t.Wood > 0 && t.Farmers + t.Gatherers + t.Woodcutters > 0, $"{t.Name} produced and stored ({t})");
 
             var settler = bridge.Snapshot.Chunks.SelectMany(c => c).First(r => r.VisualKey is SpeciesCatalog.Human or SpeciesCatalog.Demon);
             string text = inspector.Describe(settler.Id.Value);
-            Check(text.Contains("lives in") && text.Contains("job"), "inspector shows town and job");
+            Check(text.Contains("อยู่เมือง") && text.Contains("งาน:"), "inspector shows town and job");
+
+            // UX1: the game opens in the morning, people are named (the same name every time), and a new house makes the feed.
+            Check(openedAt == bridge.WarmUpTicks && openedAt > bridge.TicksPerDay / 4, $"the opening is after sunrise (tick {openedAt})");
+            Check(text.StartsWith(Names.Of(bridge, settler.Id.Value)) && !text.Contains('#'), $"inspector names the settler ({text.Split('\n')[0]})");
+            Check(firstNames.Distinct().Count() == firstNames.Count, "no two settlers share a name");
+            Check(houseLine, "the feed reports a finished house");
+
+            // ISO ground marks: dirt routes from each town centre over land only, never through a house (except the one
+            // they lead to); a road joins the two towns; furrowed soil under every plot and fences round the fields; and none
+            // of it touches the simulation.
+            var map = bridge.Map;
+            var renderer = root.GetNode<MapRenderer>("MapRenderer");
+            var hashBefore = bridge.StateHash();
+            renderer._Process(0);
+            var marks = renderer.Marks;
+            Check(bridge.StateHash() == hashBefore, "ground marks leave the simulation alone");
+            var centres = towns.Select(t => new Vector2I(t.X, t.Y)).ToHashSet();
+            var houseCells = towns.SelectMany(t => bridge.Houses(t.Id)).Select(h => new Vector2I(h.X, h.Y)).ToHashSet();
+            var plotCells = towns.SelectMany(t => bridge.FarmPlots(t.Id)).Select(p => new Vector2I(p.X, p.Y)).ToList();
+            Check(marks.Routes.Any(r => centres.Contains(r[0]) && centres.Contains(r[^1])), "a road joins the towns");
+            foreach (var route in marks.Routes)
+            {
+                Check(centres.Contains(route[0]) && (houseCells.Contains(route[^1]) || centres.Contains(route[^1])), $"route {route[0]}->{route[^1]} links a centre to a house or town");
+                for (int k = 0; k < route.Count; k++)
+                {
+                    Check(map.At(route[k].X, route[k].Y) != Terrain.Water, $"route crosses water at {route[k]}");
+                    Check(k == route.Count - 1 || !houseCells.Contains(route[k]), $"route walks through a house at {route[k]}");
+                    if (k > 0) Check(Math.Max(Math.Abs(route[k].X - route[k - 1].X), Math.Abs(route[k].Y - route[k - 1].Y)) == 1, "route steps are adjacent");
+                }
+            }
+            foreach (var p in plotCells)
+                Check(marks.Mask.GetPixel(p.X * GroundMarks.Res + 1, p.Y * GroundMarks.Res + 1).G > 0.99f, $"soil under plot {p}");
+            Check(houseCells.Count == 0 || marks.Routes.Any(r => houseCells.Contains(r[^1])), "dirt paths lead to houses");
+            // Fences: exactly one piece on every plot edge that faces neither another plot, a house, its town centre nor
+            // a gate (the first cell of a route out of that centre).
+            int expectedFences = 0;
+            var allPlots = plotCells.ToHashSet();
+            foreach (var t in towns)
+            {
+                var centre = new Vector2I(t.X, t.Y);
+                var gates = marks.Routes.Where(r => r[0] == centre && r.Count > 1).Select(r => r[1]).ToHashSet();
+                foreach (var p in bridge.FarmPlots(t.Id))
+                    foreach (var (dx, dy) in new[] { (0, -1), (-1, 0), (1, 0), (0, 1) })
+                    {
+                        var n = new Vector2I(p.X + dx, p.Y + dy);
+                        bool inside = n.X >= 0 && n.Y >= 0 && n.X < map.Width && n.Y < map.Height;
+                        if (!inside || !(allPlots.Contains(n) || houseCells.Contains(n) || n == centre || gates.Contains(n))) expectedFences++;
+                    }
+            }
+            Check(marks.Fences.Count == expectedFences, $"fields are fenced ({marks.Fences.Count}/{expectedFences})");
+            // Scenery keeps off paths, fields and the 3-cell clearing round each town centre.
+            foreach (var (cell, _) in renderer.DecorItems)
+            {
+                int x = cell % map.Width, y = cell / map.Width;
+                Check(!marks.PathCells.Contains(cell) && !marks.FieldCells.Contains(cell) && towns.All(t => Math.Max(Math.Abs(t.X - x), Math.Abs(t.Y - y)) > 3),
+                    $"scenery on a path, field or clearing at ({x},{y})");
+            }
 
             // Found a third town with the God tool on a grass tile far from both towns.
-            var map = bridge.Map;
             int site = Enumerable.Range(0, map.Cells.Length).First(c =>
             {
                 int x = c % map.Width, y = c / map.Width;
@@ -58,7 +121,8 @@ public partial class SettlementAcceptance : Node
             Frame(0.1);
             Check(bridge.Settlements().Count == 3 && feed.Lines.Any(l => l.Contains("God founded Human town")), "God tool founded a town");
 
-            GD.Print($"SETTLEMENT_ACCEPTANCE_PASS tick={bridge.Snapshot.Tick} " + string.Join(" ", towns.Select(t => $"{t.Name}:pop{t.Population}/food{t.Food}/wood{t.Wood}")));
+            GD.Print($"SETTLEMENT_ACCEPTANCE_PASS tick={bridge.Snapshot.Tick} houses={houseCells.Count} routes={marks.Routes.Count} fences={marks.Fences.Count} " +
+                string.Join(" ", towns.Select(t => $"{t.Name}:pop{t.Population}/food{t.Food}/wood{t.Wood}")));
             GetTree().Quit();
         }
         catch (Exception error)

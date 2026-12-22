@@ -70,7 +70,7 @@ public partial class PossessionAcceptance : Node
             Frame(0.1);
             Press(Key.R);
             Frame(0.1);
-            Check(feed.Lines.Any(l => l.Contains($"#{dragon} attacked")), "the dragon attacks what is beside it");
+            Check(feed.Lines.Any(l => l.Contains("มังกรโจมตี")), "the dragon attacks what is beside it");
             Press(Key.Z);
             Frame(0.1);
             Press(Key.T);
