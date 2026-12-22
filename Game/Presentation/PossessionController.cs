@@ -4,9 +4,10 @@ using Godot;
 
 namespace Game.Presentation;
 
-// T020: P takes over the selected creature, X leaves it. While inside: WASD walks, E eats or drinks (whichever is more
-// pressing), R attacks, T casts Firebolt, H heals, Y feeds an animal, Z rests. The nearest valid target is chosen by the
-// simulation. Everything is an ordinary Player command; this node never edits the world.
+// T020 / P5: P takes over the selected creature, X leaves it. While inside: WASD walks, E eats or drinks (whichever is
+// more pressing), R attacks, V shoots (ranged guard with a bow or crossbow), T casts Firebolt, H heals, Y feeds an
+// animal, Z rests. The nearest valid target is chosen by the simulation. Everything is an ordinary Player command; this
+// node never edits the world.
 public partial class PossessionController : Node
 {
     [Export] public NodePath BridgePath = "../SimulationBridge";
@@ -46,10 +47,30 @@ public partial class PossessionController : Node
         if (!bridge.MovePending) bridge.MoveBody(dx, dy);
     }
 
+    private static bool CanShoot(Weapon weapon) => weapon is Weapon.Bow or Weapon.Crossbow;
+
     public void Act(PlayerVerb verb)
     {
         long target = 0;
-        if (verb is PlayerVerb.Attack or PlayerVerb.Firebolt or PlayerVerb.Heal or PlayerVerb.Feed)
+        if (verb == PlayerVerb.Shoot)
+        {
+            var weapon = bridge.Details(held)?.Weapon;
+            if (weapon is { } w && !CanShoot(w))
+            {
+                feed?.Note($"{Names.Of(verb)}: ไม่มีธนูหรือหน้าไม้");
+                return;
+            }
+            target = bridge.PlayerTarget(verb);
+            if (target == 0)
+            {
+                string action = Names.Of(verb, weapon ?? Weapon.None);
+                feed?.Note(bridge.PlayerTarget(PlayerVerb.Attack) != 0
+                    ? $"{action}: เป้าหมายอยู่ประชิดตัวเกินไป (กด R โจมตี)"
+                    : $"{action}: ไม่มีเป้าหมายในระยะยิง");
+                return;
+            }
+        }
+        else if (verb is PlayerVerb.Attack or PlayerVerb.Firebolt or PlayerVerb.Heal or PlayerVerb.Feed)
         {
             target = bridge.PlayerTarget(verb);
             if (target == 0) { feed?.Note($"{Names.Of(verb)}: ไม่มีเป้าหมายใกล้พอ"); return; }
@@ -69,12 +90,29 @@ public partial class PossessionController : Node
         return false;
     }
 
+    private string RefusalLine(InteractCommand command, CommandReason reason)
+    {
+        if (command.Verb != PlayerVerb.Shoot) return $"{Names.Of(command.Verb)}: {Names.Of(reason)}";
+        long body = bridge.PossessedId != 0 ? bridge.PossessedId : held;
+        var me = body != 0 ? bridge.Details(body) : null;
+        var weapon = me?.Weapon ?? Weapon.None;
+        string action = Names.Of(command.Verb, weapon);
+        if (reason == CommandReason.InvalidTarget && me is not null)
+        {
+            if (!CanShoot(weapon)) return $"{action}: ไม่มีธนูหรือหน้าไม้";
+            if (bridge.Details(command.TargetId) is { LifeState: LifeStates.Alive } t
+                && System.Math.Abs(t.X - me.X) + System.Math.Abs(t.Y - me.Y) <= 1)
+                return $"{action}: เป้าหมายอยู่ประชิดตัวเกินไป (กด R โจมตี)";
+        }
+        return $"{action}: {Names.Of(command.Verb, reason)}";
+    }
+
     public override void _Process(double delta)
     {
         // Walking refusals (too soon, a wall) are expected while a key is held; other refusals are worth a line.
         foreach (var (command, outcome) in bridge.PlayerOutcomesThisFrame)
             if (command is InteractCommand a && outcome.Kind == EventKinds.CommandRejected)
-                feed?.Note($"{Names.Of(a.Verb)}: {Names.Of((CommandReason)outcome.Reason)}");
+                feed?.Note(RefusalLine(a, (CommandReason)outcome.Reason));
 
         long now = bridge.PossessedId;
         if (now != held)
@@ -93,8 +131,11 @@ public partial class PossessionController : Node
         else if (Input.IsPhysicalKeyPressed(Key.D)) Walk(1, 0);
 
         if (label is not null && bridge.Details(held) is { } d)
+        {
+            string shoot = CanShoot(d.Weapon) ? $"   V {Names.Of(PlayerVerb.Shoot, d.Weapon)}" : "";
             label.Text = $"คุณคือ{Names.Of(bridge, held)}  ·  สุขภาพ {d.Health / 10_000}%  ความหิว {d.Hunger / 10_000}%  ความกระหาย {d.Thirst / 10_000}%\n"
-                + "WASD เดิน   E กิน/ดื่ม   R โจมตี   T ลูกไฟ   H รักษา   Y ให้อาหารสัตว์   Z พัก   X ออกจากร่าง";
+                + $"WASD เดิน   E กิน/ดื่ม   R โจมตี{shoot}   T ลูกไฟ   H รักษา   Y ให้อาหารสัตว์   Z พัก   X ออกจากร่าง";
+        }
     }
 
     public override void _UnhandledInput(InputEvent @event)
@@ -106,6 +147,7 @@ public partial class PossessionController : Node
             case Key.X when held != 0: Leave(); break;
             case Key.E when held != 0: EatOrDrink(); break;
             case Key.R when held != 0: Act(PlayerVerb.Attack); break;
+            case Key.V when held != 0: Act(PlayerVerb.Shoot); break;
             case Key.T when held != 0: Act(PlayerVerb.Firebolt); break;
             case Key.H when held != 0: Act(PlayerVerb.Heal); break;
             case Key.Y when held != 0: Act(PlayerVerb.Feed); break;
