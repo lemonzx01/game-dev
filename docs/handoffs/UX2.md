@@ -1,6 +1,6 @@
 # UX2 — Alerts to follow, on-screen controls, walking on the ground, see-through buildings
 
-- **Agent:** Claude Code | **Status:** REVIEW | **Date:** 2026-12-22
+- **Agent:** Claude Code | **Status:** DONE (merged to main 2026-12-22, 8f6d9dc) | **Date:** 2026-12-22
 - **Branch:** `feat/UX2-follow-events`, stacked on `feat/UX1-opening-names` 1629bf3
 - **Files:** `Game/` and docs only; `Simulation/` and `Tests/` are identical to main
 
@@ -48,4 +48,4 @@
 - A load reads the save twice, to learn which towns are about to be founded.
 
 ## Next step
-- Owner plays it, then decides on merging UX1 and UX2 together.
+- The owner plays it on main. Open points above are P6 and P7 in docs/KNOWN_ISSUES.md.

@@ -247,4 +247,5 @@ Task ID: ISO | agent: Claude Code (Antigravity drew the art and made a first imp
   among them 26-27, the archer and crossbow guards that RG's `EntityDetails.Weapon` needs, were committed here on
   2026-12-10, byte-identical to the untracked copies in the main checkout; as with 12b-21, move those copies aside before
   the merge.
-- Then review, merge `--no-ff` to `main` and re-export the build. Ask before pushing.
+- Merged to `main` up to ca2c15e with UX1 on 2026-12-22 (3450e39). Next: import the later sheets on a new branch from
+  `main`, then re-export the build. Ask before pushing.

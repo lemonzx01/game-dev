@@ -1,6 +1,6 @@
 # UX1 — A readable opening: morning start, names, plain-language panels
 
-- **Agent:** Claude Code | **Status:** REVIEW | **Date:** 2026-12-22
+- **Agent:** Claude Code | **Status:** DONE (merged to main 2026-12-22, 3450e39) | **Date:** 2026-12-22
 - **Branch:** `feat/UX1-opening-names` (worktree `worktrees/UX1-claude`), from `feat/ISO-isometric` ca2c15e with main 66244f4 merged in
 - **Files:** `Game/` only; `Simulation/` and `Tests/` are identical to main
 
@@ -20,9 +20,8 @@
 - Seen in recorded frames (07:00-09:00, day 1). NOT RUN: a person playing it, later days, frame time with many people.
 
 ## Open
-- The top bar, town panel, God tools, save and possession messages are still English.
 - A town's name can cover the names of people near its centre.
 - Names repeat in a large town (96 per people and sex).
 
 ## Next step
-- Independent review, then the owner plays it (`Play.cmd` in this worktree) and decides on merging.
+- None here: Antigravity's review is closed in UX2 (docs/handoffs/UX2.md).

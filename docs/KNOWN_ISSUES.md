@@ -58,14 +58,17 @@ Done: FIX-R1 (12/12), FIX-R2 (14 of 15; #13 open), FIX-R2-visuals, R1, R2, FIX-R
 ## Presentation
 | ID | Sev | Issue | Notes |
 |---|---|---|---|
-| P1 | L | Characters face left or right only; no job outfits or child sprites (rows lack Job and LifeStage). | T018-art open item. |
+| P1 | L | People have a front and a back view, mirrored (ISO), and guards their own sprite; no other job outfits, no child sprites, and a sleeper is the standing frame turned on its side. | ISO: the lying and children sheets are drawn, not imported. |
 | P2 | L | Carcasses are not drawn (no read model). | T008/T009 open item. |
-| P3 | L | Houses exist since R3 as plain shapes; they have not been checked on screen. | Playtest; art later. |
+| P3 | — | FIXED by ISO: houses are drawn as buildings; seen in recorded frames. | ISO. |
 | P4 | L | The warm lighting, lamps and tilt-shift requested by the owner are not done yet. | ChatGPT/Codex, prompt 4 (T018-mood). |
-| P5 | L | Ranged guards are not drawn as archers or crossbowmen, no arrow or bolt is drawn for `Shot`, the event feed has no `Shot` line and the possession controls have no key for `Shoot`. Not watched on screen. | RG; the archer and crossbow sheets (prompts 26–27 in `docs/prompts/antigravity-isometric-art.md` on `feat/ISO-isometric`) exist only untracked in the main checkout's `Assets/Source/iso-art-2026-12-08/`, not committed on any branch. |
+| P5 | L | Ranged guards are not drawn as archers or crossbowmen, no arrow or bolt is drawn for `Shot`, the event feed has no `Shot` line and the possession controls have no key for `Shoot`. Not watched on screen. | RG; the archer and crossbow sheets (prompts 26–27 in `docs/prompts/antigravity-isometric-art.md`) are in `Assets/Source/iso-art-2026-12-08/`, not imported yet. |
+| P6 | L | At x1 a person crosses a 6 m cell in 0.2 s, so walking looks hurried. It follows from 10 ticks per second; halving that would also double the length of a day. | UX2; owner decision. |
+| P7 | L | Trees in the zoomed-out baked layer do not thin under the mouse. | UX2. |
 
 ## Process
 | ID | Sev | Issue | Notes |
 |---|---|---|---|
 | X1 | M | Codex cannot write to the shared `.git` or reach GitHub from its sandbox. Its work arrives as separate local clones that Claude Code fetches and merges. | Keep the "set to REVIEW, Claude integrates" path in prompts. |
 | X2 | L | Running Godot `--import` rewrites `.import` files with different line endings. | Revert with `git checkout -- Game/Assets` before committing. |
+| X3 | L | `Play.cmd` imports assets only when `Game/.godot/imported` is missing, so art that arrives with a merge is not imported in a checkout that has run before. | Run Godot with `--headless --path Game --import` once after such a merge (done on main 2026-12-22). |

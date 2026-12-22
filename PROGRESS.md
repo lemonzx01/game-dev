@@ -6,6 +6,11 @@ T001–T014 DONE and merged to main (2026-11-24; T003–T014 merged by owner ins
 
 ## Handoff log
 
+### 2026-12-22 | Claude Code | UX1 and UX2 merged on main, with the isometric view (not pushed)
+- Owner approval 2026-12-22. UX1 (3450e39) is built on `feat/ISO-isometric`, so ISO up to ca2c15e came in with it; UX2 is 8f6d9dc. No conflicts; `Simulation/` and `Tests/` are unchanged, so the save format (schema 32) does not change. ISO stays in progress (later art sheets not imported).
+- On main after the merge: Game build 0 warnings, 7/7 Godot acceptances, Simulation.Tests 268/268; a 45-frame run in a real window drew the new opening. NOT RUN: long runs, a window other than 1152x648; the owner has tried earlier versions but not reported on the final one.
+- The 49 untracked art sheets in the main checkout were byte-identical to the committed ones and are now tracked. New art needed one `--import` in this checkout (X3). `build/windows` is still the export of 2026-12-08, without any of this.
+
 ### 2026-12-09 | Claude Code | LR, MKT, RG and PP integrated on main (not pushed)
 - Merged in the order LR, MKT, RG, PP; state schemas renumbered LR 30, MKT 31, RG 32 (golden `C33CC8E1…`). After the last merge: Simulation.Tests 268/268, Game build 0 warnings, 7 Godot acceptances pass, WorldReport builds (one old warning) and reports both RG's and PP's wolf counts. COL (paused, stacked on MKT) and ISO (in progress) are not merged. Review (7 agents): comment and doc fixes only; with default options, and with the realism preset's new features off, runs are identical to main (6 worlds x 60 days, daily digests); each feature alone is identical to its own branch; a save/load sweep of the full preset (6 worlds x 60 days, reload every 97 ticks) stayed identical. 10 worlds x 60 days on the full preset: wolves alive on all, towns 2/2, starvation 4.5% of deaths, 56 sales, 104 shots.
 
