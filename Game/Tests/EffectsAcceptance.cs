@@ -203,10 +203,10 @@ public partial class EffectsAcceptance : Node
             effects.Advance(1f);
             Check(effects.ActiveCount == 0, "no stale impact lands after load");
 
-            Check(feed.Format(new WorldEvent(0, 5, EventKinds.SpellCast, 0, 1, dragon, 0, 0, (int)Spell.Firebolt, 40))!.Contains("casts Firebolt"), "feed: Firebolt");
-            Check(feed.Format(new WorldEvent(0, 5, EventKinds.AnimalTamed, 0, 1, dragon, 0, 0, 1, 1))!.Contains("tamed by"), "feed: taming");
+            Check(feed.Format(new WorldEvent(0, 5, EventKinds.SpellCast, 0, 1, dragon, 0, 0, (int)Spell.Firebolt, 40))!.Contains("ยิงลูกไฟ"), "feed: Firebolt");
+            Check(feed.Format(new WorldEvent(0, 5, EventKinds.AnimalTamed, 0, 1, dragon, 0, 0, 1, 1))!.Contains("เชื่อง"), "feed: taming");
             string text = inspector.Describe(dragon);
-            Check(text.Contains("Dragon"), $"inspector names the dragon ({text.Split('\n')[0]})");
+            Check(text.Contains("มังกร"), $"inspector names the dragon ({text.Split('\n')[0]})");
 
             god.Toggle();
             god.Select(GodTools.Tool.Spawn);

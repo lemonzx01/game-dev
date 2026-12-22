@@ -30,57 +30,71 @@ public partial class InspectorPanel : Label
         if (shownTick == bridge.Snapshot.Tick && shownId == observer.SelectedId) return;
         shownTick = bridge.Snapshot.Tick;
         shownId = observer.SelectedId;
-        Text = Describe(observer.SelectedId);
+        Text = Describe(observer.SelectedId).Replace("\r", ""); // Godot draws \r\n as two line breaks
     }
 
     public string Describe(long id)
     {
-        if (id == 0) return "Click a creature to inspect it\nSpace pause · . step · 1-4 speed · F follow · G god · F3 debug";
+        if (id == 0) return "คลิกคนหรือสัตว์เพื่อดูเรื่องราวของเขา\nSpace หยุดเวลา · 1-4 ความเร็ว · F ติดตาม · P สวมร่าง · G พลังพระเจ้า";
         var d = bridge.Details(id);
-        if (d is null) return $"#{id}: unknown";
+        if (d is null) return $"#{id}: ไม่รู้จัก";
         var sb = new StringBuilder();
-        sb.Append($"#{id} {bridge.SpeciesName(d.SpeciesKey)} {d.Sex} {d.Stage}  age {d.Age} ticks");
-        if (d.MotherId != 0) sb.Append($"  mother #{d.MotherId} father #{d.FatherId}");
+        bool person = Names.IsPerson(d.SpeciesKey);
+        string species = Names.Species(bridge, d.SpeciesKey);
+        string sex = d.Sex switch { Sex.Female => person ? "หญิง" : "ตัวเมีย", Sex.Male => person ? "ชาย" : "ตัวผู้", _ => "" };
+        sb.AppendLine(person ? $"{Names.Of(bridge, id)} · {species}{sex} · {Names.Of(d.Stage)}" : $"{species}{sex} · {Names.Of(d.Stage)}");
+
+        long lifespan = bridge.Species.TryGetValue(d.SpeciesKey, out var def) ? def.LifespanTicks / bridge.TicksPerDay : 0;
+        sb.Append($"อายุ {d.Age / bridge.TicksPerDay} วัน" + (lifespan > 0 ? $" (อยู่ได้ราว {lifespan} วัน)" : ""));
+        if (d.MotherId != 0) sb.Append(person ? $" · ลูกของ{Names.Of(bridge, d.MotherId)}กับ{Names.Of(bridge, d.FatherId)}" : "");
         sb.AppendLine();
         if (d.LifeState == LifeStates.Dead)
         {
-            sb.AppendLine($"DIED tick {d.DeathTick} ({d.DeathCause}) at {d.X},{d.Y}");
+            sb.AppendLine($"เสียชีวิตแล้ว ({Names.Of(d.DeathCause)}) เมื่อวันที่ {(d.DeathTick ?? 0) / bridge.TicksPerDay + 1} ของโลก");
             return sb.ToString();
         }
-        sb.AppendLine($"at {d.X},{d.Y}  hunger {d.Hunger / 10_000}%  thirst {d.Thirst / 10_000}%  health {d.Health / 10_000}%"
-            + (d.PregnantUntil != 0 ? $"  pregnant until {d.PregnantUntil}" : "")
-            + (d.Illness switch { Illness.Ill => "  SICK (fever)", Illness.Immune => "  immune", _ => "" }));
-        if (observer.SelectedRow() is { } row) sb.AppendLine($"doing: {(ActionKind)row.Action}{(observer.Following ? "  [following]" : "")}");
+        if (observer.SelectedRow() is { } row) sb.AppendLine($"กำลัง{Names.Of((ActionKind)row.Action)}{(observer.Following ? "  [กำลังติดตาม]" : "")}");
         if (d.SettlementId != 0)
-        {
-            var town = bridge.Settlements()[d.SettlementId - 1];
-            sb.AppendLine($"lives in {town.Name}  job {d.Job}" + (d.CarryAmount > 0 ? $"  carrying {d.CarryAmount} {d.CarryKind}" : ""));
-        }
+            sb.AppendLine($"อยู่เมือง {Names.Town(bridge, d.SettlementId)} · งาน: {Names.Of(d.Job)}" + (d.CarryAmount > 0 ? $" · ถือ{Names.Of(d.CarryKind)} {d.CarryAmount}" : ""));
+        sb.AppendLine($"ความหิว: {Need(d.Hunger, "อิ่ม", "เริ่มหิว", "หิวมาก")} · น้ำ: {Need(d.Thirst, "ไม่กระหาย", "เริ่มกระหาย", "กระหายมาก")} · สุขภาพ {d.Health / 10_000}%"
+            + (d.PregnantUntil != 0 ? " · กำลังตั้งท้อง" : "")
+            + (d.Illness switch { Illness.Ill => " · เป็นไข้", Illness.Immune => " · มีภูมิคุ้มกันไข้", _ => "" }));
         if (bridge.Adventure(id) is { } a)
         {
-            if (a.KnowsMagic) sb.AppendLine($"mana {a.Mana}/{a.MaxMana}  (talent {a.Aptitude})  spells: Firebolt, Heal");
-            var towns = bridge.Settlements(); // FIX-R2 #2: never index with an unchecked id (the simulation validates on load too)
-            string owner = a.TamedTo >= 1 && a.TamedTo <= towns.Count ? towns[a.TamedTo - 1].Name : $"settlement #{a.TamedTo}";
-            if (a.TamedTo != 0) sb.AppendLine($"tamed by {owner}" + (a.TamerId != 0 ? $" (bond with #{a.TamerId})" : ""));
-            else if (a.TamerId != 0) sb.AppendLine($"trust {a.Trust} toward #{a.TamerId}");
+            if (a.KnowsMagic) sb.AppendLine($"ใช้เวทได้: ลูกไฟ รักษา · มานา {a.Mana}/{a.MaxMana}");
+            if (a.TamedTo != 0) sb.AppendLine($"เชื่องกับเมือง {Names.Town(bridge, a.TamedTo)}" + (a.TamerId != 0 ? $" · ผูกพันกับ{Names.Of(bridge, a.TamerId)}" : ""));
+            else if (a.TamerId != 0) sb.AppendLine($"เริ่มไว้ใจ{Names.Of(bridge, a.TamerId)}");
         }
         if (bridge.Skills(id) is { } k)
         {
             var parts = new System.Collections.Generic.List<string>();
-            void Add(string name, int level, long xp) { if (xp > 0) parts.Add($"{name} {level} ({xp}xp)"); }
-            Add("farm", k.FarmingLevel, k.Farming); Add("forage", k.ForagingLevel, k.Foraging); Add("wood", k.WoodcuttingLevel, k.Woodcutting);
-            Add("combat", k.CombatLevel, k.Combat); Add("trade", k.TradingLevel, k.Trading); Add("lore", k.ScholarshipLevel, k.Scholarship);
-            if (parts.Count > 0) sb.AppendLine("skills: " + string.Join("  ", parts));
-            if (k.BooksStarted > 0) sb.AppendLine($"books: {k.BooksFinished} finished of {k.BooksStarted} started");
+            void Add(string name, int level, long xp) { if (xp > 0) parts.Add($"{name} {level}"); }
+            Add("ทำไร่", k.FarmingLevel, k.Farming); Add("หาของป่า", k.ForagingLevel, k.Foraging); Add("ตัดไม้", k.WoodcuttingLevel, k.Woodcutting);
+            Add("ต่อสู้", k.CombatLevel, k.Combat); Add("ค้าขาย", k.TradingLevel, k.Trading); Add("ความรู้", k.ScholarshipLevel, k.Scholarship);
+            if (parts.Count > 0) sb.AppendLine("ทักษะ: " + string.Join(" · ", parts));
         }
         if (bridge.Mind(id) is { } m)
         {
-            sb.AppendLine($"bravery {m.Bravery}  sociability {m.Sociability}  fear {m.Fear}");
-            foreach (var mem in m.Memories.OrderByDescending(x => x.LastRelevantTick).Take(3))
-                sb.AppendLine($"  remembers {mem.Kind} at {mem.X},{mem.Y} (t{mem.LastRelevantTick})");
-            foreach (var rel in m.Relationships.OrderByDescending(x => System.Math.Abs(x.Affinity)).Take(3))
-                sb.AppendLine($"  feels {rel.Affinity:+#;-#;0} toward #{rel.Other}");
+            string bravery = m.Bravery >= 700 ? "กล้าหาญ" : m.Bravery <= 300 ? "ขี้กลัว" : "กล้าพอตัว";
+            string social = m.Sociability >= 700 ? "ชอบเข้าหาผู้อื่น" : m.Sociability <= 300 ? "รักสันโดษ" : "เข้ากับผู้อื่นได้";
+            sb.AppendLine($"นิสัย: {bravery} {social}" + (m.Fear >= 500 ? " · ตอนนี้กำลังกลัวมาก" : m.Fear >= 150 ? " · ตอนนี้ยังหวาดระแวง" : ""));
+            foreach (var mem in m.Memories.OrderByDescending(x => x.LastRelevantTick).DistinctBy(x => (x.Kind, x.Subject)).Take(3))
+                sb.AppendLine("  จำได้ว่า" + Remembered(mem));
+            foreach (var rel in m.Relationships.Where(x => x.Affinity != 0).OrderByDescending(x => System.Math.Abs(x.Affinity)).Take(3))
+                sb.AppendLine($"  {(rel.Affinity > 0 ? "ผูกพันกับ" : "ไม่ชอบ")}{Names.Of(bridge, rel.Other)}");
         }
-        return sb.ToString();
+        return sb.ToString().TrimEnd();
+    }
+
+    private static string Need(long value, string fine, string some, string high) => value < 300_000 ? fine : value < 700_000 ? some : high;
+
+    private string Remembered(MemoryRecord mem)
+    {
+        string who = mem.Subject != 0 ? Names.Of(bridge, mem.Subject) : "บางอย่าง";
+        return mem.Kind switch
+        {
+            MemoryKind.FoundFood => "เจอแหล่งอาหาร", MemoryKind.SawThreat => $"เห็น{who}ที่น่ากลัว", MemoryKind.WasAttacked => $"ถูก{who}ทำร้าย",
+            MemoryKind.Mated => $"ได้คู่กับ{who}", MemoryKind.BecameParent => "ได้เป็นพ่อแม่", _ => mem.Kind.ToString(),
+        };
     }
 }

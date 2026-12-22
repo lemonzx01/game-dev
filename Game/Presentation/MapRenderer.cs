@@ -15,7 +15,7 @@ public partial class MapRenderer : Node2D
     [Export] public NodePath BridgePath = "../SimulationBridge";
     [Export] public Color PlaceholderColor = new(0.9f, 0.85f, 0.2f);
     [Export] public NodePath ObserverPath = "../Observer";
-    [Export] public float StartZoom = 3f; // integer zoom keeps the pixel art crisp
+    [Export] public float StartZoom = 2f; // integer zoom keeps the pixel art crisp; 2 shows a whole town and its people
 
     /// <summary>One sprite as drawn: its sheet and region, the region pixel placed on the anchor point, facing and scale.
     /// Name is the atlas sprite (empty for the fallback sheets). Used by the acceptance tests to prove what is drawn.</summary>
@@ -423,7 +423,7 @@ public partial class MapRenderer : Node2D
             foreach (EntityRow row in chunk)
             {
                 var at = DrawnAt(row);
-                var feet = Iso.Feet(at.X, at.Y);
+                var feet = Iso.Feet(at.X, at.Y) + Stagger(row.Id.Value);
                 if (!InView(feet)) continue;
                 rows.Add(row);
                 items.Add(new Item(feet.Y, ItemKind.Creature, rows.Count - 1, row.Id.Value));
@@ -441,6 +441,7 @@ public partial class MapRenderer : Node2D
                 case ItemKind.Store: DrawAtlas("storehouse", Iso.ToWorld(towns[item.Index].X + 1, towns[item.Index].Y + 1)); break;
                 case ItemKind.Creature: DrawCreature(rows[item.Index]); break;
             }
+        DrawPeopleOnTop();
         DrawTownNames(); // on top of everything, readable at any zoom
     }
 
@@ -491,18 +492,61 @@ public partial class MapRenderer : Node2D
         DrawAtlas(done < 1 / 3f ? "site_1" : done < 2 / 3f ? "site_2" : "site_3", corner);
     }
 
-    private void DrawTownNames()
+    // UX1: a town is packed with houses and trees, so people awake show faintly through what hides them, with their name
+    // overhead once the view is close. Names that would cover another are left out; the selected person's always shows.
+    private const float NameZoom = 2f;
+    private readonly List<Rect2> nameBoxes = [];
+
+    private void DrawPeopleOnTop()
+    {
+        float zoom = GetViewport().GetCamera2D()?.Zoom.X ?? 1f;
+        if (zoom < NearZoom) return;
+        nameBoxes.Clear();
+        long selected = observer?.SelectedId ?? 0;
+        foreach (var row in rows)
+            if (ShownOnTop(row)) DrawCreature(row, 0.8f);
+        if (zoom < NameZoom) return;
+        foreach (var row in rows)
+            if (row.Id.Value == selected && ShownOnTop(row)) DrawPersonName(row, zoom, true);
+        foreach (var row in rows)
+            if (row.Id.Value != selected && ShownOnTop(row)) DrawPersonName(row, zoom, false);
+    }
+
+    private static bool ShownOnTop(EntityRow row) =>
+        Names.IsPerson(row.VisualKey) && row.LifeState == LifeStates.Alive && (ActionKind)row.Action != ActionKind.Sleep;
+
+    private void DrawPersonName(EntityRow row, float zoom, bool selected)
+    {
+        if (DrawnBounds(row) is not { } body) return;
+        string name = Names.Of(bridge, row.Id.Value);
+        const int Size = 13;
+        var extent = ThemeDB.FallbackFont.GetStringSize(name, HorizontalAlignment.Left, -1, Size) / zoom;
+        var box = new Rect2(body.GetCenter().X - extent.X / 2, body.Position.Y - 1 - extent.Y, extent);
+        foreach (var other in nameBoxes)
+            if (other.Intersects(box)) return;
+        nameBoxes.Add(box);
+        DrawLabel(new Vector2(box.Position.X, body.Position.Y - 2), name, Size, 1f / zoom, selected ? new Color("ffe066") : new Color("f4f1e4"));
+    }
+
+    /// <summary>Text at its real screen size, whatever the zoom: small world-size text would be magnified into blocks.</summary>
+    private void DrawLabel(Vector2 at, string text, int size, float scale, Color color)
     {
         var font = ThemeDB.FallbackFont;
+        DrawSetTransform(at, 0, Vector2.One * scale);
+        DrawStringOutline(font, Vector2.Zero, text, HorizontalAlignment.Left, -1, size, 4, new Color(0.05f, 0.05f, 0.08f));
+        DrawString(font, Vector2.Zero, text, HorizontalAlignment.Left, -1, size, color);
+        DrawSetTransform(Vector2.Zero, 0, Vector2.One);
+    }
+
+    private void DrawTownNames()
+    {
         float scale = 1f / Mathf.Max(0.05f, GetViewport().GetCamera2D()?.Zoom.X ?? 1f);
         foreach (var town in towns)
         {
             var faction = town.Faction == Faction.Human ? new Color("7fb0ff") : new Color("ff7a7a");
             string label = town.Abandoned ? $"{town.Name} (ruins)" : $"{town.Name} ({town.Population})";
-            int fontSize = (int)Mathf.Clamp(14 * scale, 8, 96);
             var at = Iso.Feet(town.X, town.Y) + new Vector2(-Iso.TileW / 2, -72);
-            DrawStringOutline(font, at, label, HorizontalAlignment.Left, -1, fontSize, Mathf.Max(1, fontSize / 7), new Color(0.05f, 0.05f, 0.08f));
-            DrawString(font, at, label, HorizontalAlignment.Left, -1, fontSize, faction);
+            DrawLabel(at, label, 18, scale, faction);
         }
     }
 
@@ -611,12 +655,16 @@ public partial class MapRenderer : Node2D
     private static bool Lying(EntityRow row, bool animal) =>
         row.LifeState == LifeStates.Dead || (!animal && (ActionKind)row.Action == ActionKind.Sleep);
 
-    private void DrawCreature(EntityRow row)
+    /// <summary>UX1: each creature keeps its own small place on a cell, so a crowd reads as people and not one stack. Constant
+    /// per id (nobody jumps when company arrives) and never up the screen, so builders stay in front of their walls.</summary>
+    public static Vector2 Stagger(long id) => new((id * 5 % 9 - 4) * 3f, id * 7 % 4 * 2f);
+
+    private void DrawCreature(EntityRow row, float alpha = 1f)
     {
         bool dead = row.LifeState == LifeStates.Dead;
         var at = DrawnAt(row);
-        var feet = Iso.Feet(at.X, at.Y);
-        if (observer is not null && row.Id.Value == observer.SelectedId)
+        var feet = Iso.Feet(at.X, at.Y) + Stagger(row.Id.Value);
+        if (alpha == 1f && observer is not null && row.Id.Value == observer.SelectedId)
         {
             DrawSetTransform(feet, 0, new Vector2(1, 0.5f)); // a ring flat on the ground
             DrawArc(Vector2.Zero, 12, 0, Mathf.Tau, 32, new Color("ffe066"), 2);
@@ -633,7 +681,7 @@ public partial class MapRenderer : Node2D
         var origin = turn == 0 ? feet : feet + new Vector2(0, -2);
         DrawSetTransform(origin, turn, new Vector2(sprite.Mirrored ? -sprite.Scale : sprite.Scale, sprite.Scale));
         DrawTextureRectRegion(sprite.Sheet, new Rect2(-sprite.Anchor, sprite.Region.Size), sprite.Region,
-            dead ? new Color(0.78f, 0.76f, 0.8f) : Colors.White);
+            dead ? new Color(0.78f, 0.76f, 0.8f) : new Color(1, 1, 1, alpha));
         DrawSetTransform(Vector2.Zero, 0, Vector2.One);
     }
 
@@ -668,7 +716,7 @@ public partial class MapRenderer : Node2D
     {
         if (SpriteOf(row) is not { } sprite) return null;
         var at = DrawnAt(row);
-        var feet = Iso.Feet(at.X, at.Y);
+        var feet = Iso.Feet(at.X, at.Y) + Stagger(row.Id.Value);
         return new Rect2(feet - sprite.Anchor * sprite.Scale, sprite.Region.Size * sprite.Scale);
     }
 }

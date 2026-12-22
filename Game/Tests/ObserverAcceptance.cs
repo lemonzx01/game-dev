@@ -66,7 +66,7 @@ public partial class ObserverAcceptance : Node
                     Check(camera.Position == Iso.Feet(row.X, row.Y), "camera follows the selection");
             }
             string text = inspector.Describe(target.Id.Value);
-            Check(text.Contains(a.SpeciesName(target.VisualKey)) && text.Contains("hunger") && text.Contains("bravery"), "inspector shows identity, vitals and mind");
+            Check(text.Contains(Names.Species(a, target.VisualKey)) && text.Contains("ความหิว") && text.Contains("นิสัย"), "inspector shows identity, vitals and mind");
             Check(a.StateHash() == b.StateHash(), "selecting, following and zooming did not change the simulation");
 
             // Pause, single step and speed on the observed instance only, then resync the reference.
@@ -94,11 +94,11 @@ public partial class ObserverAcceptance : Node
                     if (e.Kind == EventKinds.EntityDied) { deadId = e.Target; break; }
             }
             Check(deadId != 0, "an animal died within the run");
-            Check(feed.Lines.Any(l => l.Contains("died")), "feed reports the death");
+            Check(feed.Lines.Any(l => l.Contains("ตาย (")), "feed reports the death");
             observer.Select(deadId);
             Frame(1.0);
             string dead = inspector.Describe(deadId);
-            Check(dead.Contains("DIED") && a.Details(deadId)!.DeathTick is not null, "dead entity's history retained in the inspector");
+            Check(dead.Contains("เสียชีวิตแล้ว") && a.Details(deadId)!.DeathTick is not null, "dead entity's history retained in the inspector");
             Check(a.StateHash() == b.StateHash(), "observer actions over the whole run left the simulation identical");
 
             GD.Print($"T008_ACCEPTANCE_PASS tick={a.Snapshot.Tick} live={a.Snapshot.Chunks.Sum(c => c.Length)} dead=#{deadId}");

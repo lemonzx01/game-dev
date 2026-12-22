@@ -31,19 +31,32 @@ public partial class SettlementAcceptance : Node
             var feed = root.GetNode<EventFeed>("UI/Feed");
             void Frame(double dt) { bridge._Process(dt); feed._Process(dt); }
 
+            long openedAt = bridge.Snapshot.Tick;
+            var firstNames = bridge.Snapshot.Chunks.SelectMany(c => c).Where(r => Names.IsPerson(r.VisualKey)).Select(r => Names.Of(bridge, r.Id.Value)).ToList();
+            bool houseLine = false;
             Frame(0.1);
             var towns = bridge.Settlements();
             Check(towns.Count == 2 && towns[0].Faction == Faction.Human && towns[1].Faction == Faction.Demon, "human and demon towns founded");
             Check(towns.All(t => t.Population == bridge.StarterSettlers), $"settlers joined ({string.Join(",", towns.Select(t => t.Population))})");
 
-            for (int i = 0; i < 300; i++) Frame(1.0);
+            for (int i = 0; i < 300; i++)
+            {
+                Frame(1.0);
+                houseLine |= feed.Lines.Any(l => l.Contains("สร้างบ้านหลังใหม่เสร็จ"));
+            }
             towns = bridge.Settlements();
             foreach (var t in towns)
                 Check(t.Food + t.Wood > 0 && t.Farmers + t.Gatherers + t.Woodcutters > 0, $"{t.Name} produced and stored ({t})");
 
             var settler = bridge.Snapshot.Chunks.SelectMany(c => c).First(r => r.VisualKey is SpeciesCatalog.Human or SpeciesCatalog.Demon);
             string text = inspector.Describe(settler.Id.Value);
-            Check(text.Contains("lives in") && text.Contains("job"), "inspector shows town and job");
+            Check(text.Contains("อยู่เมือง") && text.Contains("งาน:"), "inspector shows town and job");
+
+            // UX1: the game opens in the morning, people are named (the same name every time), and a new house makes the feed.
+            Check(openedAt == bridge.WarmUpTicks && openedAt > bridge.TicksPerDay / 4, $"the opening is after sunrise (tick {openedAt})");
+            Check(text.StartsWith(Names.Of(bridge, settler.Id.Value)) && !text.Contains('#'), $"inspector names the settler ({text.Split('\n')[0]})");
+            Check(firstNames.Distinct().Count() == firstNames.Count, "no two settlers share a name");
+            Check(houseLine, "the feed reports a finished house");
 
             // ISO ground marks: dirt routes from each town centre over land only, never through a house (except the one
             // they lead to); a road joins the two towns; furrowed soil under every plot and fences round the fields; and none
