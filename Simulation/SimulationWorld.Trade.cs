@@ -4,7 +4,8 @@ namespace FantasyWorld.Simulation;
 public sealed record TradeConfig(int StartingCoins = 100, int FoodPrice = 2, int WoodPrice = 3, int LoadUnits = 8,
     int SurplusFactor = 2, int MaxTradersOut = 1, int RouteSearchesPerTick = 2,
     int MembersPerGuard = 8, long GuardDamage = 350_000, int DefendScore = 4000,
-    int RouteNodeBudget = 2000, int UnreachableCooldownTicks = 300)
+    int RouteNodeBudget = 2000, int UnreachableCooldownTicks = 300,
+    bool NeedTrade = false, int FoodBuyPerMember = 0, int FoodKeepPerMember = 0, int CutForSaleEvery = 0)
 {
     public static TradeConfig Default { get; } = new();
 
@@ -14,12 +15,23 @@ public sealed record TradeConfig(int StartingCoins = 100, int FoodPrice = 2, int
             ArgumentOutOfRangeException.ThrowIfLessThan(v, 1);
         ArgumentOutOfRangeException.ThrowIfNegative(StartingCoins);
         ArgumentOutOfRangeException.ThrowIfLessThan(GuardDamage, 1);
+        ArgumentOutOfRangeException.ThrowIfNegative(FoodBuyPerMember);
+        ArgumentOutOfRangeException.ThrowIfNegative(FoodKeepPerMember);
+        ArgumentOutOfRangeException.ThrowIfNegative(CutForSaleEvery);
+        if (NeedTrade)
+        {
+            // MKT: a town buys below FoodBuyPerMember a member and sells only above FoodKeepPerMember, so no town both buys and sells.
+            ArgumentOutOfRangeException.ThrowIfLessThan(FoodBuyPerMember, 1);
+            ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(FoodKeepPerMember, FoodBuyPerMember);
+        }
     }
 
     internal void WriteCanonical(BinaryWriter w)
     {
-        foreach (long v in new long[] { StartingCoins, FoodPrice, WoodPrice, LoadUnits, SurplusFactor, MaxTradersOut, RouteSearchesPerTick, MembersPerGuard, GuardDamage, DefendScore, RouteNodeBudget, UnreachableCooldownTicks })
+        foreach (long v in new long[] { StartingCoins, FoodPrice, WoodPrice, LoadUnits, SurplusFactor, MaxTradersOut, RouteSearchesPerTick, MembersPerGuard, GuardDamage, DefendScore, RouteNodeBudget, UnreachableCooldownTicks,
+                     FoodBuyPerMember, FoodKeepPerMember, CutForSaleEvery })
             w.Write(v);
+        w.Write(NeedTrade);
     }
 
     /// <summary>The base price; a town's own price follows its stock (EconomyConfig, R5).</summary>
@@ -29,7 +41,12 @@ public sealed record TradeConfig(int StartingCoins = 100, int FoodPrice = 2, int
 /// <summary>
 /// T016 trade and guards.
 /// Trade: a settlement with a surplus (≥ SurplusFactor × target) sends one trader with up to LoadUnits of the good to the
-/// nearest other settlement that needs it and can pay. On arrival the buyer's storage gains exactly the units sold and
+/// nearest other settlement that needs it and can pay. MKT (NeedTrade, the realism preset): need follows each town instead of the
+/// fixed targets. A town buys food below FoodBuyPerMember a member and sells it only above FoodKeepPerMember a member (and
+/// LoadUnits more); it buys wood below WoodTarget, as before, and sells wood once it has a load above max(WoodTarget,
+/// HouseCost) instead of twice the target; a load never exceeds the buyer's shortfall. While a town with no trees in reach wants
+/// wood, members of a town with trees in reach cut a little extra to sell it (CutForSaleEvery). A town with no trees in reach (NoTimber, daily)
+/// stops sending members out for wood: it buys what it needs and can still export food. On arrival the buyer's storage gains exactly the units sold and
 /// pays price × units, which the seller's settlement receives; unsold units are carried home and deposited. Coins only
 /// move between settlements (the founding grant is the God-given start). Events: TradeLoaded, TradeSold, TradePaid.
 /// Guards: one per MembersPerGuard members (at least one). A guard sees threats (species its people fear) inside the town
@@ -49,8 +66,30 @@ public sealed partial class SimulationWorld
     internal long TradeDealScans { get; private set; }
 
     private (bool NeedFood, bool NeedWood, bool CanPayFood, bool CanPayWood) BuyerSignature(Settlement s) =>
-        (s.Food < TownCfg.FoodTarget, s.Wood < TownCfg.WoodTarget,
+        (s.Food < BuyLevel(s, ResourceKind.Food), s.Wood < BuyLevel(s, ResourceKind.Wood),
          s.Coins >= Price(s, ResourceKind.Food), s.Coins >= Price(s, ResourceKind.Wood));
+
+    private static long Stock(Settlement s, ResourceKind kind) => kind == ResourceKind.Wood ? s.Wood : s.Food;
+
+    /// <summary>A town buys a good while its stock is below this.</summary>
+    private long BuyLevel(Settlement s, ResourceKind kind)
+    {
+        if (!TradeCfg.NeedTrade) return kind == ResourceKind.Wood ? TownCfg.WoodTarget : TownCfg.FoodTarget;
+        return kind == ResourceKind.Food ? (long)TradeCfg.FoodBuyPerMember * s.Members : TownCfg.WoodTarget;
+    }
+
+    /// <summary>What a seller holds back: a load leaves it no lower than this.</summary>
+    private long KeepLevel(Settlement s, ResourceKind kind)
+    {
+        int target = kind == ResourceKind.Wood ? TownCfg.WoodTarget : TownCfg.FoodTarget;
+        if (!TradeCfg.NeedTrade) return target;
+        return kind == ResourceKind.Food ? Math.Max((long)TradeCfg.FoodKeepPerMember * s.Members, target) : Math.Max(target, TownCfg.HouseCost);
+    }
+
+    /// <summary>Whether a town has enough of a good to send a load.</summary>
+    private bool CanSell(Settlement s, ResourceKind kind) => TradeCfg.NeedTrade
+        ? Stock(s, kind) >= KeepLevel(s, kind) + TradeCfg.LoadUnits
+        : Stock(s, kind) >= (long)TradeCfg.SurplusFactor * Math.Max(1, kind == ResourceKind.Wood ? TownCfg.WoodTarget : TownCfg.FoodTarget);
 
     private void InvalidateSettlementEconomy(Settlement s, (bool, bool, bool, bool) before)
     {
@@ -75,28 +114,12 @@ public sealed partial class SimulationWorld
     private (Settlement Partner, ResourceKind Kind)? FindTradeDeal(Settlement s)
     {
         TradeDealScans++;
-        long foodSurplus = (long)TradeCfg.SurplusFactor * Math.Max(1, TownCfg.FoodTarget);
-        long woodSurplus = (long)TradeCfg.SurplusFactor * Math.Max(1, TownCfg.WoodTarget);
-        if (s.Food < foodSurplus && s.Wood < woodSurplus) return null;
-
-        if (buyersCacheRevision != marketRevision)
-        {
-            foodBuyers.Clear();
-            woodBuyers.Clear();
-            foreach (var p in settlements) // ascending Id preserves tie-break order
-            {
-                if (p.Abandoned) continue;
-                if (p.Food < TownCfg.FoodTarget && p.Coins >= Price(p, ResourceKind.Food)) foodBuyers.Add(p);
-                if (p.Wood < TownCfg.WoodTarget && p.Coins >= Price(p, ResourceKind.Wood)) woodBuyers.Add(p);
-            }
-            buyersCacheRevision = marketRevision;
-        }
+        if (!CanSell(s, ResourceKind.Food) && !CanSell(s, ResourceKind.Wood)) return null;
+        RefreshBuyers();
 
         foreach (var kind in new[] { ResourceKind.Food, ResourceKind.Wood })
         {
-            long stock = kind == ResourceKind.Food ? s.Food : s.Wood;
-            long surplus = kind == ResourceKind.Food ? foodSurplus : woodSurplus;
-            if (stock < surplus) continue;
+            if (!CanSell(s, kind)) continue;
             var buyers = kind == ResourceKind.Food ? foodBuyers : woodBuyers;
             Settlement? best = null;
             int bestDistance = int.MaxValue;
@@ -110,6 +133,45 @@ public sealed partial class SimulationWorld
         }
         return null;
     }
+
+    private void RefreshBuyers()
+    {
+        if (buyersCacheRevision == marketRevision) return;
+        foodBuyers.Clear();
+        woodBuyers.Clear();
+        foreach (var p in settlements) // ascending Id preserves tie-break order
+        {
+            if (p.Abandoned) continue;
+            if (p.Food < BuyLevel(p, ResourceKind.Food) && p.Coins >= Price(p, ResourceKind.Food)) foodBuyers.Add(p);
+            if (p.Wood < BuyLevel(p, ResourceKind.Wood) && p.Coins >= Price(p, ResourceKind.Wood)) woodBuyers.Add(p);
+        }
+        buyersCacheRevision = marketRevision;
+    }
+
+    /// <summary>MKT: whether a town with no trees in reach would buy wood from <paramref name="s"/> now. Not cached:
+    /// BlockedBuyers can change without a market revision.</summary>
+    private bool HasTreelessWoodBuyer(Settlement s)
+    {
+        RefreshBuyers();
+        foreach (var p in woodBuyers)
+            if (p != s && p.NoTimber && !s.BlockedBuyers.ContainsKey(p.Id)) return true;
+        return false;
+    }
+
+    /// <summary>
+    /// MKT: a member of a town with trees in reach cuts wood to sell while a town with no trees would buy it, until the town has
+    /// one load above what it keeps. Shared out like house wood: one member in CutForSaleEvery a day.
+    /// </summary>
+    private bool CutForSale(EntityState e, Settlement s) =>
+        TradeCfg.NeedTrade && TradeCfg.CutForSaleEvery > 0
+        && (e.Id.Value + (tick + 1) / options.Calendar.TicksPerDay) % TradeCfg.CutForSaleEvery == 0
+        && s.Wood < KeepLevel(s, ResourceKind.Wood) + TradeCfg.LoadUnits
+        && !s.NoTimber
+        && HasTreelessWoodBuyer(s)
+        && CanWalk(e.X, e.Y, HasWood);
+
+    /// <summary>MKT, once a day: a town has no timber when no tree is within reach of its centre. Nothing cached reads it.</summary>
+    private void UpdateNoTimber(Settlement s) => s.NoTimber = TradeCfg.NeedTrade && !s.Abandoned && !CanWalk(s.X, s.Y, HasWood);
 
     private bool IsLongRoute(WorkGoal goal) => goal is WorkGoal.TradeTravel or WorkGoal.ReturnHome;
 
@@ -151,13 +213,15 @@ public sealed partial class SimulationWorld
         if (e.X != s.X || e.Y != s.Y || e.CarryAmount > 0 || s.TradersOut >= TradeCfg.MaxTradersOut || TradeDeal(s) is not { } deal) return;
         var (partner, kind) = deal;
         if (partner == s || s.BlockedBuyers.ContainsKey(partner.Id)) return;
-        long stock = kind == ResourceKind.Food ? s.Food : s.Wood;
-        int target = kind == ResourceKind.Food ? TownCfg.FoodTarget : TownCfg.WoodTarget;
-        if (stock < (long)TradeCfg.SurplusFactor * Math.Max(1, target)) return;
-        if ((kind == ResourceKind.Food ? partner.Food : partner.Wood) >= target) return;
+        long stock = Stock(s, kind);
+        if (!CanSell(s, kind)) return;
+        long partnerStock = Stock(partner, kind), partnerNeed = BuyLevel(partner, kind);
+        if (partnerStock >= partnerNeed) return;
         long price = Price(partner, kind);
         long affordable = partner.Coins / price;
-        int units = (int)Math.Min(Math.Min(TradeCfg.LoadUnits, stock - target), affordable);
+        long units64 = Math.Min(Math.Min(TradeCfg.LoadUnits, stock - KeepLevel(s, kind)), affordable);
+        if (TradeCfg.NeedTrade) units64 = Math.Min(units64, partnerNeed - partnerStock); // never more than the buyer is short
+        int units = (int)units64;
         if (units <= 0) return;
         var before = BuyerSignature(s);
         if (kind == ResourceKind.Food) s.Food -= units; else s.Wood -= units;
@@ -246,6 +310,7 @@ public sealed partial class SimulationWorld
         if (SettlementOf(e) is not { } s) return;
         MoveInto(e, null); // R3: the bed is free again
         s.Members--;
+        if (TradeCfg.NeedTrade) marketRevision++; // MKT: food need follows the member count
         if (e.Job == Job.Guard) s.Guards--;
         if (e.OnTrip) { e.OnTrip = false; s.TradersOut--; s.CachedDealRevision = -1; }
         e.TradePartner = 0;

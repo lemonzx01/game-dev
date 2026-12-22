@@ -854,7 +854,8 @@ public sealed partial class SimulationWorld
     {
         long now = tick + 1; // called while the next tick is being processed
         if (AnimalLeashTarget(e, out int hx, out int hy, out int radius)
-            && Math.Max(Math.Abs(e.X - hx), Math.Abs(e.Y - hy)) > radius)
+            && Math.Max(Math.Abs(e.X - hx), Math.Abs(e.Y - hy)) is var away
+            && (away > radius || (AnimalLeashBase(e, out _, out _, out int usual) && away > usual && !IsHungry(e)))) // LR: a fed grazer heads home
             return ReturnHomeStep(e, hx, hy, now);
         int start = (int)(streams[AiStream].Draw() % 4);
         for (int pass = 0; pass < 2; pass++)

@@ -1,6 +1,6 @@
 namespace FantasyWorld.Simulation;
 
-public enum PlayerVerb { Eat = 1, Drink = 2, Attack = 3, Firebolt = 4, Heal = 5, Feed = 6, Rest = 7 }
+public enum PlayerVerb { Eat = 1, Drink = 2, Attack = 3, Firebolt = 4, Heal = 5, Feed = 6, Rest = 7, Shoot = 8 }
 
 /// <summary>
 /// T020 possession. A player takes over a living creature: its AI stops deciding, its body goes on (needs, wounds, fever,
@@ -91,6 +91,7 @@ public sealed partial class SimulationWorld
             return CommandReason.InvalidTarget;
         var target = entities[i];
         if (verb != PlayerVerb.Feed && now < e.Mind.AttackReadyTick) return CommandReason.TooSoon; // the AI had just struck or cast
+        if (verb == PlayerVerb.Shoot && now < e.ReloadReadyTick) return CommandReason.TooSoon;    // RG: the bow or crossbow is still loading
         if (verb == PlayerVerb.Feed && now < e.Mind.NoWorkUntil) return CommandReason.TooSoon; // the AI waits too
         if (!ValidTarget(e, target, verb, now)) return CommandReason.InvalidTarget; // nothing is spent
         if (e.Mind.Kind != ActionKind.Idle) StartIdle(e, now);
@@ -99,6 +100,7 @@ public sealed partial class SimulationWorld
         {
             case PlayerVerb.Attack: Attack(e, target, now); break;
             case PlayerVerb.Firebolt: CastFirebolt(e, target, now); break;
+            case PlayerVerb.Shoot: Shoot(e, target, now); break; // RG
             case PlayerVerb.Heal: CastHeal(e, target, now); break;
             default:
                 Feed(e, target, now);
@@ -115,6 +117,7 @@ public sealed partial class SimulationWorld
         {
             PlayerVerb.Attack => adjacent && CanHarm(e, target) && AttackPower(e) > 0,
             PlayerVerb.Firebolt => CanCastFirebolt(e, target, now),
+            PlayerVerb.Shoot => CanShoot(e, target), // RG: a guard's bow or crossbow, not at arm's length
             PlayerVerb.Heal => CanHeal(e, target, now) && ManaAt(e, now) >= MagicCfg.HealCost,
             PlayerVerb.Feed => adjacent && CanFeedAnimal(e, target, now),
             _ => false,

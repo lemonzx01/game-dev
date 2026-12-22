@@ -135,6 +135,7 @@ public sealed partial class SimulationWorld
             ScheduleStep(e, e.Mind.AttackReadyTick);
             return;
         }
+        if (ShootStep(e, prey, now)) return; // RG: a guard with a bow or crossbow shoots from range and holds its ground (mana first)
         if (distance <= 1)
         {
             if (e.Mind.Kind == ActionKind.Defend) e.Mind.Path = null; // arrived
@@ -183,7 +184,7 @@ public sealed partial class SimulationWorld
         e.Mind.PathIndex = 0;
         int step = ChaseStep(e, foe);
         if (step >= 0) MoveTo(e, step);
-        else if (!CanCastFirebolt(e, foe, now)) // a caster in range stands and waits for the next bolt
+        else if (!CanCastFirebolt(e, foe, now) && !InShotRange(e, foe)) // a caster or shooter in range stands and waits
         {
             RequestPath(e, ActionKind.Defend);
             return;
@@ -191,10 +192,10 @@ public sealed partial class SimulationWorld
         ScheduleStep(e, now + MoveTicks(e));
     }
 
-    /// <summary>K18: there was no way to this foe a short while ago, and it is still out of both arm's and spell's reach.</summary>
+    /// <summary>K18: there was no way to this foe a short while ago, and it is still out of arm's, spell's and shot's reach (RG).</summary>
     private bool GivenUpOn(EntityState e, EntityState foe, long now) =>
         e.UnreachableFoe == foe.Id.Value && e.UnreachableUntil > now
-        && Math.Abs(foe.X - e.X) + Math.Abs(foe.Y - e.Y) > 1 && !CanCastFirebolt(e, foe, now);
+        && Math.Abs(foe.X - e.X) + Math.Abs(foe.Y - e.Y) > 1 && !CanCastFirebolt(e, foe, now) && !InShotRange(e, foe);
 
     // Neighbour that minimises Manhattan distance to the prey (ties: N, W, E, S); -1 if none improves.
     private int ChaseStep(EntityState e, EntityState prey)
@@ -214,7 +215,24 @@ public sealed partial class SimulationWorld
 
     private bool HasAnimalLeash(EntityState e) => e.TamedTo != 0 || (SpeciesOf(e)?.Domestic ?? false);
 
+    /// <summary>
+    /// Where a tamed or farm animal must stay: its town's grounds (tamed) or LeashRadius around its home (domestic). LR: the leash is
+    /// HungryLeashExtra tiles longer while the animal is hungry (hunger at or above EatStartNeed), so a herd whose grounds are
+    /// grazed bare can find food outside, and it stays that long while the animal is still outside its usual leash, so a fed
+    /// grazer can drink, flee and walk home freely; a fed grazer outside heads home (WanderStep). Derived from the state, never saved.
+    /// </summary>
     private bool AnimalLeashTarget(EntityState e, out int hx, out int hy, out int radius)
+    {
+        if (!AnimalLeashBase(e, out hx, out hy, out radius)) return false;
+        if (BodyCfg.Enabled && BodyCfg.HungryLeashExtra > 0 && (Math.Max(Math.Abs(e.X - hx), Math.Abs(e.Y - hy)) > radius || IsHungry(e)))
+            radius += BodyCfg.HungryLeashExtra;
+        return true;
+    }
+
+    internal int LeashRadiusForTest(long id) => AnimalLeashTarget(entities[FindLive(id)], out _, out _, out int r) ? r : -1;
+
+    /// <summary>The usual leash, without the LR hungry extra.</summary>
+    private bool AnimalLeashBase(EntityState e, out int hx, out int hy, out int radius)
     {
         if (TamedHome(e) is { } town)
         {
@@ -230,6 +248,9 @@ public sealed partial class SimulationWorld
         hx = 0; hy = 0; radius = 0;
         return false;
     }
+
+    // The tick being stepped (vitals are anchored at it), or the last one between steps.
+    private bool IsHungry(EntityState e) => e.Vitals.At(stepping ? tick + 1 : tick, options.Vitals).Hunger >= MindCfg.EatStartNeed;
 
     private static bool StepHonorsLeash(int cx, int cy, int hx, int hy, int radius, int x, int y)
     {
@@ -247,9 +268,9 @@ public sealed partial class SimulationWorld
     /// <summary>True if moving to (x, y) keeps a settled person (wander) or leashed animal inside its radius, or brings it closer to home.</summary>
     private bool WithinLeash(EntityState e, int x, int y)
     {
-        if ((SettlementOf(e) ?? TamedHome(e)) is { } town)
+        if (SettlementOf(e) is { } town)
             return StepHonorsLeash(e.X, e.Y, town.X, town.Y, TownCfg.Radius, x, y);
-        return WithinAnimalLeash(e, x, y);
+        return WithinAnimalLeash(e, x, y); // tamed animals: their town's grounds, with the LR extra
     }
 
     private void WriteEcology(BinaryWriter w)

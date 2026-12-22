@@ -44,6 +44,7 @@ internal sealed class Report(Settings settings)
         var events = new (int Kind, string Name)[] { (EventKinds.AnimalTamed,"AnimalTamed"), (EventKinds.SpellCast,"SpellCast"),
             (EventKinds.TradeSold,"TradeSold"), (EventKinds.GuardAlert,"GuardAlert"), (EventKinds.WokeUp,"WokeUp") };
         Table("Important events and telemetry", events.Select(e => Count(e.Name, d => d.Events.GetValueOrDefault(e.Kind)))
+            .Concat([Count("sold_food_units", d => d.SoldFood), Count("sold_wood_units", d => d.SoldWood)])
             .Concat([Count("events_dropped", d => d.Dropped), Count("commands_rejected", d => d.Rejected)]));
         md.AppendLine().AppendLine("## Warnings").AppendLine();
         var warnings = Warnings(towns).ToArray();

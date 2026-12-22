@@ -14,7 +14,7 @@ public sealed record BodyConfig(bool Enabled = false, int DiurnalStart = 833, in
     int SleepScore = 280, int FatigueRecoveryMultiplier = 2, int RestHealPercent = 250, int SleepHealPercent = 400,
     int AwareDistance = 2, int NoiseRadius = 6, bool GuardsKeepWatch = true,
     long InjuredRestHealth = 500_000, long RecoveredHealth = 800_000, int InjuredRestScore = 220, bool SeasonalBreeding = true,
-    int RoamSteps = 12, int RoamHeadingTicks = 600, bool PredatorsAvoidTowns = true)
+    int RoamSteps = 12, int RoamHeadingTicks = 600, bool PredatorsAvoidTowns = true, int HungryLeashExtra = 0)
 {
     public static BodyConfig Default { get; } = new();
 
@@ -43,6 +43,8 @@ public sealed record BodyConfig(bool Enabled = false, int DiurnalStart = 833, in
         ArgumentOutOfRangeException.ThrowIfNegative(RoamSteps);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(RoamSteps, 64);
         ArgumentOutOfRangeException.ThrowIfLessThan(RoamHeadingTicks, 1);
+        ArgumentOutOfRangeException.ThrowIfNegative(HungryLeashExtra);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(HungryLeashExtra, 64);
     }
 
     internal void WriteCanonical(BinaryWriter w)
@@ -59,6 +61,7 @@ public sealed record BodyConfig(bool Enabled = false, int DiurnalStart = 833, in
         w.Write(RoamSteps);
         w.Write(RoamHeadingTicks);
         w.Write(PredatorsAvoidTowns);
+        w.Write(HungryLeashExtra);
     }
 
     /// <summary>FIX-R3 #13: with Body on, a positive base rate must not scale down to zero for any species or rest state.</summary>
@@ -83,19 +86,22 @@ public sealed record BodyConfig(bool Enabled = false, int DiurnalStart = 833, in
 /// <summary>
 /// The realistic world used by the game and by Tests/WorldReport (RB): Body on, carcasses that last two days (predators
 /// return to a kill instead of killing again), some winter forage (40% growth) and berry bushes regrowing every 240 ticks. Scenario tests keep the plain defaults.
+/// LR: a hungry tamed or farm animal may graze up to 8 tiles beyond its leash.
 /// </summary>
 public static class Realism
 {
     public static SimulationOptions Apply(SimulationOptions o) => o with
     {
-        Body = BodyConfig.Realistic,
+        Body = BodyConfig.Realistic with { HungryLeashExtra = 8 }, // LR: a hungry tamed or farm animal grazes beyond bare grounds
         Weather = WeatherConfig.Realistic, // R4 weather, cold and heat
         Settlements = o.Settlements with { HouseCost = 20, FoodStockPerMember = 10, ParentsFeedChildren = true }, // R3 houses; R7 full stores and parents
         Economy = EconomyConfig.Realistic, // R5 spoilage, prices, migration, abandoned towns
+        Trade = o.Trade with { NeedTrade = true, FoodBuyPerMember = 4, FoodKeepPerMember = 7, CutForSaleEvery = 3, StartingCoins = 250 }, // MKT need-driven trade
         Disease = DiseaseConfig.Realistic, // R6 fever from wounds, carcasses and outbreaks
         Ecology = o.Ecology with { CarcassDecayTicks = 4800 },
         Climate = o.Climate with { WinterGrowthPercent = 60, MinGrowthTemperature = -3 }, // hardy winter forage grows on milder hours
         Resources = o.Resources with { Food = o.Resources.Food with { RegrowIntervalTicks = 240 } },
+        Ranged = RangedConfig.Realistic, // RG: a third of guards shoot a bow, a third a crossbow
     };
 }
 

@@ -94,6 +94,8 @@ public static class EventKinds
     public const int AnimalTamed = 224;
     /// <summary>R1: Actor = sleeper woken early, Reason = 1 woken by a nearby fight.</summary>
     public const int WokeUp = 225;
+    /// <summary>RG: Actor = shooter, Target = target, X/Y = target tile, Reason = <see cref="Weapon"/>, Amount = distance in tiles. Attacked follows.</summary>
+    public const int Shot = 226;
     /// <summary>R2: Actor = guard, Target = threat, Reason = settlement id, Amount = 1 raised.</summary>
     public const int TownAlarm = 230;
     /// <summary>R2: Actor = guard, Target = threat, Reason = settlement id (guard retreated from an outmatching threat).</summary>

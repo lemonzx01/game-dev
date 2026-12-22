@@ -76,6 +76,7 @@ internal sealed class Settlement
     public long AbandonedTick;      // R5: when the last member left (0 = lived in)
     public bool Abandoned => AbandonedTick > 0;
     public bool HousingWanted;      // R3: unsettled adults at the last household pass
+    public bool NoTimber;           // MKT (daily): no trees within reach of the centre; members do not go out for wood
     public readonly List<FarmPlot> Plots = new();
     public readonly SortedDictionary<int, long> BlockedBuyers = new(); // buyer settlement id -> cooldown until tick
     // R2 danger alarm state (persisted via WriteDanger/ReadDangerFrom; included in StateHash)
@@ -160,6 +161,7 @@ public sealed partial class SimulationWorld
         if (best is null) return;
         e.SettlementId = best.Id;
         best.Members++;
+        if (TradeCfg.NeedTrade) marketRevision++; // MKT: food need follows the member count
         e.HomeX = best.X;
         e.HomeY = best.Y;
     }
@@ -239,8 +241,10 @@ public sealed partial class SimulationWorld
             foreach (var p in s.Plots)
                 if (p.Crop >= TownCfg.HarvestMinCrop) return WorkGoal.Harvest;
         if (s.Food < TownCfg.FoodTarget) return WorkGoal.GatherFood;
-        if (s.Wood < TownCfg.WoodTarget) return WorkGoal.GatherWood;
+        // MKT: a town with no trees in reach does not keep sending members after wood (it buys wood and can still export food).
+        if (s.Wood < TownCfg.WoodTarget && !(TradeCfg.NeedTrade && s.NoTimber)) return WorkGoal.GatherWood;
         if (TradeDeal(s) is not null) return WorkGoal.TradeLoad;
+        if (CutForSale(e, s)) return WorkGoal.GatherWood; // MKT
         return WorkGoal.None;
     }
 
@@ -395,6 +399,7 @@ public sealed partial class SimulationWorld
             w.Write(s.FoundedTick);
             w.Write(s.Coins); w.Write(s.Members); w.Write(s.Guards); w.Write(s.TradersOut); w.Write(s.Books);
             w.Write(s.LeanDays); w.Write(s.SpoilRemainder); w.Write(s.AbandonedTick);
+            w.Write(s.NoTimber);
             w.Write((uint)s.Plots.Count);
             foreach (var p in s.Plots) { w.Write(p.Cell); w.Write(p.Crop); w.Write(p.GrowScheduled); }
             w.Write((uint)s.BlockedBuyers.Count);
@@ -422,8 +427,9 @@ public sealed partial class SimulationWorld
             if (s.Coins < 0 || s.Members < 0 || s.Guards < 0 || s.TradersOut < 0 || s.Books is < 0 or > 1000)
                 throw new InvalidDataException("Settlement counters invalid.");
             s.LeanDays = r.ReadInt32(); s.SpoilRemainder = r.ReadInt32(); s.AbandonedTick = r.ReadInt64();
+            s.NoTimber = r.ReadBoolean();
             if (s.LeanDays < 0 || s.SpoilRemainder is < 0 or > 999 || s.AbandonedTick < 0 || s.AbandonedTick > tick
-                || (s.Abandoned && s.Members != 0))
+                || (s.Abandoned && s.Members != 0) || (s.NoTimber && (!TradeCfg.NeedTrade || s.Abandoned)))
                 throw new InvalidDataException("Settlement economy state invalid.");
             if (s.Id != i + 1 || s.Faction is not (Faction.Human or Faction.Demon) || !InBounds(s.X, s.Y)
                 || !TerrainRules.IsPassable(terrain[Cell(s.X, s.Y)]) || s.Food < 0 || s.Wood < 0)
