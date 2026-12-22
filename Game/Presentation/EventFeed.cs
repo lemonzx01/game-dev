@@ -25,6 +25,10 @@ public partial class EventFeed : Label
     }
 
     private int seenGeneration;
+    private (long Tick, long Actor, long Target) lastRanged;
+    private readonly Dictionary<(int Kind, int Reason, long Actor, long Target), long> recentCombat = new();
+    private readonly List<(int Kind, int Reason, long Actor, long Target)> expiredCombat = new();
+    private const long CombatRepeatTicks = 120;
 
     // A load replaces the world: lines about a future that no longer happens would stand above the new ones.
     private void ForgetOldWorld()
@@ -32,6 +36,8 @@ public partial class EventFeed : Label
         if (seenGeneration == bridge.WorldGeneration) return;
         seenGeneration = bridge.WorldGeneration;
         lines.Clear();
+        lastRanged = default;
+        recentCombat.Clear();
         Text = "";
         Visible = false;
     }
@@ -42,11 +48,42 @@ public partial class EventFeed : Label
         bool changed = false;
         if (bridge.LastGap is { } gap) changed |= Add("(เหตุการณ์บางส่วนหายไปเพราะโลกเดินเร็วเกินไป)");
         foreach (var e in bridge.EventsThisFrame)
+        {
+            if (Suppress(e)) continue;
             if (Format(e) is { } line) changed |= Add(line);
+        }
         foreach (var (command, outcome) in bridge.PlayerOutcomesThisFrame)
             if (command is not (PossessCommand or ReleaseCommand or MoveCommand or InteractCommand)) // T020: their own events say it
                 changed |= Add(FormatPlayer(command, outcome));
         if (changed) Text = string.Join("\n", lines);
+    }
+
+    // One Shot (or Firebolt) immediately raises Attacked for the same hit; and repeated blows between the same pair in one
+    // fight would push other news off the feed because the clock advances every couple of ticks.
+    private bool Suppress(in WorldEvent e)
+    {
+        bool ranged = e.Kind == EventKinds.Shot || (e.Kind == EventKinds.SpellCast && e.Reason == (int)Spell.Firebolt);
+        if (ranged) lastRanged = (e.Tick, e.Actor, e.Target);
+        else if (e.Kind == EventKinds.Attacked && lastRanged == (e.Tick, e.Actor, e.Target))
+        {
+            lastRanged = default;
+            return true;
+        }
+        if (!ranged && e.Kind != EventKinds.Attacked) return false;
+        var key = (e.Kind, e.Reason, e.Actor, e.Target);
+        bool repeat = recentCombat.TryGetValue(key, out long prev) && e.Tick >= prev && e.Tick - prev < CombatRepeatTicks;
+        recentCombat[key] = e.Tick;
+        if (recentCombat.Count > 64) PruneCombat(e.Tick);
+        return repeat;
+    }
+
+    private void PruneCombat(long now)
+    {
+        expiredCombat.Clear();
+        foreach (var (key, at) in recentCombat)
+            if (now - at >= CombatRepeatTicks) expiredCombat.Add(key);
+        foreach (var key in expiredCombat) recentCombat.Remove(key);
+        if (recentCombat.Count > 128) recentCombat.Clear();
     }
 
     /// <summary>Host messages (save/load results, refused tool use).</summary>
@@ -96,6 +133,7 @@ public partial class EventFeed : Label
         EventKinds.EntityBorn => Born(e),
         EventKinds.EntityDied => Died(e),
         EventKinds.Attacked => $"{Who(e.Actor)}โจมตี{Who(e.Target)}",
+        EventKinds.Shot => $"{Who(e.Actor)}{Names.Of(PlayerVerb.Shoot, (Weapon)e.Reason)}ใส่{Who(e.Target)}",
         EventKinds.SettlementFounded => $"ก่อตั้งเมือง {Town(e.Target)}",
         EventKinds.HouseBuilt => $"{Who(e.Actor)}สร้างบ้านหลังใหม่เสร็จที่ {Town(e.Target)}",
         EventKinds.TradeSold => $"{Names.Of(Job.Trader, bridge.Details(e.Actor)?.Sex ?? Sex.Unspecified)}{Who(e.Actor)}ขาย{Names.Of((ResourceKind)e.Reason)} {e.Amount} หน่วยให้ {Town(e.Target)}",

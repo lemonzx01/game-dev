@@ -99,6 +99,14 @@ public static class Names
         PlayerVerb.Feed => "ให้อาหารสัตว์", PlayerVerb.Rest => "พัก", PlayerVerb.Shoot => "ยิงธนู", _ => verb.ToString(),
     };
 
+    public static string Of(Weapon weapon) => weapon switch
+    {
+        Weapon.Spear => "หอก", Weapon.Bow => "ธนู", Weapon.Crossbow => "หน้าไม้", _ => "",
+    };
+
+    public static string Of(PlayerVerb verb, Weapon weapon) =>
+        verb == PlayerVerb.Shoot && weapon is Weapon.Bow or Weapon.Crossbow ? $"ยิง{Of(weapon)}" : Of(verb);
+
     /// <summary>Why the world refused a command. Reasons a player cannot meet keep their code, for bug reports.</summary>
     public static string Of(CommandReason reason) => reason switch
     {
@@ -108,6 +116,12 @@ public static class Names
         CommandReason.WrongDiet => "กินสิ่งนี้ไม่ได้", CommandReason.TooClose => "ใกล้เมืองอื่นเกินไป", CommandReason.TooSoon => "ต้องรอสักครู่",
         CommandReason.InvalidTarget => "เป้าหมายไม่อยู่ในระยะแล้ว", CommandReason.NotPossessing => "ออกจากร่างแล้ว",
         _ => $"ทำไม่ได้ ({reason})",
+    };
+
+    public static string Of(PlayerVerb verb, CommandReason reason) => (verb, reason) switch
+    {
+        (PlayerVerb.Shoot, CommandReason.TooSoon) => "กำลังขึ้นสาย",
+        _ => Of(reason),
     };
 
     /// <summary>The same for a command refused before it was queued: its receipt carries the reason as text.</summary>
