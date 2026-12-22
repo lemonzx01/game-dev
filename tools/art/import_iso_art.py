@@ -6,7 +6,7 @@ marks are added, and a sheet is only resampled where it was drawn at another siz
 The parts, one module each, know their sheets: iso_creatures, iso_lying, iso_buildings, iso_ground, iso_seasons.
 
 Output in Game/Assets/Art/iso: iso_atlas.png and iso_atlas.json (name -> region and anchor, the pixel placed on the world
-point: a creature's feet, the middle of something lying, a building's front corner, the foot of a tree), and
+point: the middle between a creature's feet, the middle of something lying, a building's front corner, the foot of a tree), and
 iso_ground.png, the SURFACES one below the other, each a picture that repeats in x and y.
 Deterministic, Pillow + NumPy only. Run: python tools/art/import_iso_art.py [preview folder]
 """
@@ -30,7 +30,7 @@ OUT = ROOT / 'Game/Assets/Art/iso'
 PARTS = [iso_buildings, iso_creatures, iso_ground, iso_lying]
 SURFACES = ['ground_grass', 'ground_forest', 'ground_rock', 'ground_snow', 'ground_shallow', 'ground_deep', 'ground_farmland']  # terrain.gdshader
 WIDTH = 2048
-GAP = 8  # px between sprites, so that the smaller mipmaps used when zoomed out do not mix neighbours
+GAP = 8  # px between sprites: down to mipmap 3 no texel mixes two neighbours, at 4, for the widest zoom, a few at the edge do
 
 
 def build():
@@ -103,7 +103,7 @@ def main():
     Image.fromarray(np.vstack(ground), 'RGBA').save(OUT / 'iso_ground.png')
     atlas, meta = pack(sprites)
     Image.fromarray(atlas, 'RGBA').save(OUT / 'iso_atlas.png')
-    (OUT / 'iso_atlas.json').write_text(json.dumps({'sprites': meta}, indent=1) + '\n', encoding='utf-8', newline='\n')
+    (OUT / 'iso_atlas.json').write_text(json.dumps({'shadows': iso_creatures.shadows(sprites), 'sprites': meta}, indent=1) + '\n', encoding='utf-8', newline='\n')
     print(f'{len(meta)} sprites, atlas {atlas.shape[1]}x{atlas.shape[0]}')
     if len(sys.argv) > 1: preview(sprites, Path(sys.argv[1]))
 

@@ -29,6 +29,7 @@ public partial class MapRenderer : Node2D
     private ObserverController? observer;
     private Texture2D iso = null!;
     private readonly Dictionary<string, (Rect2 Region, Vector2 Anchor)> atlas = [];
+    private readonly Dictionary<string, float> shadowRadius = []; // by look, in world units: takes in all its feet
     private TileMapLayer ground = null!;
     private int builtRevision = -1;
     private bool cameraPlaced;
@@ -65,7 +66,9 @@ public partial class MapRenderer : Node2D
         bridge = GetNode<SimulationBridge>(BridgePath);
         observer = GetNodeOrNull<ObserverController>(ObserverPath);
         iso = GD.Load<Texture2D>("res://Assets/Art/iso/iso_atlas.png");
-        var sprites = GD.Load<Json>("res://Assets/Art/iso/iso_atlas.json").Data.AsGodotDictionary()["sprites"].AsGodotDictionary();
+        var data = GD.Load<Json>("res://Assets/Art/iso/iso_atlas.json").Data.AsGodotDictionary();
+        foreach (var (look, radius) in data["shadows"].AsGodotDictionary()) shadowRadius[look.AsString()] = radius.AsSingle() * Iso.ArtPixel;
+        var sprites = data["sprites"].AsGodotDictionary();
         foreach (var (name, value) in sprites)
         {
             var s = value.AsGodotDictionary();
@@ -95,6 +98,8 @@ public partial class MapRenderer : Node2D
             var screen = GetViewportRect().Size;
             float span = map.Width + map.Height;
             control.MinZoom = Mathf.Min(control.MinZoom, Mathf.Min(screen.X / (span * Iso.TileW / 2f), screen.Y / (span * Iso.TileH / 2f)));
+            // One of the wheel's own steps, or every step after a stop there would miss the zooms at which art is sharp.
+            control.MinZoom = StartZoom * Mathf.Pow(2, Mathf.Floor(4 * Mathf.Log(control.MinZoom / StartZoom) / Mathf.Log(2) + 0.001f) / 4);
         }
     }
 
@@ -148,7 +153,7 @@ public partial class MapRenderer : Node2D
     private readonly HashSet<int> townWoods = []; // cells within a town's reach: no giant trees there (SizeClass)
     private readonly record struct Scenery(Vector2 Feet, string Kind, int Cell, uint Hash) { public string Name { get; init; } = Kind; } // Name: as dressed for the season
     private readonly HashSet<int> occupied = []; // house and plot cells in view this frame: no scenery on them
-    private readonly HashSet<int> nodeFront = []; // zoomed out: cells whose scenery is redrawn over a resource node
+    private readonly HashSet<int> plantCells = []; // cells with the tree, stump or bush of a resource node in the middle
     private const int TownClearing = 3;          // cells around a town centre kept free of scenery (fields, houses)
 
     // ---- Ground marks (GroundMarks: soil, fences, paths, yards), rebuilt when towns, houses or plots change ----
@@ -199,7 +204,7 @@ public partial class MapRenderer : Node2D
     public IEnumerable<(int Cell, string Name)> DecorItems { get { foreach (var d in decor) yield return (d.Cell, d.Name); } }
     // Zoomed in, scenery is depth-sorted with creatures each frame (someone can walk behind a tree). Zoomed out there are
     // thousands of trees and creatures are a few pixels tall, so scenery is drawn once into FarScenery instead.
-    private const float NearZoom = 0.75f;
+    private const float NearZoom = 0.5f; // between two wheel steps: 0.56 and 0.47
     private Node2D shadowLayer = null!, farScenery = null!;
     private Texture2D shadow = null!;
     public bool SceneryBaked => farScenery.Visible;
@@ -226,14 +231,51 @@ public partial class MapRenderer : Node2D
 
     private void DrawFarScenery()
     {
-        foreach (var d in decor) farScenery.DrawTextureRectRegion(iso, Placed(d.Name, d.Feet), atlas[d.Name].Region);
+        // Trees and bushes of resource nodes stand among the scenery, so all are drawn in one order, back to front.
+        var plants = new List<(Vector2 Feet, string Name)>();
+        foreach (var n in nodes)
+            if (n.Kind is ResourceKind.Food or ResourceKind.Wood) plants.Add((Iso.Feet(n.X, n.Y), ResourceSprite(n)));
+        plants.Sort((a, b) => a.Feet.Y != b.Feet.Y ? a.Feet.Y.CompareTo(b.Feet.Y) : a.Feet.X.CompareTo(b.Feet.X));
+        foreach (var (feet, name) in plants)
+            if (name != "stump") DrawShadowOn(farScenery, feet, ShadowUnder(name));
+        int next = 0;
+        void Draw(string name, Vector2 feet) => farScenery.DrawTextureRectRegion(iso, Placed(name, feet), atlas[name].Region);
+        foreach (var d in decor)
+        {
+            for (; next < plants.Count && plants[next].Feet.Y <= d.Feet.Y; next++) Draw(plants[next].Name, plants[next].Feet);
+            Draw(d.Name, d.Feet);
+        }
+        for (; next < plants.Count; next++) Draw(plants[next].Name, plants[next].Feet);
     }
 
-    // A tree's shadow is narrower than its crown; a boulder's as wide as the stone.
-    private float ShadowUnder(string name) => WidthOf(name) * (name == "boulders" ? 0.5f : 0.36f);
+    // Felled, grown again, picked or changed with the season: the baked layer shows it at the next tick.
+    private int plantsDrawn;
 
-    private void DrawShadowOn(CanvasItem canvas, Vector2 feet, float radius) =>
-        canvas.DrawTextureRect(shadow, new Rect2(feet + new Vector2(Mathf.Min(radius * 0.35f, 6) - radius, 1 - radius / 2), new Vector2(radius * 2, radius)), false);
+    private void RefreshNodes()
+    {
+        if (nodesTick == bridge.Snapshot.Tick) return;
+        nodesTick = bridge.Snapshot.Tick;
+        nodes = bridge.ResourceNodes();
+        plantCells.Clear();
+        foreach (var n in nodes)
+            if (n.Kind is ResourceKind.Food or ResourceKind.Wood) plantCells.Add(n.Y * bridge.Map.Width + n.X);
+        if (!farScenery.Visible) return;
+        var now = new System.HashCode();
+        foreach (var n in nodes)
+            if (n.Kind is ResourceKind.Food or ResourceKind.Wood) now.Add(ResourceSprite(n));
+        if (now.ToHashCode() == plantsDrawn) return;
+        plantsDrawn = now.ToHashCode();
+        farScenery.QueueRedraw();
+    }
+
+    // A tree's shadow is narrower than its crown; what is low has one as wide as itself.
+    private float ShadowUnder(string name) => WidthOf(name) * (name.StartsWith("oak") || name.StartsWith("pine") ? 0.36f : 0.5f);
+
+    // Right under what casts it, with nothing between the feet and the shadow: moved aside, as it once was, it makes people
+    // and animals look as if they float (owner, 2026-12-22).
+    private void DrawShadowOn(CanvasItem canvas, Vector2 middle, float radius) => canvas.DrawTextureRect(shadow, ShadowRect(middle, radius), false);
+
+    private static Rect2 ShadowRect(Vector2 middle, float radius) => new(middle - new Vector2(radius, radius / 2), new Vector2(radius * 2, radius));
 
     // A building's shadow falls from the foot of its right wall, away from the light, the further the taller it is. It is
     // drawn just after the building, so that it falls on the crops beside it too.
@@ -245,7 +287,8 @@ public partial class MapRenderer : Node2D
         float reach = Mathf.Max(0, atlas[name].Region.Size.Y - 80) * 0.0026f; // in cells; 80: about how deep the ground plan is
         cast[0] = Iso.ToWorld(x + Wall, y + Wall); cast[1] = Iso.ToWorld(x + Wall + reach, y + Wall - reach * 0.4f);
         cast[2] = Iso.ToWorld(x + Wall + reach, y + 1 - Wall - reach * 0.4f); cast[3] = Iso.ToWorld(x + Wall, y + 1 - Wall);
-        DrawColoredPolygon(cast, ShadowColor);
+        float dark = DayNightTint.LampStrength((float)bridge.Snapshot.Time.TickOfDay / bridge.TicksPerDay); // no sun, no shadow
+        if (dark < 1) DrawColoredPolygon(cast, ShadowColor with { A = ShadowColor.A * (1 - dark) });
     }
 
     private void PlaceDecor(MapView map)
@@ -295,11 +338,13 @@ public partial class MapRenderer : Node2D
     // Nothing in the simulation depends on it.
     private static readonly string[] AutumnTones = ["orange", "red", "yellow"];
     private const float TurnShare = 0.4f; // of a season, until the last tree has turned
-    private long dressedFor = -1;
+    private long dressedFor = -1, snowTick = -1;
 
     private void DressForSeason(bool force)
     {
         var time = bridge.Snapshot.Time;
+        if (force || time.Tick != snowTick) (ground.Material as ShaderMaterial)?.SetShaderParameter("snow_cover", SnowCover());
+        snowTick = time.Tick;
         long moment = time.Tick / (bridge.TicksPerDay / 8);
         if (!force && moment == dressedFor) return;
         dressedFor = moment;
@@ -312,7 +357,6 @@ public partial class MapRenderer : Node2D
             changed = true;
         }
         if (changed) farScenery.QueueRedraw();
-        (ground.Material as ShaderMaterial)?.SetShaderParameter("snow_cover", SnowCover());
     }
 
     /// <summary>How far the season has come, from 0 to 1.</summary>
@@ -480,7 +524,8 @@ public partial class MapRenderer : Node2D
         if (builtRevision != bridge.MapRevision) BuildTerrain();
         else UpdateMarks(force: false);
         float zoom = GetViewport().GetCamera2D()?.Zoom.X ?? 1f;
-        farScenery.Visible = zoom < NearZoom;
+        if (farScenery.Visible != zoom < NearZoom) (farScenery.Visible, nodesTick) = (zoom < NearZoom, -1);
+        RefreshNodes();
         DressForSeason(force: false);
         // Drawn pixels stay hard-edged from one screen pixel each upwards; below that several share one and are averaged. Down
         // to two by two the plain picture still does that, and sharper than its mipmaps.
@@ -489,6 +534,7 @@ public partial class MapRenderer : Node2D
         foreach (var e in bridge.EventsThisFrame)
             if (e.Kind is EventKinds.Shot or EventKinds.EntityAte or EventKinds.EntityDrank or EventKinds.Harvested or EventKinds.Gathered) acts[e.Actor] = (e.Tick, e.Kind);
         UpdateMotion((float)delta);
+        FaceTheirFoes();
         if (!cameraPlaced && bridge.Settlements() is { Count: > 0 } towns) // towns appear on the first tick
         {
             GetViewport().GetCamera2D()!.Position = Iso.Feet(towns[0].X, towns[0].Y);
@@ -522,7 +568,18 @@ public partial class MapRenderer : Node2D
     {
         if (InBedAtHome(row)) return HomeDepth(row.X, row.Y);
         var feet = DrawnFeet(row);
-        return row.VisualKey != SpeciesCatalog.Dragon && BuildingAt(feet) is { } cell ? HomeDepth(cell.X, cell.Y) : feet.Y;
+        return IndoorsAt(row) is { } cell ? HomeDepth(cell.X, cell.Y) : feet.Y;
+    }
+
+    private float DepthOf(Body b) => homes.Contains(b.Cell) ? HomeDepth(b.X, b.Y) : b.At.Y;
+
+    /// <summary>The cell of the building a creature is walking through (null: none). Going from one place in front of its walls
+    /// to another only cuts its front corner, and is not indoors; the dragon is too big for any.</summary>
+    public Vector2I? IndoorsAt(EntityRow row)
+    {
+        if (row.VisualKey == SpeciesCatalog.Dragon || BuildingAt(DrawnFeet(row)) is not { } cell) return null;
+        float middle = Iso.Feet(cell.X, cell.Y).Y;
+        return motion.TryGetValue(row.Id.Value, out var m) && m.From.Y > middle && m.Goal.Y > middle ? null : cell;
     }
 
     /// <summary>The cell of the building whose walls stand around a world point (null: open ground).</summary>
@@ -548,15 +605,14 @@ public partial class MapRenderer : Node2D
         if (snapshot is null)
             return;
         view = (GetGlobalTransformWithCanvas().AffineInverse() * GetViewportRect()).Grow(160); // tall sprites reach in
-        items.Clear(); rows.Clear(); plots.Clear(); houses.Clear(); towns.Clear(); occupied.Clear();
+        items.Clear(); rows.Clear(); plots.Clear(); houses.Clear(); towns.Clear(); occupied.Clear(); standing.Clear();
 
-        if (nodesTick != snapshot.Tick) { nodes = bridge.ResourceNodes(); nodesTick = snapshot.Tick; }
-        for (int i = 0; i < nodes.Count; i++)
+        for (int i = 0; i < nodes.Count && !farScenery.Visible; i++)
             if (nodes[i].Kind is ResourceKind.Food or ResourceKind.Wood && InView(Iso.Feet(nodes[i].X, nodes[i].Y)))
                 items.Add(new Item(Iso.Feet(nodes[i].X, nodes[i].Y).Y, ItemKind.Resource, i, nodes[i].Y * 65536L + nodes[i].X));
-        // Soft shadows under standing trees (scenery shadows are in SceneryShadows): light comes from the upper left.
+        // Shadows under standing trees and berry bushes (scenery shadows are in SceneryShadows).
         foreach (var item in items)
-            if (nodes[item.Index].Kind == ResourceKind.Wood && nodes[item.Index].Amount > 0)
+            if (nodes[item.Index].Kind == ResourceKind.Food || nodes[item.Index].Amount > 0)
                 DrawShadowOn(this, Iso.Feet(nodes[item.Index].X, nodes[item.Index].Y), ShadowUnder(ResourceSprite(nodes[item.Index])));
 
         foreach (var town in bridge.Settlements())
@@ -588,28 +644,14 @@ public partial class MapRenderer : Node2D
             if (InView(marks.Fences[i].Mid))
                 items.Add(new Item(marks.Fences[i].SortY, ItemKind.Fence, i, i));
 
-        // Zoomed out, scenery comes from the baked layer, under everything drawn here. A tree from a Wood or Food node
-        // would then cover baked trees standing in front of it, so scenery on a node's cell and the cells in front of it is
-        // drawn again here, sorted, over the baked copy.
-        if (farScenery.Visible)
-        {
-            nodeFront.Clear();
-            int mw = bridge.Map.Width;
-            foreach (var item in items)
-                if (item.Kind == ItemKind.Resource)
-                {
-                    var n = nodes[item.Index];
-                    nodeFront.Add(n.Y * mw + n.X); nodeFront.Add(n.Y * mw + n.X + 1);
-                    nodeFront.Add((n.Y + 1) * mw + n.X); nodeFront.Add((n.Y + 1) * mw + n.X + 1);
-                }
-        }
-        for (int i = 0; i < decor.Count; i++)
-            if (InView(decor[i].Feet) && !occupied.Contains(decor[i].Cell) && (!farScenery.Visible || nodeFront.Contains(decor[i].Cell)))
+        // Zoomed out, trees and other scenery come from the baked layer, under everything drawn here.
+        for (int i = 0; i < decor.Count && !farScenery.Visible; i++)
+            if (InView(decor[i].Feet) && !occupied.Contains(decor[i].Cell))
                 items.Add(new Item(decor[i].Feet.Y, ItemKind.Decor, i, i));
 
         for (int i = 0; i < bodies.Count; i++)
             if (InView(bodies[i].At))
-                items.Add(new Item(homes.Contains(bodies[i].Cell) ? HomeDepth(bodies[i].X, bodies[i].Y) : bodies[i].At.Y, ItemKind.Body, i, bodies[i].Id));
+                items.Add(new Item(DepthOf(bodies[i]), ItemKind.Body, i, bodies[i].Id));
 
         foreach (var chunk in snapshot.Chunks)
             foreach (EntityRow row in chunk)
@@ -655,6 +697,9 @@ public partial class MapRenderer : Node2D
         // On a button or a panel the mouse points at that, not at the house behind it.
         pointer = PointerOverride ?? (GetViewport().GuiGetHoveredControl() is null ? GetGlobalMousePosition() : Vector2.Inf);
         hidden = observer?.SelectedRow() is { } row ? (DrawnFeet(row), DepthOf(row)) : null;
+        if (hidden is null && observer is { SelectedId: not 0 })
+            foreach (var b in bodies)
+                if (b.Id == observer.SelectedId && BodySprite(b) is not null) hidden = (b.At, DepthOf(b));
     }
 
     /// <summary>Whether something drawn from this sprite with its foot at a point should be thin now.</summary>
@@ -690,7 +735,7 @@ public partial class MapRenderer : Node2D
         DrawSetTransform(Vector2.Zero, 0, Vector2.One);
     }
 
-    private static readonly Color ShadowColor = new(0.04f, 0.07f, 0.03f, 0.32f); // flat 2:1 ellipse, shifted lower right
+    private static readonly Color ShadowColor = new(0.04f, 0.07f, 0.03f, 0.32f); // of a flat 2:1 ellipse
 
     // Trees worth felling (never a sapling), stumps and berry bushes, the base on the cell centre. Never mirrored: the art is
     // lit from the upper left like everything else.
@@ -711,7 +756,9 @@ public partial class MapRenderer : Node2D
     {
         var corner = Iso.ToWorld(p.X + 1, p.Y + 1);
         if (p.Crop <= 0) return; // bare soil: the ground shader paints the furrows (GroundMarks)
-        DrawAtlas(p.Crop < 3 ? "crop_young" : p.Crop < 7 ? "crop_tall" : "crop_ripe", corner);
+        string crop = p.Crop < 3 ? "crop_young" : p.Crop < 7 ? "crop_tall" : "crop_ripe";
+        if (p.Crop >= 3) standing[p.Y * bridge.Map.Width + p.X] = crop;
+        DrawAtlas(crop, corner);
     }
 
     // A finished house has one of the atlas's styles (fixed per cell) and is a ruin once the town is abandoned; a building
@@ -862,13 +909,14 @@ public partial class MapRenderer : Node2D
     private sealed class Motion
     {
         public Vector2 Cell;       // the cell the simulation has it on
-        public Vector2 Pos, Goal;  // world px: where its feet are drawn, and where they are going
+        public Vector2 Pos, From, Goal;  // world px: where its feet are drawn, where they set out from and where they are going
         public float Speed;        // px per second
         public bool Back, Mirrored;
         public bool Moved;         // took part of a step this frame
         public int Slot = -1;
         public bool Shared;        // the cell was full: its slot is someone else's
         public long SeenTick;
+        public long Arrived = -1;  // when it last came to a stand
     }
 
     private readonly Dictionary<long, Motion> motion = [];
@@ -912,7 +960,20 @@ public partial class MapRenderer : Node2D
         {
             var was = m.Pos;
             m.Pos = was.MoveToward(m.Goal, m.Speed * delta);
+            if (was != m.Goal && m.Pos == m.Goal) m.Arrived = bridge.Snapshot.Tick;
             m.Moved = m.Pos != was;
+        }
+    }
+
+    // Whoever strikes, shoots or casts turns to the one it is aimed at, and stays so until its next step.
+    private void FaceTheirFoes()
+    {
+        foreach (var e in bridge.EventsThisFrame)
+        {
+            if (e.Kind is not (EventKinds.Shot or EventKinds.Attacked or EventKinds.SpellCast) || !motion.TryGetValue(e.Actor, out var m)) continue;
+            var towards = Iso.ScreenStep(e.X - m.Cell.X, e.Y - m.Cell.Y);
+            if (towards.Y != 0) m.Back = towards.Y < 0;
+            if (towards.X != 0) m.Mirrored = towards.X < 0;
         }
     }
 
@@ -929,9 +990,11 @@ public partial class MapRenderer : Node2D
             {
                 var m = motion[row.Id.Value];
                 var goal = Iso.Feet(m.Cell.X, m.Cell.Y) + PlacesOn(row.Y * bridge.Map.Width + row.X)[m.Slot];
-                if (m.Speed == 0 || m.Pos.DistanceTo(goal) > 3 * Iso.TileW) m.Pos = goal; // new, or a load or long catch-up: no sliding across the map
+                if (m.Shared) goal += new Vector2(row.Id.Value % 2 == 0 ? 6 : -6, 2.5f); // two on one place: both can be seen
+                if (m.Speed == 0 || m.Pos.DistanceTo(goal) > 3 * Iso.TileW) m.Pos = m.From = goal; // new, or a load or long catch-up: no sliding across the map
                 else if (m.Goal == goal) continue;
                 int ticks = bridge.Species.TryGetValue(row.VisualKey, out var species) ? species.MoveTicksPerTile : 1;
+                m.From = m.Pos;
                 m.Goal = goal;
                 m.Speed = Mathf.Max(1f, m.Pos.DistanceTo(goal)) / (ticks * tick * StepSlack);
             }
@@ -946,7 +1009,10 @@ public partial class MapRenderer : Node2D
     // (IsHouseSite), so these places are always open ground.
     private static readonly Vector2[] Doorsteps = [new(18.5f, 12), new(-18.5f, 12), new(0, 21), new(9, 17), new(-9, 17), new(28, 7), new(-28, 7)];
 
-    private Vector2[] PlacesOn(int cell) => buildings.Contains(cell) ? Doorsteps : Slots;
+    // On the cell of a tree, a stump or a bush: beside it and in front, not in the middle of its leaves.
+    private static readonly Vector2[] ByPlant = [new(-14, 7), new(14, 7), new(0, 11.5f), new(-24, 2), new(24, 2), new(-7, 10), new(7, 10)];
+
+    private Vector2[] PlacesOn(int cell) => buildings.Contains(cell) ? Doorsteps : plantCells.Contains(cell) ? ByPlant : Slots;
     public static int SlotCount => Slots.Length;
     private readonly Dictionary<Vector2, int> slotsTaken = []; // bit per slot, by cell
 
@@ -980,6 +1046,9 @@ public partial class MapRenderer : Node2D
     /// <summary>World pixel of a creature's feet where it is drawn now.</summary>
     public Vector2 DrawnFeet(EntityRow row) => motion.TryGetValue(row.Id.Value, out var m) ? m.Pos : Iso.Feet(row.X, row.Y);
 
+    /// <summary>The same by id, for what is aimed at a creature (null: not drawn).</summary>
+    public Vector2? DrawnFeet(long id) => motion.TryGetValue(id, out var m) ? m.Pos : null;
+
     private static int Hash(long id) => (int)(((ulong)id * 2654435761UL >> 7) & 0x7fffffff);
 
     // Eating, drinking, harvesting, felling and shooting each take a single tick in the simulation, reported by an event, and
@@ -999,7 +1068,9 @@ public partial class MapRenderer : Node2D
             // The bow or crossbow has just gone off, or the crossbow is being loaded again (24 ticks).
             if (act.Kind == EventKinds.Shot && look is "archer" or "crossbow")
             {
-                if (since < 3) return "shoot";
+                // Whoever loosed on the last of a step shows it on arrival.
+                long still = motion.TryGetValue(row.Id.Value, out var m) && m.Arrived > act.Tick ? m.Arrived : act.Tick;
+                if (since < HoldTicks && bridge.Snapshot.Tick - still < 3) return "shoot";
                 if (look == "crossbow" && since < 20) return "reload";
             }
             else if (since < HoldTicks)
@@ -1036,7 +1107,7 @@ public partial class MapRenderer : Node2D
     // A body lies where it fell for as long as the simulation keeps it (CarcassDecayTicks): the snapshot shows the dead on
     // one tick only, so they come from the history of deaths, which a loaded world has too. What is left of it follows the
     // meat on its cell. Eaten up, animals leave their bones and people nothing.
-    private readonly record struct Body(long Id, string? Look, int Meat, int X, int Y, int Cell, Vector2 At, bool Mirrored, long Died);
+    private readonly record struct Body(long Id, string? Look, int Meat, int X, int Y, int Cell, Vector2 At, bool Mirrored, long Died, bool Eaten = false);
     private readonly List<Body> bodies = [];
     private readonly Dictionary<int, int> meatAtFirst = []; // by cell, of the bodies on it: the simulation keeps one heap of meat per cell
     private long historyCursor;
@@ -1051,6 +1122,8 @@ public partial class MapRenderer : Node2D
     {
         int keep = bridge.CarcassDecayTicks;
         int changed = bodies.RemoveAll(b => now - b.Died >= keep);
+        for (int i = 0; i < bodies.Count; i++) // before new meat falls on the same cell, which is not theirs
+            if (!bodies[i].Eaten && bridge.CarcassMeat(bodies[i].X, bodies[i].Y) == 0) { bodies[i] = bodies[i] with { Eaten = true }; changed++; }
         for (var page = bridge.History(historyCursor, 256); page.Status == PageStatus.Ok; page = bridge.History(historyCursor, 256))
         {
             historyCursor = page.NextCursor;
@@ -1060,7 +1133,7 @@ public partial class MapRenderer : Node2D
         }
         if (changed == 0) return;
         meatAtFirst.Clear();
-        foreach (var b in bodies) meatAtFirst[b.Cell] = meatAtFirst.GetValueOrDefault(b.Cell) + b.Meat;
+        foreach (var b in bodies) if (!b.Eaten) meatAtFirst[b.Cell] = meatAtFirst.GetValueOrDefault(b.Cell) + b.Meat;
     }
 
     private void AddBody(WorldEvent e)
@@ -1077,7 +1150,7 @@ public partial class MapRenderer : Node2D
     private DrawnSprite? BodySprite(Body b)
     {
         if (b.Look is null) return null;
-        int left = bridge.CarcassMeat(b.X, b.Y);
+        int left = b.Eaten ? 0 : bridge.CarcassMeat(b.X, b.Y);
         if (left == 0) return atlas.ContainsKey($"{b.Look}_bones") ? Pose($"{b.Look}_bones", b.Mirrored) : null;
         return left * 3 < meatAtFirst[b.Cell] * 2 && atlas.ContainsKey($"{b.Look}_eaten") ? Pose($"{b.Look}_eaten", b.Mirrored) : LyingSprite(b.Look, "dead", b.Mirrored);
     }
@@ -1100,9 +1173,30 @@ public partial class MapRenderer : Node2D
             DrawRect(new Rect2(at - new Vector2(6, 12), new Vector2(12, 12)), PlaceholderColor);
             return;
         }
-        if (!Lying(row)) DrawShadowOn(this, at, width * (look == "dragon" ? 0.36f : 0.5f)); // the dragon's tail and head reach far past its feet
+        float wheat = Lying(row) ? 0 : CropHeight(at, sprite.Region.Size.X * sprite.Scale * 0.3f);
+        if (wheat == 0 && ShadowOf(row) is { } under) DrawTextureRect(shadow, under, false);
+        // The wheat in front hides the legs up to its height, but no small animal by more than half.
+        if (wheat > 0) sprite = sprite with { Region = sprite.Region.GrowSide(Side.Bottom, -(sprite.Region.Size.Y - sprite.Anchor.Y + Mathf.Round(Mathf.Min(wheat / sprite.Scale, sprite.Anchor.Y * 0.45f)))) };
         DrawSprite(sprite, at, Colors.White);
     }
+
+    private readonly Dictionary<int, string> standing = []; // the crop on each plot in view that is tall enough to wade through
+
+    // How high the crop stands around a place, in world px: 0 beside a field and at its edge.
+    private float CropHeight(Vector2 at, float reach)
+    {
+        string? crop = null;
+        for (int side = -1; side <= 1; side++)
+        {
+            var cell = Iso.CellAt(at + new Vector2(side * reach, 0));
+            if (!standing.TryGetValue(cell.Y * bridge.Map.Width + cell.X, out crop)) return 0;
+        }
+        return atlas[crop!].Region.Size.Y * Iso.ArtPixel - Iso.TileH;
+    }
+
+    /// <summary>The world rectangle of the round shadow someone up and about stands in (null: lying down; acceptance).</summary>
+    public Rect2? ShadowOf(EntityRow row) =>
+        !Lying(row) && LookOf(row) is { } look && shadowRadius.TryGetValue(look, out float radius) ? ShadowRect(PlaceOf(row), radius) : null;
 
     private void DrawRing(Vector2 at, float radius)
     {
@@ -1133,7 +1227,11 @@ public partial class MapRenderer : Node2D
         if (Lying(row)) return LyingSprite(look, row.LifeState == LifeStates.Dead ? "dead" : "sleep", mirrored);
         // At high speed a whole step fits in one frame, so having moved counts as well as having some way to go.
         bool moving = m is not null && (m.Moved || m.Pos.DistanceSquaredTo(m.Goal) > 0.25f);
-        string name = $"{look}_{(m is { Back: true } ? "back" : "front")}_{Column(row, look, moving)}";
+        bool back = m is { Back: true };
+        // Builders work on the wall behind them on the screen, not on the air in front of them.
+        if (!moving && m is { Slot: >= 0 } && (ActionKind)row.Action == ActionKind.Work && buildings.Contains(row.Y * bridge.Map.Width + row.X))
+            (back, mirrored) = (true, Doorsteps[m.Slot].X > 0);
+        string name = $"{look}_{(back ? "back" : "front")}_{Column(row, look, moving)}";
         if (!atlas.ContainsKey(name))
         {
             FallbackFrames++; // a frame the atlas lacks: counted so the acceptance can prove none is missing

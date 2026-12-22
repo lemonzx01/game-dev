@@ -4,16 +4,16 @@
 
 These sheets have no reference villager and are drawn with small pixels (about 2 image px each), so one texel covers
 several image px. The scale of each sprite is image px per texel (the grid is image size / that number). Two steps differ
-from iso_common.native + rgba, because those lose detail here:
-- clean() removes the magenta at full image size and only in the rim. rgba() also repairs pixels inside the art, which
-  puts dark specks into red skin, belts and roof timber.
+from the other modules, because theirs lose detail here:
+- clean() removes the magenta at full image size and only in the rim. A repair inside the art too would put dark specks
+  into red skin, belts and roof timber.
 - shrink() gives a texel the colour of the larger of its two colour groups (dark line or light surface), not a blend of
   both, so the thin drawn outlines stay lines when two or more drawn pixels fall on one texel.
 """
 from pathlib import Path
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 
 import iso_common as iso
 
@@ -169,11 +169,21 @@ def without_helmet(rgb):
     return rgb
 
 
+def without_antlers(rgb):
+    """The living deer has no antlers (09-deer), the three dead ones of this sheet do. They stand clear of the head."""
+    im = Image.fromarray(rgb)
+    for dx in (0, 448, 896):
+        ImageDraw.Draw(im).polygon([(x + dx, y) for x, y in ((2, 190), (2, 251), (62, 251), (72, 243), (78, 240), (92, 231),
+                                    (100, 218), (108, 190), (108, 150), (60, 150))], fill=tuple(int(v) for v in MAGENTA))
+    return np.asarray(im)
+
+
 def build(src: Path):
     sprites = {}
     for sheet, (cuts, kind, ink) in SHEETS.items():
         image = np.asarray(Image.open(Path(src) / f'{sheet}.png').convert('RGB'))
         if sheet == '13-lying': image = without_helmet(image)
+        if sheet == '14-carcasses': image = without_antlers(image)
         for name, (k, (x0, y0, x1, y1), (ax, ay)) in cuts.items():
             # the ruins stand on dirt that is mixed with magenta, and magenta shows between the ribs
             a = clean(image[y0:y1, x0:x1], pinks=kind == 'building' or name in BONES)

@@ -1,4 +1,23 @@
 {
+ "shadows": {
+  "archer": 14,
+  "child": 10,
+  "crossbow": 13,
+  "deer": 20,
+  "demon": 11,
+  "demonchild": 9,
+  "dragon": 120,
+  "fawn": 14,
+  "guard": 13,
+  "human": 13,
+  "kit": 8,
+  "lamb": 11,
+  "pup": 12,
+  "rabbit": 10,
+  "sheep": 18,
+  "tamewolf": 19,
+  "wolf": 19
+ },
  "sprites": {
   "archer_back_aim": {
    "x": 1341,
@@ -6,7 +25,7 @@
    "w": 38,
    "h": 64,
    "ax": 13,
-   "ay": 63,
+   "ay": 61,
    "kind": "creature"
   },
   "archer_back_idle": {
@@ -15,7 +34,7 @@
    "w": 30,
    "h": 58,
    "ax": 17,
-   "ay": 57,
+   "ay": 55,
    "kind": "creature"
   },
   "archer_back_shoot": {
@@ -24,7 +43,7 @@
    "w": 35,
    "h": 53,
    "ax": 14,
-   "ay": 52,
+   "ay": 50,
    "kind": "creature"
   },
   "archer_back_walk_0": {
@@ -33,7 +52,7 @@
    "w": 30,
    "h": 58,
    "ax": 16,
-   "ay": 57,
+   "ay": 55,
    "kind": "creature"
   },
   "archer_back_walk_1": {
@@ -42,7 +61,7 @@
    "w": 30,
    "h": 57,
    "ax": 16,
-   "ay": 56,
+   "ay": 54,
    "kind": "creature"
   },
   "archer_back_walk_2": {
@@ -51,7 +70,7 @@
    "w": 31,
    "h": 59,
    "ax": 17,
-   "ay": 58,
+   "ay": 56,
    "kind": "creature"
   },
   "archer_back_walk_3": {
@@ -60,7 +79,7 @@
    "w": 29,
    "h": 59,
    "ax": 17,
-   "ay": 58,
+   "ay": 56,
    "kind": "creature"
   },
   "archer_front_aim": {
@@ -69,7 +88,7 @@
    "w": 38,
    "h": 59,
    "ax": 13,
-   "ay": 58,
+   "ay": 56,
    "kind": "creature"
   },
   "archer_front_idle": {
@@ -78,7 +97,7 @@
    "w": 30,
    "h": 59,
    "ax": 13,
-   "ay": 58,
+   "ay": 56,
    "kind": "creature"
   },
   "archer_front_shoot": {
@@ -87,7 +106,7 @@
    "w": 41,
    "h": 51,
    "ax": 15,
-   "ay": 50,
+   "ay": 48,
    "kind": "creature"
   },
   "archer_front_walk_0": {
@@ -95,8 +114,8 @@
    "y": 981,
    "w": 31,
    "h": 58,
-   "ax": 12,
-   "ay": 57,
+   "ax": 13,
+   "ay": 55,
    "kind": "creature"
   },
   "archer_front_walk_1": {
@@ -104,8 +123,8 @@
    "y": 981,
    "w": 31,
    "h": 59,
-   "ax": 12,
-   "ay": 58,
+   "ax": 13,
+   "ay": 56,
    "kind": "creature"
   },
   "archer_front_walk_2": {
@@ -113,8 +132,8 @@
    "y": 981,
    "w": 31,
    "h": 59,
-   "ax": 12,
-   "ay": 58,
+   "ax": 13,
+   "ay": 56,
    "kind": "creature"
   },
   "archer_front_walk_3": {
@@ -122,8 +141,8 @@
    "y": 981,
    "w": 31,
    "h": 60,
-   "ax": 12,
-   "ay": 59,
+   "ax": 13,
+   "ay": 57,
    "kind": "creature"
   },
   "berry_autumn": {
@@ -177,7 +196,7 @@
    "w": 19,
    "h": 44,
    "ax": 10,
-   "ay": 43,
+   "ay": 41,
    "kind": "creature"
   },
   "child_back_walk_0": {
@@ -186,7 +205,7 @@
    "w": 25,
    "h": 43,
    "ax": 12,
-   "ay": 42,
+   "ay": 40,
    "kind": "creature"
   },
   "child_back_walk_1": {
@@ -195,7 +214,7 @@
    "w": 24,
    "h": 44,
    "ax": 12,
-   "ay": 43,
+   "ay": 41,
    "kind": "creature"
   },
   "child_back_walk_2": {
@@ -204,7 +223,7 @@
    "w": 25,
    "h": 44,
    "ax": 12,
-   "ay": 43,
+   "ay": 41,
    "kind": "creature"
   },
   "child_back_walk_3": {
@@ -213,7 +232,7 @@
    "w": 25,
    "h": 43,
    "ax": 12,
-   "ay": 42,
+   "ay": 40,
    "kind": "creature"
   },
   "child_dead": {
@@ -231,7 +250,7 @@
    "w": 19,
    "h": 45,
    "ax": 9,
-   "ay": 44,
+   "ay": 42,
    "kind": "creature"
   },
   "child_front_walk_0": {
@@ -240,7 +259,7 @@
    "w": 26,
    "h": 45,
    "ax": 13,
-   "ay": 44,
+   "ay": 42,
    "kind": "creature"
   },
   "child_front_walk_1": {
@@ -249,7 +268,7 @@
    "w": 26,
    "h": 45,
    "ax": 13,
-   "ay": 44,
+   "ay": 42,
    "kind": "creature"
   },
   "child_front_walk_2": {
@@ -258,7 +277,7 @@
    "w": 26,
    "h": 45,
    "ax": 13,
-   "ay": 44,
+   "ay": 42,
    "kind": "creature"
   },
   "child_front_walk_3": {
@@ -267,7 +286,7 @@
    "w": 26,
    "h": 44,
    "ax": 13,
-   "ay": 43,
+   "ay": 41,
    "kind": "creature"
   },
   "child_sleep": {
@@ -312,7 +331,7 @@
    "w": 30,
    "h": 58,
    "ax": 12,
-   "ay": 57,
+   "ay": 55,
    "kind": "creature"
   },
   "crossbow_back_idle": {
@@ -321,7 +340,7 @@
    "w": 29,
    "h": 58,
    "ax": 16,
-   "ay": 57,
+   "ay": 55,
    "kind": "creature"
   },
   "crossbow_back_reload": {
@@ -329,8 +348,8 @@
    "y": 1051,
    "w": 37,
    "h": 51,
-   "ax": 17,
-   "ay": 50,
+   "ax": 16,
+   "ay": 48,
    "kind": "creature"
   },
   "crossbow_back_shoot": {
@@ -339,7 +358,7 @@
    "w": 31,
    "h": 56,
    "ax": 14,
-   "ay": 55,
+   "ay": 53,
    "kind": "creature"
   },
   "crossbow_back_walk_0": {
@@ -348,7 +367,7 @@
    "w": 30,
    "h": 58,
    "ax": 14,
-   "ay": 57,
+   "ay": 55,
    "kind": "creature"
   },
   "crossbow_back_walk_1": {
@@ -357,7 +376,7 @@
    "w": 31,
    "h": 57,
    "ax": 14,
-   "ay": 56,
+   "ay": 54,
    "kind": "creature"
   },
   "crossbow_back_walk_2": {
@@ -366,7 +385,7 @@
    "w": 30,
    "h": 59,
    "ax": 14,
-   "ay": 58,
+   "ay": 56,
    "kind": "creature"
   },
   "crossbow_back_walk_3": {
@@ -375,7 +394,7 @@
    "w": 31,
    "h": 57,
    "ax": 14,
-   "ay": 56,
+   "ay": 54,
    "kind": "creature"
   },
   "crossbow_front_aim": {
@@ -384,7 +403,7 @@
    "w": 32,
    "h": 57,
    "ax": 13,
-   "ay": 56,
+   "ay": 54,
    "kind": "creature"
   },
   "crossbow_front_idle": {
@@ -393,7 +412,7 @@
    "w": 30,
    "h": 58,
    "ax": 13,
-   "ay": 57,
+   "ay": 55,
    "kind": "creature"
   },
   "crossbow_front_reload": {
@@ -402,7 +421,7 @@
    "w": 36,
    "h": 50,
    "ax": 16,
-   "ay": 48,
+   "ay": 46,
    "kind": "creature"
   },
   "crossbow_front_shoot": {
@@ -411,7 +430,7 @@
    "w": 32,
    "h": 56,
    "ax": 13,
-   "ay": 55,
+   "ay": 53,
    "kind": "creature"
   },
   "crossbow_front_walk_0": {
@@ -419,8 +438,8 @@
    "y": 981,
    "w": 31,
    "h": 58,
-   "ax": 13,
-   "ay": 57,
+   "ax": 14,
+   "ay": 55,
    "kind": "creature"
   },
   "crossbow_front_walk_1": {
@@ -428,8 +447,8 @@
    "y": 981,
    "w": 31,
    "h": 59,
-   "ax": 12,
-   "ay": 58,
+   "ax": 13,
+   "ay": 56,
    "kind": "creature"
   },
   "crossbow_front_walk_2": {
@@ -437,8 +456,8 @@
    "y": 981,
    "w": 31,
    "h": 59,
-   "ax": 13,
-   "ay": 58,
+   "ax": 14,
+   "ay": 56,
    "kind": "creature"
   },
   "crossbow_front_walk_3": {
@@ -446,8 +465,8 @@
    "y": 981,
    "w": 31,
    "h": 59,
-   "ax": 12,
-   "ay": 58,
+   "ax": 13,
+   "ay": 56,
    "kind": "creature"
   },
   "deer_back_alert": {
@@ -456,7 +475,7 @@
    "w": 35,
    "h": 63,
    "ax": 14,
-   "ay": 62,
+   "ay": 56,
    "kind": "creature"
   },
   "deer_back_graze": {
@@ -465,7 +484,7 @@
    "w": 38,
    "h": 44,
    "ax": 13,
-   "ay": 43,
+   "ay": 37,
    "kind": "creature"
   },
   "deer_back_idle": {
@@ -474,7 +493,7 @@
    "w": 36,
    "h": 63,
    "ax": 14,
-   "ay": 62,
+   "ay": 56,
    "kind": "creature"
   },
   "deer_back_walk_0": {
@@ -483,7 +502,7 @@
    "w": 39,
    "h": 62,
    "ax": 17,
-   "ay": 61,
+   "ay": 55,
    "kind": "creature"
   },
   "deer_back_walk_1": {
@@ -492,7 +511,7 @@
    "w": 36,
    "h": 62,
    "ax": 14,
-   "ay": 61,
+   "ay": 55,
    "kind": "creature"
   },
   "deer_back_walk_2": {
@@ -501,7 +520,7 @@
    "w": 39,
    "h": 61,
    "ax": 17,
-   "ay": 60,
+   "ay": 54,
    "kind": "creature"
   },
   "deer_back_walk_3": {
@@ -510,33 +529,33 @@
    "w": 36,
    "h": 62,
    "ax": 14,
-   "ay": 61,
+   "ay": 55,
    "kind": "creature"
   },
   "deer_bones": {
    "x": 1653,
    "y": 1112,
-   "w": 67,
+   "w": 60,
    "h": 32,
-   "ax": 34,
+   "ax": 27,
    "ay": 16,
    "kind": "lying"
   },
   "deer_dead": {
-   "x": 1728,
+   "x": 1721,
    "y": 1112,
-   "w": 67,
+   "w": 63,
    "h": 32,
-   "ax": 34,
+   "ax": 30,
    "ay": 16,
    "kind": "lying"
   },
   "deer_eaten": {
-   "x": 1803,
+   "x": 1792,
    "y": 1112,
-   "w": 67,
+   "w": 63,
    "h": 32,
-   "ax": 34,
+   "ax": 30,
    "ay": 16,
    "kind": "lying"
   },
@@ -546,7 +565,7 @@
    "w": 37,
    "h": 57,
    "ax": 15,
-   "ay": 56,
+   "ay": 50,
    "kind": "creature"
   },
   "deer_front_graze": {
@@ -555,7 +574,7 @@
    "w": 39,
    "h": 44,
    "ax": 18,
-   "ay": 43,
+   "ay": 37,
    "kind": "creature"
   },
   "deer_front_idle": {
@@ -564,7 +583,7 @@
    "w": 37,
    "h": 54,
    "ax": 15,
-   "ay": 53,
+   "ay": 47,
    "kind": "creature"
   },
   "deer_front_walk_0": {
@@ -573,7 +592,7 @@
    "w": 36,
    "h": 54,
    "ax": 14,
-   "ay": 53,
+   "ay": 47,
    "kind": "creature"
   },
   "deer_front_walk_1": {
@@ -582,7 +601,7 @@
    "w": 39,
    "h": 52,
    "ax": 16,
-   "ay": 51,
+   "ay": 45,
    "kind": "creature"
   },
   "deer_front_walk_2": {
@@ -591,7 +610,7 @@
    "w": 39,
    "h": 51,
    "ax": 17,
-   "ay": 50,
+   "ay": 44,
    "kind": "creature"
   },
   "deer_front_walk_3": {
@@ -600,7 +619,7 @@
    "w": 39,
    "h": 52,
    "ax": 16,
-   "ay": 51,
+   "ay": 45,
    "kind": "creature"
   },
   "demon_back_attack": {
@@ -609,7 +628,7 @@
    "w": 36,
    "h": 59,
    "ax": 16,
-   "ay": 58,
+   "ay": 56,
    "kind": "creature"
   },
   "demon_back_idle": {
@@ -618,7 +637,7 @@
    "w": 26,
    "h": 61,
    "ax": 15,
-   "ay": 60,
+   "ay": 58,
    "kind": "creature"
   },
   "demon_back_walk_0": {
@@ -626,8 +645,8 @@
    "y": 981,
    "w": 27,
    "h": 61,
-   "ax": 15,
-   "ay": 60,
+   "ax": 14,
+   "ay": 58,
    "kind": "creature"
   },
   "demon_back_walk_1": {
@@ -635,8 +654,8 @@
    "y": 981,
    "w": 26,
    "h": 61,
-   "ax": 14,
-   "ay": 60,
+   "ax": 13,
+   "ay": 58,
    "kind": "creature"
   },
   "demon_back_walk_2": {
@@ -644,8 +663,8 @@
    "y": 981,
    "w": 25,
    "h": 61,
-   "ax": 13,
-   "ay": 60,
+   "ax": 12,
+   "ay": 58,
    "kind": "creature"
   },
   "demon_back_walk_3": {
@@ -653,8 +672,8 @@
    "y": 981,
    "w": 26,
    "h": 61,
-   "ax": 14,
-   "ay": 60,
+   "ax": 13,
+   "ay": 58,
    "kind": "creature"
   },
   "demon_back_work": {
@@ -663,7 +682,7 @@
    "w": 40,
    "h": 58,
    "ax": 16,
-   "ay": 57,
+   "ay": 55,
    "kind": "creature"
   },
   "demon_dead": {
@@ -681,7 +700,7 @@
    "w": 41,
    "h": 52,
    "ax": 18,
-   "ay": 51,
+   "ay": 49,
    "kind": "creature"
   },
   "demon_front_idle": {
@@ -690,7 +709,7 @@
    "w": 26,
    "h": 57,
    "ax": 17,
-   "ay": 56,
+   "ay": 54,
    "kind": "creature"
   },
   "demon_front_walk_0": {
@@ -698,8 +717,8 @@
    "y": 981,
    "w": 28,
    "h": 57,
-   "ax": 15,
-   "ay": 56,
+   "ax": 17,
+   "ay": 54,
    "kind": "creature"
   },
   "demon_front_walk_1": {
@@ -707,8 +726,8 @@
    "y": 981,
    "w": 31,
    "h": 58,
-   "ax": 17,
-   "ay": 57,
+   "ax": 19,
+   "ay": 55,
    "kind": "creature"
   },
   "demon_front_walk_2": {
@@ -716,8 +735,8 @@
    "y": 981,
    "w": 31,
    "h": 58,
-   "ax": 18,
-   "ay": 57,
+   "ax": 20,
+   "ay": 55,
    "kind": "creature"
   },
   "demon_front_walk_3": {
@@ -725,8 +744,8 @@
    "y": 981,
    "w": 31,
    "h": 55,
-   "ax": 19,
-   "ay": 54,
+   "ax": 21,
+   "ay": 52,
    "kind": "creature"
   },
   "demon_front_work": {
@@ -734,8 +753,8 @@
    "y": 1051,
    "w": 40,
    "h": 52,
-   "ax": 21,
-   "ay": 51,
+   "ax": 19,
+   "ay": 49,
    "kind": "creature"
   },
   "demon_sleep": {
@@ -752,8 +771,8 @@
    "y": 1051,
    "w": 23,
    "h": 41,
-   "ax": 11,
-   "ay": 40,
+   "ax": 14,
+   "ay": 38,
    "kind": "creature"
   },
   "demonchild_back_walk_0": {
@@ -762,7 +781,7 @@
    "w": 27,
    "h": 41,
    "ax": 14,
-   "ay": 40,
+   "ay": 38,
    "kind": "creature"
   },
   "demonchild_back_walk_1": {
@@ -771,7 +790,7 @@
    "w": 25,
    "h": 41,
    "ax": 13,
-   "ay": 40,
+   "ay": 38,
    "kind": "creature"
   },
   "demonchild_back_walk_2": {
@@ -780,7 +799,7 @@
    "w": 26,
    "h": 40,
    "ax": 14,
-   "ay": 39,
+   "ay": 37,
    "kind": "creature"
   },
   "demonchild_back_walk_3": {
@@ -789,7 +808,7 @@
    "w": 26,
    "h": 41,
    "ax": 13,
-   "ay": 40,
+   "ay": 38,
    "kind": "creature"
   },
   "demonchild_dead": {
@@ -806,8 +825,8 @@
    "y": 1051,
    "w": 23,
    "h": 40,
-   "ax": 11,
-   "ay": 39,
+   "ax": 15,
+   "ay": 37,
    "kind": "creature"
   },
   "demonchild_front_walk_0": {
@@ -815,8 +834,8 @@
    "y": 1051,
    "w": 28,
    "h": 41,
-   "ax": 15,
-   "ay": 40,
+   "ax": 16,
+   "ay": 38,
    "kind": "creature"
   },
   "demonchild_front_walk_1": {
@@ -824,8 +843,8 @@
    "y": 1051,
    "w": 28,
    "h": 41,
-   "ax": 15,
-   "ay": 40,
+   "ax": 16,
+   "ay": 38,
    "kind": "creature"
   },
   "demonchild_front_walk_2": {
@@ -833,8 +852,8 @@
    "y": 1051,
    "w": 28,
    "h": 41,
-   "ax": 15,
-   "ay": 40,
+   "ax": 16,
+   "ay": 38,
    "kind": "creature"
   },
   "demonchild_front_walk_3": {
@@ -842,8 +861,8 @@
    "y": 1051,
    "w": 28,
    "h": 40,
-   "ax": 15,
-   "ay": 39,
+   "ax": 16,
+   "ay": 37,
    "kind": "creature"
   },
   "demonchild_sleep": {
@@ -879,7 +898,7 @@
    "w": 23,
    "h": 39,
    "ax": 9,
-   "ay": 38,
+   "ay": 36,
    "kind": "creature"
   },
   "fawn_back_graze": {
@@ -888,7 +907,7 @@
    "w": 25,
    "h": 25,
    "ax": 11,
-   "ay": 24,
+   "ay": 22,
    "kind": "creature"
   },
   "fawn_back_idle": {
@@ -897,7 +916,7 @@
    "w": 23,
    "h": 37,
    "ax": 9,
-   "ay": 36,
+   "ay": 34,
    "kind": "creature"
   },
   "fawn_back_walk_0": {
@@ -906,7 +925,7 @@
    "w": 24,
    "h": 37,
    "ax": 9,
-   "ay": 36,
+   "ay": 34,
    "kind": "creature"
   },
   "fawn_back_walk_1": {
@@ -915,7 +934,7 @@
    "w": 23,
    "h": 37,
    "ax": 9,
-   "ay": 36,
+   "ay": 34,
    "kind": "creature"
   },
   "fawn_back_walk_2": {
@@ -924,7 +943,7 @@
    "w": 24,
    "h": 37,
    "ax": 10,
-   "ay": 36,
+   "ay": 34,
    "kind": "creature"
   },
   "fawn_back_walk_3": {
@@ -933,16 +952,16 @@
    "w": 23,
    "h": 37,
    "ax": 9,
-   "ay": 36,
+   "ay": 34,
    "kind": "creature"
   },
   "fawn_front_alert": {
-   "x": 1878,
+   "x": 1863,
    "y": 1112,
    "w": 25,
    "h": 32,
    "ax": 9,
-   "ay": 31,
+   "ay": 27,
    "kind": "creature"
   },
   "fawn_front_graze": {
@@ -951,43 +970,43 @@
    "w": 28,
    "h": 26,
    "ax": 13,
-   "ay": 25,
+   "ay": 21,
    "kind": "creature"
   },
   "fawn_front_idle": {
-   "x": 1911,
+   "x": 1896,
    "y": 1112,
    "w": 25,
    "h": 32,
    "ax": 10,
-   "ay": 31,
+   "ay": 27,
    "kind": "creature"
   },
   "fawn_front_walk_0": {
-   "x": 1944,
+   "x": 1929,
    "y": 1112,
    "w": 26,
    "h": 32,
    "ax": 10,
-   "ay": 31,
+   "ay": 27,
    "kind": "creature"
   },
   "fawn_front_walk_1": {
-   "x": 1978,
+   "x": 1963,
    "y": 1112,
    "w": 25,
    "h": 32,
    "ax": 9,
-   "ay": 31,
+   "ay": 27,
    "kind": "creature"
   },
   "fawn_front_walk_2": {
-   "x": 2011,
+   "x": 1996,
    "y": 1112,
    "w": 26,
    "h": 32,
    "ax": 10,
-   "ay": 31,
+   "ay": 27,
    "kind": "creature"
   },
   "fawn_front_walk_3": {
@@ -996,7 +1015,7 @@
    "w": 25,
    "h": 32,
    "ax": 9,
-   "ay": 31,
+   "ay": 27,
    "kind": "creature"
   },
   "fence": {
@@ -1014,7 +1033,7 @@
    "w": 31,
    "h": 65,
    "ax": 16,
-   "ay": 64,
+   "ay": 62,
    "kind": "creature"
   },
   "guard_back_attack": {
@@ -1023,7 +1042,7 @@
    "w": 46,
    "h": 53,
    "ax": 16,
-   "ay": 52,
+   "ay": 50,
    "kind": "creature"
   },
   "guard_back_idle": {
@@ -1032,7 +1051,7 @@
    "w": 31,
    "h": 65,
    "ax": 15,
-   "ay": 64,
+   "ay": 62,
    "kind": "creature"
   },
   "guard_back_walk_0": {
@@ -1041,7 +1060,7 @@
    "w": 32,
    "h": 65,
    "ax": 15,
-   "ay": 64,
+   "ay": 62,
    "kind": "creature"
   },
   "guard_back_walk_1": {
@@ -1050,7 +1069,7 @@
    "w": 33,
    "h": 64,
    "ax": 16,
-   "ay": 63,
+   "ay": 61,
    "kind": "creature"
   },
   "guard_back_walk_2": {
@@ -1059,7 +1078,7 @@
    "w": 32,
    "h": 66,
    "ax": 15,
-   "ay": 65,
+   "ay": 63,
    "kind": "creature"
   },
   "guard_back_walk_3": {
@@ -1068,7 +1087,7 @@
    "w": 33,
    "h": 66,
    "ax": 16,
-   "ay": 65,
+   "ay": 63,
    "kind": "creature"
   },
   "guard_dead": {
@@ -1086,7 +1105,7 @@
    "w": 32,
    "h": 64,
    "ax": 15,
-   "ay": 63,
+   "ay": 61,
    "kind": "creature"
   },
   "guard_front_attack": {
@@ -1095,7 +1114,7 @@
    "w": 46,
    "h": 51,
    "ax": 17,
-   "ay": 50,
+   "ay": 48,
    "kind": "creature"
   },
   "guard_front_idle": {
@@ -1104,7 +1123,7 @@
    "w": 31,
    "h": 64,
    "ax": 15,
-   "ay": 63,
+   "ay": 61,
    "kind": "creature"
   },
   "guard_front_walk_0": {
@@ -1112,8 +1131,8 @@
    "y": 871,
    "w": 31,
    "h": 64,
-   "ax": 13,
-   "ay": 63,
+   "ax": 14,
+   "ay": 61,
    "kind": "creature"
   },
   "guard_front_walk_1": {
@@ -1121,8 +1140,8 @@
    "y": 871,
    "w": 31,
    "h": 65,
-   "ax": 13,
-   "ay": 64,
+   "ax": 14,
+   "ay": 62,
    "kind": "creature"
   },
   "guard_front_walk_2": {
@@ -1130,8 +1149,8 @@
    "y": 871,
    "w": 31,
    "h": 65,
-   "ax": 13,
-   "ay": 64,
+   "ax": 14,
+   "ay": 62,
    "kind": "creature"
   },
   "guard_front_walk_3": {
@@ -1139,8 +1158,8 @@
    "y": 871,
    "w": 30,
    "h": 66,
-   "ax": 12,
-   "ay": 65,
+   "ax": 13,
+   "ay": 63,
    "kind": "creature"
   },
   "guard_sleep": {
@@ -1176,7 +1195,7 @@
    "w": 40,
    "h": 53,
    "ax": 15,
-   "ay": 52,
+   "ay": 50,
    "kind": "creature"
   },
   "human_back_idle": {
@@ -1185,7 +1204,7 @@
    "w": 22,
    "h": 59,
    "ax": 12,
-   "ay": 58,
+   "ay": 56,
    "kind": "creature"
   },
   "human_back_walk_0": {
@@ -1193,8 +1212,8 @@
    "y": 981,
    "w": 24,
    "h": 58,
-   "ax": 11,
-   "ay": 57,
+   "ax": 10,
+   "ay": 55,
    "kind": "creature"
   },
   "human_back_walk_1": {
@@ -1202,8 +1221,8 @@
    "y": 981,
    "w": 26,
    "h": 57,
-   "ax": 12,
-   "ay": 56,
+   "ax": 11,
+   "ay": 54,
    "kind": "creature"
   },
   "human_back_walk_2": {
@@ -1211,8 +1230,8 @@
    "y": 981,
    "w": 24,
    "h": 59,
-   "ax": 11,
-   "ay": 58,
+   "ax": 10,
+   "ay": 56,
    "kind": "creature"
   },
   "human_back_walk_3": {
@@ -1220,8 +1239,8 @@
    "y": 981,
    "w": 25,
    "h": 59,
-   "ax": 12,
-   "ay": 58,
+   "ax": 11,
+   "ay": 56,
    "kind": "creature"
   },
   "human_back_work": {
@@ -1230,7 +1249,7 @@
    "w": 35,
    "h": 62,
    "ax": 14,
-   "ay": 61,
+   "ay": 59,
    "kind": "creature"
   },
   "human_dead": {
@@ -1248,7 +1267,7 @@
    "w": 39,
    "h": 49,
    "ax": 15,
-   "ay": 48,
+   "ay": 46,
    "kind": "creature"
   },
   "human_front_idle": {
@@ -1257,7 +1276,7 @@
    "w": 22,
    "h": 59,
    "ax": 12,
-   "ay": 58,
+   "ay": 56,
    "kind": "creature"
   },
   "human_front_walk_0": {
@@ -1265,8 +1284,8 @@
    "y": 981,
    "w": 26,
    "h": 58,
-   "ax": 13,
-   "ay": 57,
+   "ax": 16,
+   "ay": 55,
    "kind": "creature"
   },
   "human_front_walk_1": {
@@ -1274,8 +1293,8 @@
    "y": 981,
    "w": 27,
    "h": 57,
-   "ax": 12,
-   "ay": 56,
+   "ax": 15,
+   "ay": 54,
    "kind": "creature"
   },
   "human_front_walk_2": {
@@ -1283,8 +1302,8 @@
    "y": 981,
    "w": 25,
    "h": 59,
-   "ax": 13,
-   "ay": 58,
+   "ax": 16,
+   "ay": 56,
    "kind": "creature"
   },
   "human_front_walk_3": {
@@ -1292,8 +1311,8 @@
    "y": 981,
    "w": 24,
    "h": 59,
-   "ax": 12,
-   "ay": 58,
+   "ax": 15,
+   "ay": 56,
    "kind": "creature"
   },
   "human_front_work": {
@@ -1302,7 +1321,7 @@
    "w": 35,
    "h": 52,
    "ax": 17,
-   "ay": 49,
+   "ay": 47,
    "kind": "creature"
   },
   "human_sleep": {
@@ -1320,7 +1339,7 @@
    "w": 12,
    "h": 23,
    "ax": 5,
-   "ay": 22,
+   "ay": 20,
    "kind": "creature"
   },
   "kit_back_graze": {
@@ -1329,16 +1348,16 @@
    "w": 14,
    "h": 14,
    "ax": 6,
-   "ay": 13,
+   "ay": 11,
    "kind": "creature"
   },
   "kit_back_idle": {
-   "x": 1737,
+   "x": 1736,
    "y": 1159,
    "w": 13,
    "h": 18,
    "ax": 6,
-   "ay": 17,
+   "ay": 15,
    "kind": "creature"
   },
   "kit_back_walk_0": {
@@ -1347,7 +1366,7 @@
    "w": 14,
    "h": 22,
    "ax": 6,
-   "ay": 21,
+   "ay": 19,
    "kind": "creature"
   },
   "kit_back_walk_1": {
@@ -1356,7 +1375,7 @@
    "w": 14,
    "h": 23,
    "ax": 6,
-   "ay": 22,
+   "ay": 20,
    "kind": "creature"
   },
   "kit_back_walk_2": {
@@ -1365,16 +1384,16 @@
    "w": 14,
    "h": 22,
    "ax": 6,
-   "ay": 21,
+   "ay": 19,
    "kind": "creature"
   },
   "kit_back_walk_3": {
-   "x": 1758,
+   "x": 1757,
    "y": 1159,
    "w": 14,
    "h": 18,
    "ax": 5,
-   "ay": 17,
+   "ay": 15,
    "kind": "creature"
   },
   "kit_front_alert": {
@@ -1383,7 +1402,7 @@
    "w": 13,
    "h": 22,
    "ax": 6,
-   "ay": 21,
+   "ay": 19,
    "kind": "creature"
   },
   "kit_front_graze": {
@@ -1392,43 +1411,43 @@
    "w": 17,
    "h": 13,
    "ax": 9,
-   "ay": 12,
+   "ay": 10,
    "kind": "creature"
   },
   "kit_front_idle": {
-   "x": 1780,
+   "x": 1779,
    "y": 1159,
    "w": 16,
    "h": 18,
    "ax": 6,
-   "ay": 17,
+   "ay": 15,
    "kind": "creature"
   },
   "kit_front_walk_0": {
-   "x": 1804,
+   "x": 1803,
    "y": 1159,
    "w": 17,
    "h": 18,
    "ax": 8,
-   "ay": 17,
+   "ay": 15,
    "kind": "creature"
   },
   "kit_front_walk_1": {
-   "x": 1437,
+   "x": 1436,
    "y": 1159,
    "w": 18,
    "h": 19,
    "ax": 9,
-   "ay": 18,
+   "ay": 16,
    "kind": "creature"
   },
   "kit_front_walk_2": {
-   "x": 2018,
+   "x": 2017,
    "y": 1159,
    "w": 17,
    "h": 16,
    "ax": 8,
-   "ay": 15,
+   "ay": 13,
    "kind": "creature"
   },
   "kit_front_walk_3": {
@@ -1437,7 +1456,7 @@
    "w": 17,
    "h": 15,
    "ax": 8,
-   "ay": 14,
+   "ay": 12,
    "kind": "creature"
   },
   "lamb_back_graze": {
@@ -1446,7 +1465,7 @@
    "w": 17,
    "h": 16,
    "ax": 7,
-   "ay": 15,
+   "ay": 13,
    "kind": "creature"
   },
   "lamb_back_idle": {
@@ -1455,7 +1474,7 @@
    "w": 17,
    "h": 22,
    "ax": 5,
-   "ay": 21,
+   "ay": 19,
    "kind": "creature"
   },
   "lamb_back_rest": {
@@ -1464,61 +1483,61 @@
    "w": 17,
    "h": 13,
    "ax": 7,
-   "ay": 12,
+   "ay": 10,
    "kind": "creature"
   },
   "lamb_back_walk_0": {
    "x": 1279,
    "y": 1159,
    "w": 17,
-   "h": 21,
+   "h": 22,
    "ax": 6,
-   "ay": 20,
+   "ay": 19,
    "kind": "creature"
   },
   "lamb_back_walk_1": {
    "x": 1304,
    "y": 1159,
    "w": 17,
-   "h": 21,
+   "h": 22,
    "ax": 6,
-   "ay": 20,
+   "ay": 19,
    "kind": "creature"
   },
   "lamb_back_walk_2": {
    "x": 1329,
    "y": 1159,
-   "w": 17,
-   "h": 21,
-   "ax": 6,
-   "ay": 20,
+   "w": 16,
+   "h": 22,
+   "ax": 5,
+   "ay": 19,
    "kind": "creature"
   },
   "lamb_back_walk_3": {
-   "x": 1354,
+   "x": 1353,
    "y": 1159,
    "w": 18,
-   "h": 21,
-   "ax": 7,
-   "ay": 20,
+   "h": 22,
+   "ax": 6,
+   "ay": 19,
    "kind": "creature"
   },
   "lamb_front_graze": {
-   "x": 1463,
+   "x": 1462,
    "y": 1159,
    "w": 20,
    "h": 19,
    "ax": 9,
-   "ay": 18,
+   "ay": 15,
    "kind": "creature"
   },
   "lamb_front_idle": {
-   "x": 1491,
+   "x": 1490,
    "y": 1159,
    "w": 19,
    "h": 19,
    "ax": 7,
-   "ay": 18,
+   "ay": 15,
    "kind": "creature"
   },
   "lamb_front_rest": {
@@ -1527,43 +1546,43 @@
    "w": 21,
    "h": 13,
    "ax": 11,
-   "ay": 12,
+   "ay": 9,
    "kind": "creature"
   },
   "lamb_front_walk_0": {
-   "x": 1518,
+   "x": 1517,
    "y": 1159,
    "w": 19,
    "h": 19,
    "ax": 6,
-   "ay": 18,
+   "ay": 15,
    "kind": "creature"
   },
   "lamb_front_walk_1": {
-   "x": 1545,
+   "x": 1544,
    "y": 1159,
    "w": 20,
    "h": 19,
    "ax": 7,
-   "ay": 18,
+   "ay": 15,
    "kind": "creature"
   },
   "lamb_front_walk_2": {
-   "x": 1573,
+   "x": 1572,
    "y": 1159,
    "w": 20,
    "h": 19,
    "ax": 7,
-   "ay": 18,
+   "ay": 15,
    "kind": "creature"
   },
   "lamb_front_walk_3": {
-   "x": 1601,
+   "x": 1600,
    "y": 1159,
    "w": 19,
    "h": 19,
    "ax": 6,
-   "ay": 18,
+   "ay": 15,
    "kind": "creature"
   },
   "oak_0": {
@@ -1819,12 +1838,12 @@
    "kind": "prop"
   },
   "pup_back_attack": {
-   "x": 1910,
+   "x": 1909,
    "y": 1159,
    "w": 18,
    "h": 17,
    "ax": 8,
-   "ay": 16,
+   "ay": 15,
    "kind": "creature"
   },
   "pup_back_eat": {
@@ -1833,61 +1852,61 @@
    "w": 19,
    "h": 13,
    "ax": 9,
-   "ay": 12,
+   "ay": 11,
    "kind": "creature"
   },
   "pup_back_idle": {
-   "x": 1628,
+   "x": 1627,
    "y": 1159,
    "w": 20,
    "h": 19,
    "ax": 8,
-   "ay": 18,
+   "ay": 17,
    "kind": "creature"
   },
   "pup_back_walk_0": {
-   "x": 1656,
+   "x": 1655,
    "y": 1159,
    "w": 19,
    "h": 19,
-   "ax": 8,
-   "ay": 18,
-   "kind": "creature"
-  },
-  "pup_back_walk_1": {
-   "x": 1683,
-   "y": 1159,
-   "w": 19,
-   "h": 19,
-   "ax": 8,
-   "ay": 18,
-   "kind": "creature"
-  },
-  "pup_back_walk_2": {
-   "x": 1710,
-   "y": 1159,
-   "w": 19,
-   "h": 19,
-   "ax": 8,
-   "ay": 18,
-   "kind": "creature"
-  },
-  "pup_back_walk_3": {
-   "x": 1829,
-   "y": 1159,
-   "w": 19,
-   "h": 18,
    "ax": 8,
    "ay": 17,
    "kind": "creature"
   },
+  "pup_back_walk_1": {
+   "x": 1682,
+   "y": 1159,
+   "w": 19,
+   "h": 19,
+   "ax": 8,
+   "ay": 17,
+   "kind": "creature"
+  },
+  "pup_back_walk_2": {
+   "x": 1709,
+   "y": 1159,
+   "w": 19,
+   "h": 19,
+   "ax": 8,
+   "ay": 17,
+   "kind": "creature"
+  },
+  "pup_back_walk_3": {
+   "x": 1828,
+   "y": 1159,
+   "w": 19,
+   "h": 18,
+   "ax": 8,
+   "ay": 16,
+   "kind": "creature"
+  },
   "pup_front_attack": {
-   "x": 1856,
+   "x": 1855,
    "y": 1159,
    "w": 18,
    "h": 18,
    "ax": 9,
-   "ay": 17,
+   "ay": 16,
    "kind": "creature"
   },
   "pup_front_eat": {
@@ -1896,34 +1915,34 @@
    "w": 21,
    "h": 14,
    "ax": 11,
-   "ay": 13,
+   "ay": 12,
    "kind": "creature"
   },
   "pup_front_idle": {
-   "x": 1882,
+   "x": 1881,
    "y": 1159,
    "w": 20,
    "h": 18,
    "ax": 10,
-   "ay": 17,
+   "ay": 16,
    "kind": "creature"
   },
   "pup_front_walk_0": {
-   "x": 1936,
+   "x": 1935,
    "y": 1159,
    "w": 21,
    "h": 17,
    "ax": 10,
-   "ay": 16,
+   "ay": 15,
    "kind": "creature"
   },
   "pup_front_walk_1": {
-   "x": 1965,
+   "x": 1964,
    "y": 1159,
    "w": 20,
    "h": 17,
    "ax": 9,
-   "ay": 16,
+   "ay": 15,
    "kind": "creature"
   },
   "pup_front_walk_2": {
@@ -1932,7 +1951,7 @@
    "w": 21,
    "h": 16,
    "ax": 10,
-   "ay": 15,
+   "ay": 14,
    "kind": "creature"
   },
   "pup_front_walk_3": {
@@ -1941,7 +1960,7 @@
    "w": 20,
    "h": 15,
    "ax": 9,
-   "ay": 14,
+   "ay": 13,
    "kind": "creature"
   },
   "rabbit_back_alert": {
@@ -1950,16 +1969,16 @@
    "w": 15,
    "h": 29,
    "ax": 7,
-   "ay": 28,
+   "ay": 25,
    "kind": "creature"
   },
   "rabbit_back_graze": {
-   "x": 1993,
+   "x": 1992,
    "y": 1159,
    "w": 17,
    "h": 17,
    "ax": 8,
-   "ay": 16,
+   "ay": 13,
    "kind": "creature"
   },
   "rabbit_back_idle": {
@@ -1968,7 +1987,7 @@
    "w": 16,
    "h": 24,
    "ax": 7,
-   "ay": 23,
+   "ay": 20,
    "kind": "creature"
   },
   "rabbit_back_walk_0": {
@@ -1977,7 +1996,7 @@
    "w": 15,
    "h": 28,
    "ax": 6,
-   "ay": 27,
+   "ay": 24,
    "kind": "creature"
   },
   "rabbit_back_walk_1": {
@@ -1986,7 +2005,7 @@
    "w": 15,
    "h": 30,
    "ax": 6,
-   "ay": 29,
+   "ay": 26,
    "kind": "creature"
   },
   "rabbit_back_walk_2": {
@@ -1995,7 +2014,7 @@
    "w": 15,
    "h": 28,
    "ax": 6,
-   "ay": 27,
+   "ay": 24,
    "kind": "creature"
   },
   "rabbit_back_walk_3": {
@@ -2004,7 +2023,7 @@
    "w": 16,
    "h": 25,
    "ax": 6,
-   "ay": 24,
+   "ay": 21,
    "kind": "creature"
   },
   "rabbit_bones": {
@@ -2031,7 +2050,7 @@
    "w": 16,
    "h": 30,
    "ax": 7,
-   "ay": 29,
+   "ay": 26,
    "kind": "creature"
   },
   "rabbit_front_graze": {
@@ -2040,7 +2059,7 @@
    "w": 21,
    "h": 15,
    "ax": 11,
-   "ay": 14,
+   "ay": 11,
    "kind": "creature"
   },
   "rabbit_front_idle": {
@@ -2049,7 +2068,7 @@
    "w": 20,
    "h": 23,
    "ax": 8,
-   "ay": 22,
+   "ay": 19,
    "kind": "creature"
   },
   "rabbit_front_walk_0": {
@@ -2058,7 +2077,7 @@
    "w": 20,
    "h": 24,
    "ax": 9,
-   "ay": 23,
+   "ay": 20,
    "kind": "creature"
   },
   "rabbit_front_walk_1": {
@@ -2067,25 +2086,25 @@
    "w": 21,
    "h": 26,
    "ax": 10,
-   "ay": 25,
+   "ay": 22,
    "kind": "creature"
   },
   "rabbit_front_walk_2": {
-   "x": 1380,
+   "x": 1379,
    "y": 1159,
    "w": 21,
    "h": 20,
    "ax": 9,
-   "ay": 19,
+   "ay": 16,
    "kind": "creature"
   },
   "rabbit_front_walk_3": {
-   "x": 1409,
+   "x": 1408,
    "y": 1159,
    "w": 20,
    "h": 20,
    "ax": 9,
-   "ay": 19,
+   "ay": 16,
    "kind": "creature"
   },
   "reeds": {
@@ -2157,7 +2176,7 @@
    "w": 36,
    "h": 36,
    "ax": 18,
-   "ay": 35,
+   "ay": 31,
    "kind": "creature"
   },
   "sheep_back_idle": {
@@ -2166,7 +2185,7 @@
    "w": 33,
    "h": 38,
    "ax": 14,
-   "ay": 37,
+   "ay": 33,
    "kind": "creature"
   },
   "sheep_back_rest": {
@@ -2175,7 +2194,7 @@
    "w": 35,
    "h": 25,
    "ax": 18,
-   "ay": 24,
+   "ay": 20,
    "kind": "creature"
   },
   "sheep_back_walk_0": {
@@ -2184,7 +2203,7 @@
    "w": 33,
    "h": 38,
    "ax": 13,
-   "ay": 37,
+   "ay": 33,
    "kind": "creature"
   },
   "sheep_back_walk_1": {
@@ -2193,7 +2212,7 @@
    "w": 33,
    "h": 37,
    "ax": 13,
-   "ay": 36,
+   "ay": 32,
    "kind": "creature"
   },
   "sheep_back_walk_2": {
@@ -2202,7 +2221,7 @@
    "w": 33,
    "h": 39,
    "ax": 13,
-   "ay": 38,
+   "ay": 34,
    "kind": "creature"
   },
   "sheep_back_walk_3": {
@@ -2211,7 +2230,7 @@
    "w": 33,
    "h": 39,
    "ax": 13,
-   "ay": 38,
+   "ay": 34,
    "kind": "creature"
   },
   "sheep_dead": {
@@ -2229,7 +2248,7 @@
    "w": 36,
    "h": 36,
    "ax": 18,
-   "ay": 35,
+   "ay": 30,
    "kind": "creature"
   },
   "sheep_front_idle": {
@@ -2238,7 +2257,7 @@
    "w": 33,
    "h": 35,
    "ax": 14,
-   "ay": 34,
+   "ay": 29,
    "kind": "creature"
   },
   "sheep_front_rest": {
@@ -2247,7 +2266,7 @@
    "w": 37,
    "h": 25,
    "ax": 19,
-   "ay": 24,
+   "ay": 19,
    "kind": "creature"
   },
   "sheep_front_walk_0": {
@@ -2256,7 +2275,7 @@
    "w": 36,
    "h": 35,
    "ax": 14,
-   "ay": 34,
+   "ay": 29,
    "kind": "creature"
   },
   "sheep_front_walk_1": {
@@ -2265,7 +2284,7 @@
    "w": 36,
    "h": 35,
    "ax": 14,
-   "ay": 34,
+   "ay": 29,
    "kind": "creature"
   },
   "sheep_front_walk_2": {
@@ -2274,7 +2293,7 @@
    "w": 36,
    "h": 36,
    "ax": 14,
-   "ay": 35,
+   "ay": 30,
    "kind": "creature"
   },
   "sheep_front_walk_3": {
@@ -2283,7 +2302,7 @@
    "w": 35,
    "h": 33,
    "ax": 14,
-   "ay": 32,
+   "ay": 27,
    "kind": "creature"
   },
   "site_1": {
@@ -2346,7 +2365,7 @@
    "w": 37,
    "h": 37,
    "ax": 10,
-   "ay": 36,
+   "ay": 32,
    "kind": "creature"
   },
   "tamewolf_back_eat": {
@@ -2355,7 +2374,7 @@
    "w": 33,
    "h": 28,
    "ax": 13,
-   "ay": 27,
+   "ay": 23,
    "kind": "creature"
   },
   "tamewolf_back_idle": {
@@ -2364,7 +2383,7 @@
    "w": 33,
    "h": 40,
    "ax": 13,
-   "ay": 39,
+   "ay": 35,
    "kind": "creature"
   },
   "tamewolf_back_walk_0": {
@@ -2373,7 +2392,7 @@
    "w": 32,
    "h": 37,
    "ax": 13,
-   "ay": 36,
+   "ay": 32,
    "kind": "creature"
   },
   "tamewolf_back_walk_1": {
@@ -2382,7 +2401,7 @@
    "w": 29,
    "h": 39,
    "ax": 11,
-   "ay": 38,
+   "ay": 34,
    "kind": "creature"
   },
   "tamewolf_back_walk_2": {
@@ -2391,7 +2410,7 @@
    "w": 31,
    "h": 41,
    "ax": 12,
-   "ay": 40,
+   "ay": 36,
    "kind": "creature"
   },
   "tamewolf_back_walk_3": {
@@ -2400,7 +2419,7 @@
    "w": 33,
    "h": 41,
    "ax": 13,
-   "ay": 40,
+   "ay": 36,
    "kind": "creature"
   },
   "tamewolf_front_attack": {
@@ -2409,7 +2428,7 @@
    "w": 38,
    "h": 37,
    "ax": 27,
-   "ay": 36,
+   "ay": 31,
    "kind": "creature"
   },
   "tamewolf_front_eat": {
@@ -2418,7 +2437,7 @@
    "w": 33,
    "h": 28,
    "ax": 17,
-   "ay": 27,
+   "ay": 22,
    "kind": "creature"
   },
   "tamewolf_front_idle": {
@@ -2427,7 +2446,7 @@
    "w": 32,
    "h": 32,
    "ax": 15,
-   "ay": 31,
+   "ay": 26,
    "kind": "creature"
   },
   "tamewolf_front_walk_0": {
@@ -2436,7 +2455,7 @@
    "w": 31,
    "h": 30,
    "ax": 14,
-   "ay": 29,
+   "ay": 24,
    "kind": "creature"
   },
   "tamewolf_front_walk_1": {
@@ -2445,7 +2464,7 @@
    "w": 31,
    "h": 27,
    "ax": 14,
-   "ay": 26,
+   "ay": 21,
    "kind": "creature"
   },
   "tamewolf_front_walk_2": {
@@ -2454,7 +2473,7 @@
    "w": 29,
    "h": 29,
    "ax": 13,
-   "ay": 28,
+   "ay": 23,
    "kind": "creature"
   },
   "tamewolf_front_walk_3": {
@@ -2463,7 +2482,7 @@
    "w": 31,
    "h": 28,
    "ax": 13,
-   "ay": 27,
+   "ay": 22,
    "kind": "creature"
   },
   "well": {
@@ -2481,7 +2500,7 @@
    "w": 38,
    "h": 33,
    "ax": 27,
-   "ay": 32,
+   "ay": 28,
    "kind": "creature"
   },
   "wolf_back_eat": {
@@ -2490,7 +2509,7 @@
    "w": 33,
    "h": 31,
    "ax": 18,
-   "ay": 28,
+   "ay": 24,
    "kind": "creature"
   },
   "wolf_back_idle": {
@@ -2499,7 +2518,7 @@
    "w": 32,
    "h": 40,
    "ax": 13,
-   "ay": 39,
+   "ay": 35,
    "kind": "creature"
   },
   "wolf_back_walk_0": {
@@ -2508,7 +2527,7 @@
    "w": 32,
    "h": 38,
    "ax": 13,
-   "ay": 37,
+   "ay": 33,
    "kind": "creature"
   },
   "wolf_back_walk_1": {
@@ -2517,7 +2536,7 @@
    "w": 30,
    "h": 37,
    "ax": 12,
-   "ay": 36,
+   "ay": 32,
    "kind": "creature"
   },
   "wolf_back_walk_2": {
@@ -2526,7 +2545,7 @@
    "w": 31,
    "h": 39,
    "ax": 13,
-   "ay": 38,
+   "ay": 34,
    "kind": "creature"
   },
   "wolf_back_walk_3": {
@@ -2535,7 +2554,7 @@
    "w": 33,
    "h": 38,
    "ax": 14,
-   "ay": 37,
+   "ay": 33,
    "kind": "creature"
   },
   "wolf_front_attack": {
@@ -2544,7 +2563,7 @@
    "w": 38,
    "h": 36,
    "ax": 27,
-   "ay": 35,
+   "ay": 31,
    "kind": "creature"
   },
   "wolf_front_eat": {
@@ -2553,7 +2572,7 @@
    "w": 33,
    "h": 30,
    "ax": 18,
-   "ay": 27,
+   "ay": 23,
    "kind": "creature"
   },
   "wolf_front_idle": {
@@ -2562,7 +2581,7 @@
    "w": 32,
    "h": 31,
    "ax": 15,
-   "ay": 30,
+   "ay": 26,
    "kind": "creature"
   },
   "wolf_front_walk_0": {
@@ -2571,7 +2590,7 @@
    "w": 31,
    "h": 29,
    "ax": 14,
-   "ay": 28,
+   "ay": 24,
    "kind": "creature"
   },
   "wolf_front_walk_1": {
@@ -2580,7 +2599,7 @@
    "w": 31,
    "h": 27,
    "ax": 14,
-   "ay": 26,
+   "ay": 22,
    "kind": "creature"
   },
   "wolf_front_walk_2": {
@@ -2589,7 +2608,7 @@
    "w": 30,
    "h": 28,
    "ax": 13,
-   "ay": 27,
+   "ay": 23,
    "kind": "creature"
   },
   "wolf_front_walk_3": {
@@ -2598,7 +2617,7 @@
    "w": 31,
    "h": 28,
    "ax": 13,
-   "ay": 27,
+   "ay": 23,
    "kind": "creature"
   }
  }

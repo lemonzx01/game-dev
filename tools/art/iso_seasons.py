@@ -125,7 +125,7 @@ def sample(im, box, k):
 def bare(rgb):
     """Keys a leafless plant. Its twigs are one drawn pixel thin, so all of them are part magenta: the share of magenta
     (red and blue above green) decides what is background, is taken out, and the wood and snow tones are then read by
-    lightness. iso.rgba borrows the colour of a neighbour instead, which leaves dark dots on the trunk."""
+    lightness. Borrowing the colour of a neighbour instead leaves dark dots on the trunk."""
     f = rgb.astype(float)
     share = np.clip((np.minimum(f[..., 0], f[..., 2]) - f[..., 1]) / 255, 0, .95)
     a = np.dstack([np.clip((f - share[..., None] * [255, 0, 255]) / (1 - share)[..., None], 0, 255),
@@ -134,14 +134,20 @@ def bare(rgb):
     white = solid & ((level > 150) | ((level > 95) & (a[..., 2] > a[..., 0].astype(int) + 5)))
     paint(a, white, level, SNOW)
     paint(a, solid & ~white, level, BARK)
+    # what is left of the blend outside the dark outline is no part of the plant: light specks beside a dark texel
+    level = light(a)
+    dark = np.pad(solid & (level < 25), 1)
+    beside = dark[:-2, 1:-1] | dark[2:, 1:-1] | dark[1:-1, :-2] | dark[1:-1, 2:]
+    solid &= ~(~white & (share > .2) & (level > 45) & beside)
+    a[..., 3] = np.where(solid, 255, 0)
     return iso.cut(a, max(iso.blobs(solid), key=len))
 
 
-def foot(a, base=None):
+def foot(a):
     """The middle of a plant's base: the middle of its foot, a quarter of the foot's width above the lowest texel (a
-    circle on the ground is half as deep as wide). The foot is the lowest tenth of a tree; pass the width of a bush."""
+    circle on the ground is half as deep as wide). The foot is the lowest tenth of the plant."""
     xs = np.nonzero(a[-max(3, a.shape[0] // 10):, :, 3].any(0))[0]
-    width = base or xs[-1] - xs[0] + 1
+    width = xs[-1] - xs[0] + 1
     return int(xs[0] + xs[-1] + 1) // 2, a.shape[0] - 1 - round(width / 4)
 
 

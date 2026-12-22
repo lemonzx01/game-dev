@@ -13,7 +13,6 @@ public partial class LightingTowns : Node2D
     private readonly HashSet<int> removed = new();
     private SimulationBridge bridge = null!;
     private GradientTexture2D falloff = null!;
-    private CanvasItemMaterial emissive = null!;
     private long tick = -1;
     private int generation = -1;
 
@@ -32,7 +31,6 @@ public partial class LightingTowns : Node2D
                 Colors = [Colors.White, new("f0d2a0"), new("8a6a40"), new("2a1c0c"), Colors.Black]
             }
         };
-        emissive = new CanvasItemMaterial { LightMode = CanvasItemMaterial.LightModeEnum.Unshaded };
     }
 
     public override void _Process(double delta)
@@ -55,12 +53,6 @@ public partial class LightingTowns : Node2D
                     BlendMode = Light2D.BlendModeEnum.Add, ShadowEnabled = false
                 };
                 AddChild(lamp);
-                // A lantern on the wall at the left of the store door.
-                lamp.AddChild(new Polygon2D
-                {
-                    Polygon = [new(-0.5f, -0.7f), new(0.5f, -0.7f), new(0.5f, 0.7f), new(-0.5f, 0.7f)],
-                    Color = new("ffe4a3"), Material = emissive, ZIndex = 1
-                });
                 lamps.Add(town.Id, lamp);
             }
             lamp.Position = Iso.Feet(town.X, town.Y) + new Vector2(5.5f, -6); // by the storehouse door

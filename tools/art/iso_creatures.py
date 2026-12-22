@@ -51,12 +51,12 @@ HOP = [0, 1, 2, 1, 0, 5, 6]  # the rabbits' back rows turn to the front in colum
 # the human's and the demon's back rows turn up-left in some columns, the demon's column 2 there is a front view, and so
 # are the back rows' eating and biting wolf and grazing and resting sheep (no true ones are drawn). The fawn's front row
 # turns its back in columns 2 to 4, so its front walk is the one step drawn and the standing frame in turn.
-# Scale: people 58 texels (the demon as drawn, 51; 4.76 file px per texel would make him the villager's height), sheep 34,
+# Scale: people 58 texels (the demon 57 from the front with his horns, 54 without), sheep 34,
 # deer 53 to the ears (it has no antlers), wolves 31; children and rabbits by the reference villager on their sheet.
 SPECIES = {
     'human': (1376 / 240, WALK + ['work', 'attack'], ('05-villager', row(0)),
               ('05-villager', [(1, 0, True), (1, 1, False), (1, 2, False), (1, 3, False), (1, 4, True), (1, 5, False), (1, 6, False)])),
-    # drawn a tenth smaller than the villager, whose build it is meant to have
+    # drawn a tenth smaller than the villager, whose build it is meant to have: read at 5.14 instead of 5.73
     'demon': (5.14, WALK + ['work', 'attack'], ('07-demon', row(0)),
               ('07-demon', [(1, 0, True), (1, 1, False), (1, 3, False), (1, 4, True), (1, 3, False), (1, 5, True), (1, 6, False)])),
     'guard': (5.1, WALK + ['alert', 'attack'], ('25-guard-true-size', row(0)), ('25-guard-true-size', row(1))),
@@ -153,6 +153,9 @@ def cells(a, rows, cols):
     order = sorted(range(len(main)), key=lambda i: boxes[i][0] + boxes[i][2])
     grid = [sorted(order[r * cols:(r + 1) * cols], key=lambda i: boxes[i][1]) for r in range(rows)]
     return [[iso.cut(a, map(tuple, main[i])) for i in line] for line in grid]
+
+
+LINE = {'lamb_back': 100}  # its wool is outlined in mid brown, lighter than rim_dark() takes for a line
 
 
 def rim_dark(a):
@@ -271,24 +274,50 @@ def shift(ref, a):
 
 
 def feet(a, biped):
-    """The middle between the outermost feet, in drawn pixels. A biped's feet are the wide runs, not a spear's butt."""
+    """The middle between the outermost feet, in drawn pixels. A biped's feet are the wide runs, not a spear's butt, and
+    lie below the tip of a demon child's tail."""
     h = a.shape[0]
     span = []
-    for y in range(int(h * (.86 if biped else .72)), h):
+    for y in range(int(h * (.9 if biped else .72)), h):
         xs = np.nonzero(a[y, :, 3])[0]
         for run in np.split(xs, np.nonzero(np.diff(xs) > 1)[0] + 1):
             if len(run) >= (.055 * h if biped else 1): span += [run[0], run[-1]]
     return (min(span) + max(span) + 1) / 2
 
 
+def contacts(a):
+    """Where the feet touch the ground: the lowest pixel of each, as (column, row). A foot is a place where the outline
+    seen from below reaches lower than on either side."""
+    low = [int(np.nonzero(c)[0][-1]) if c.any() else -1 for c in a[..., 3].T]
+    runs = np.split(np.arange(len(low)), np.nonzero(np.diff(low))[0] + 1)
+    ends = [-1] + [low[r[0]] for r in runs] + [-1]
+    return [((r[0] + r[-1]) / 2, low[r[0]]) for r, before, after in zip(runs, ends, ends[2:]) if low[r[0]] > max(before, after)]
+
+
+# Rabbits sit on their whole underside: texels from its front edge to its middle.
+SITS = {'rabbit': 3, 'kit': 2}
+
+
+def footing(sprite, anchor, look):
+    """(how far the middle between the feet lies above the lowest one, radius of the round shadow that takes them all in),
+    in texels. The ground is seen at half its depth."""
+    h, w = sprite.shape[:2]
+    feet = [(x - anchor[0], y - anchor[1]) for x, y in contacts(sprite)]
+    # not a spear's butt, a tail or a head hanging low
+    feet = [(x, y) for x, y in feet if (abs(x) <= 9 and y >= -5 if look in BIPEDS else y >= -.42 * h)]
+    lift = SITS.get(look) or max(2 if look in BIPEDS else 0, round(-min(y for _, y in feet) / 2))  # a boot alone is 4 deep
+    if look in SITS: return lift, round(w / 2)
+    return lift, round(1.25 * max(np.hypot(x, 2 * (y + lift)) for x, y in feet) + 3)
+
+
 def phases(f, n=3):
     return [(-i * f / n, -j * f / n) for j in range(n) for i in range(n)]
 
 
-def fit(a, f, foot, tries):
+def fit(a, f, foot, tries, line=None):
     """Reduces one frame with the best of the given pixel phases. Returns (sprite, anchor)."""
     if f > 1.01:
-        dark = rim_dark(a)
+        dark = line or rim_dark(a)
         keep, heavy = details(a, f, dark), weight(a)
         made = [(reduce(a, f, ox, oy, dark, keep), ox, oy) for ox, oy in tries]
         a, ox, oy = min(made, key=lambda m: misfit(a, m[0], f, m[1], m[2], heavy)) if len(made) > 1 else made[0]
@@ -299,11 +328,11 @@ def fit(a, f, foot, tries):
     return out, (int(np.floor((foot - ox) / f)) - int(xs.min()), out.shape[0] - 1)
 
 
-def walk_phase(drawn, moved, f):
+def walk_phase(drawn, moved, f, line=None):
     """One pixel phase for the whole walk, so that the head keeps its look from step to step: the best over all frames."""
     cost, parts = {}, {}
     for col in moved:
-        a, dark = drawn[col], rim_dark(drawn[col])
+        a, dark = drawn[col], line or rim_dark(drawn[col])
         parts[col] = (a, dark, details(a, f, dark), weight(a))
     for ox, oy in phases(f):
         for col, (dy, dx) in moved.items():
@@ -319,7 +348,10 @@ def build(src):
     def sheet(name):
         if name not in sheets:
             pitch, y0 = SHEETS[name]
-            a = key(sample(src / f'{name}.png', pitch, y0), name in STRINGS)
+            rgb = sample(src / f'{name}.png', pitch, y0)
+            # a pink smudge lies on this archer's face in his second step: he gets the face of the fourth, the same head
+            if name == '26-archer-guard-true-size': rgb[25:30, 129:136] = rgb[25:30, 234:241]
+            a = key(rgb, name in STRINGS)
             (rows, cols), part = LAYOUT.get(name, ((2, 7), None))
             if part:
                 x0, y0, x1, y1 = (round(v / pitch) for v in part)
@@ -335,14 +367,20 @@ def build(src):
             lead = drawn['walk_0']
             moved = {col: shift(lead, a) if col != 'walk_0' else (0, 0) for col, a in drawn.items() if col.startswith('walk')}
             middle = np.mean([feet(drawn[c], sp in BIPEDS) + dx for c, (_, dx) in moved.items()])
-            ox, oy = walk_phase(drawn, moved, f) if f > 1.01 else (0, 0)
+            line = LINE.get(f'{sp}_{facing}')
+            ox, oy = walk_phase(drawn, moved, f, line) if f > 1.01 else (0, 0)
             for col, a in drawn.items():
                 if col in moved:
                     dy, dx = moved[col]
-                    s, at = fit(a, f, middle - dx, [(-((dx - ox) % f), -((dy - oy) % f))])
-                else: s, at = fit(a, f, feet(a, sp in BIPEDS), phases(f))
+                    s, at = fit(a, f, middle - dx, [(-((dx - ox) % f), -((dy - oy) % f))], line)
+                else: s, at = fit(a, f, feet(a, sp in BIPEDS), phases(f), line)
                 full = f'{sp}_{facing}_{col}'
                 out[full] = (s, (at[0], at[1] - BELOW_FEET.get(full, 0)), 'creature')
+            # A creature stands on the middle between its feet, not on the lowest: there its shadow lies.
+            lift, _ = footing(*out[f'{sp}_{facing}_idle'][:2], sp)
+            for col in columns:
+                s, (x, y), kind = out[f'{sp}_{facing}_{col}']
+                out[f'{sp}_{facing}_{col}'] = (s, (x, y - lift), kind)
 
     # the dragon's ground point in file px: the middle between its four feet, where its shadow lies
     for facing, name, ground in (('front', '28-dragon-true-size-idle', (817, 622)), ('back', '29b-dragon-true-size-idle-back', (702, 545))):
@@ -352,3 +390,11 @@ def build(src):
         top, left = body.min(0)
         out[f'dragon_{facing}_idle'] = (iso.cut(a, map(tuple, body)), (int(ground[0] / pitch) - int(left), int(ground[1] / pitch) - int(top)), 'creature')
     return out
+
+
+def shadows(sprites):
+    """{look: radius in texels of the shadow it stands in}, the same for every frame."""
+    out = {'dragon': 120}  # its feet only: head and tail reach far beyond them
+    for look in SPECIES:
+        out[look] = max(footing(s, (x, max(y for _, y in contacts(s))), look)[1] for s, (x, _), _ in (sprites[f'{look}_{f}_idle'] for f in ('front', 'back')))
+    return dict(sorted(out.items()))

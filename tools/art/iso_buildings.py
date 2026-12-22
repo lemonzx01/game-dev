@@ -113,7 +113,7 @@ def near(mask, r=1):
 def key(rgb, reds=True):
     """Clears the magenta. The rim pixels that magenta bled into take the colour of the neighbour they are a blend of.
     reds=False: nothing in the picture is red or mauve, so an edge pixel redder than any brown or grey is such a blend too.
-    (iso_common.rgba() is not used: its repair also runs inside the art and turns red roofs and trunks black.)"""
+    Inside the art nothing is repaired: that would turn red roofs and trunks black."""
     clear = iso.background(rgb)
     out = np.dstack([rgb, np.where(clear, 0, 255).astype(np.uint8)])
     f = rgb.astype(float)
@@ -245,7 +245,9 @@ def without_storey(a, corner, low, high):
     k = high - low
     out = np.zeros_like(a)
     for x in range(a.shape[1]):
-        cut = ay - abs(x - ax) // 2 - low + 1  # the walls' foot rises 1 in 2 to both sides of the front corner
+        # The walls' foot rises 1 in 2 to both sides of the front corner. A texel lower on the door wall and higher on the
+        # gable wall, the cut misses the line under the eave and the brace under the gable beam.
+        cut = ay - abs(x - ax) // 2 - low + 1 + (x > ax) - (x < ax)
         out[cut:, x] = a[cut:, x]
         out[k:cut, x] = a[:cut - k, x]
     return out[k:]

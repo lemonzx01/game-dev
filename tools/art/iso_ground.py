@@ -35,7 +35,7 @@ def sheet(src, stem):
     """The sheet on its own art-pixel grid, as drawn, and the mask of its plot. The plot is the largest blob; the
     reference villager is a separate one and is dropped here."""
     rgb = iso.native(src / f'{stem}.png', GRID)
-    ys, xs = np.array(max(iso.blobs(iso.rgba(rgb)[..., 3] > 0), key=len)).T
+    ys, xs = np.array(max(iso.blobs(~iso.background(rgb)), key=len)).T
     solid = np.zeros(rgb.shape[:2], bool)
     solid[ys, xs] = True
     return rgb, solid

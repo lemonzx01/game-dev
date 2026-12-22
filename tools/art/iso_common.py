@@ -27,39 +27,6 @@ def background(rgb):
     return (r - g > 70) & (b - g > 70) & (np.abs(r - b) < 80)
 
 
-def rgba(rgb):
-    """Keys out the magenta background, then repairs pixels where magenta blended into the art: the outer rim and the
-    gaps between thin strokes (wheat stalks, legs), which downsampling mixes. Such a pixel is obs = t*magenta +
-    (1-t)*C; C is taken as its least-magenta opaque neighbour within 2 px. Tinted pixels get C, mostly-magenta ones
-    become transparent."""
-    a = np.dstack([rgb, np.where(background(rgb), 0, 255).astype(np.uint8)])
-    solid = a[..., 3] > 0
-    f = a[..., :3].astype(float)
-    h, w = solid.shape
-    mag = np.where(solid, (f[..., 0] + f[..., 2]) / 2 - f[..., 1], np.inf)  # magenta-likeness
-    best, ref = mag.copy(), f.copy()
-    pm, pf = np.pad(mag, 2, constant_values=np.inf), np.pad(f, ((2, 2), (2, 2), (0, 0)))
-    for dy in range(-2, 3):
-        for dx in range(-2, 3):
-            m2, f2 = pm[2 + dy:2 + dy + h, 2 + dx:2 + dx + w], pf[2 + dy:2 + dy + h, 2 + dx:2 + dx + w]
-            better = m2 < best
-            best[better], ref[better] = m2[better], f2[better]
-    mg = np.array([255.0, 0, 255.0])
-    d = mg - ref
-    t = np.clip(((f - ref) * d).sum(-1) / np.maximum((d * d).sum(-1), 1), 0, 1)
-    off = np.linalg.norm(f - (ref + t[..., None] * d), axis=-1)  # a real blend lies on the ref-to-magenta line
-    t = np.where(solid & (off < 80), t, 0)
-    a[t > 0.15, :3] = ref[t > 0.15].astype(np.uint8)
-    a[t > 0.65, 3] = 0
-    # a dark outline blended with magenta reads purple and matches no lighter neighbour; there the excess of red and
-    # blue over green is itself the magenta share (no art colour here has both red and blue above green)
-    f = a[..., :3].astype(float)
-    t2 = np.clip((np.minimum(f[..., 0], f[..., 2]) - f[..., 1]) / 255.0, 0, 0.9)
-    t2 = np.where((a[..., 3] > 0) & (t2 > 0.06), t2, 0)
-    a[..., :3] = np.clip((f - t2[..., None] * mg) / (1 - t2)[..., None], 0, 255).astype(np.uint8)
-    return a
-
-
 def trim(a):
     ys, xs = np.nonzero(a[..., 3])
     if len(ys) == 0: raise ValueError('empty cell')

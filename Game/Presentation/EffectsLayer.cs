@@ -15,6 +15,7 @@ namespace Game.Presentation;
 public partial class EffectsLayer : Node2D
 {
     [Export] public NodePath BridgePath = "../../SimulationBridge";
+    [Export] public NodePath MapPath = "../../MapRenderer";
     [Export] public int MaxActive = 96; // fast-forwarded fights skip extra effects instead of piling up
 
     // Frame metadata from each sheet's JSON (meta.pixelfx: fps, frames, frameSize, pivot, columns), pixelfx 5294518.
@@ -27,9 +28,12 @@ public partial class EffectsLayer : Node2D
         public float Age, Scale = 1f, Flight; // Flight > 0: a projectile travelling From → To in that many seconds
         public Color Tint = Colors.White;
         public float Length;                  // an arrow or bolt this many world px long, instead of a sheet
+        public long Target;                   // whom a projectile follows while it is in the air (0: it flies to a place)
+        public Vector2 Above;                 // from the target's feet to where it is hit
     }
 
     private SimulationBridge bridge = null!;
+    private MapRenderer? map;
     private Sheet fireball = null!, hit = null!, heal = null!, claw = null!;
     private static readonly Sheet Arrow = new("arrow", null!, 1, 1, Vector2.Zero, Vector2.Zero, 1f, true); // drawn as a line
     private static readonly Color Scorch = new(1f, 0.72f, 0.45f); // fire-tinted impact: a landed Firebolt, a dragon's attack
@@ -45,9 +49,13 @@ public partial class EffectsLayer : Node2D
     /// <summary>Names of the sheets currently playing (diagnostics and acceptance).</summary>
     public IEnumerable<string> Active { get { foreach (var fx in active) yield return fx.Sheet.Name; } }
 
+    /// <summary>Whom each arrow, bolt and fireball in the air flies to, and the place on the ground it is aimed at (acceptance).</summary>
+    public IEnumerable<(long Target, Vector2 Ground)> InFlight { get { foreach (var fx in active) if (fx.Target != 0) yield return (fx.Target, fx.To - fx.Above); } }
+
     public override void _Ready()
     {
         bridge = GetNode<SimulationBridge>(BridgePath);
+        map = GetNodeOrNull<MapRenderer>(MapPath);
         TextureFilter = TextureFilterEnum.Nearest;
         fireball = Load("fireball", 36, 4, 136, 56, 112, 28, true);
         hit = Load("blunt-hit", 28, 5, 128, 88, 64, 72, false);
@@ -66,6 +74,9 @@ public partial class EffectsLayer : Node2D
     }
 
     private static Vector2 Feet(int x, int y) => Iso.Feet(x, y);
+
+    // Where somebody is drawn, which is up to a step away from the cell the simulation has it on; the cell when that is far off.
+    private Vector2 Standing(long id, Vector2 cell) => map?.DrawnFeet(id) is { } feet && feet.DistanceTo(cell) < 2 * Iso.TileW ? feet : cell;
 
     private bool HasRoom => active.Count < MaxActive;
 
@@ -108,10 +119,10 @@ public partial class EffectsLayer : Node2D
             {
                 ExpectHit(e);
                 if (!HasRoom) continue; // no allocation or caster lookup for an effect that would be dropped (FIX-R2 #12)
-                var to = Feet(e.X, e.Y) - new Vector2(0, 10);
-                var from = bridge.Details(e.Actor) is { } c ? Feet(c.X, c.Y) - new Vector2(0, 12) : to;
+                var to = Standing(e.Target, Feet(e.X, e.Y)) - new Vector2(0, 10);
+                var from = bridge.Details(e.Actor) is { } c ? Standing(e.Actor, Feet(c.X, c.Y)) - new Vector2(0, 12) : to;
                 float flight = Mathf.Clamp(from.DistanceTo(to) / 160f, 0.12f, 0.5f);
-                Spawn(new Fx { Sheet = fireball, Pos = from, From = from, To = to, Flight = flight, Scale = 0.6f });
+                Spawn(new Fx { Sheet = fireball, Pos = from, From = from, To = to, Flight = flight, Scale = 0.6f, Target = e.Target, Above = new Vector2(0, -10) });
             }
             else if (e.Reason == (int)Spell.Heal && HasRoom)
                 Spawn(new Fx { Sheet = heal, Pos = Feet(e.X, e.Y), Scale = 0.6f });
@@ -141,17 +152,17 @@ public partial class EffectsLayer : Node2D
     {
         ExpectHit(e);
         if (!HasRoom || bridge.Details(e.Actor) is not { } shooter) return;
-        var from = Feet(shooter.X, shooter.Y) - new Vector2(0, 13);
-        var to = Feet(e.X, e.Y) - new Vector2(0, 7);
+        var from = Standing(e.Actor, Feet(shooter.X, shooter.Y)) - new Vector2(0, 13);
+        var to = Standing(e.Target, Feet(e.X, e.Y)) - new Vector2(0, 7);
         float flight = Mathf.Clamp(from.DistanceTo(to) / 480f, 0.08f, 0.8f); // 45 m/s
-        Spawn(new Fx { Sheet = Arrow, Pos = from, From = from, To = to, Flight = flight, Length = e.Reason == (int)Weapon.Crossbow ? 4.5f : 8.5f });
+        Spawn(new Fx { Sheet = Arrow, Pos = from, From = from, To = to, Flight = flight, Length = e.Reason == (int)Weapon.Crossbow ? 4.5f : 8.5f, Target = e.Target, Above = new Vector2(0, -7) });
     }
 
     // A wolf rakes its prey with claws; the dragon's attack scorches (its own attack frame draws the flame); any other
     // attacker lands a blunt blow.
     private void Melee(WorldEvent e)
     {
-        var target = Feet(e.X, e.Y);
+        var target = Standing(e.Target, Feet(e.X, e.Y));
         int species = bridge.Details(e.Actor)?.SpeciesKey ?? 0;
         if (species == SpeciesCatalog.Wolf)
             Spawn(new Fx { Sheet = claw, Pos = target + new Vector2(-4, 0), Scale = 0.3f });
@@ -170,6 +181,7 @@ public partial class EffectsLayer : Node2D
             fx.Age += dt;
             if (fx.Flight > 0)
             {
+                if (fx.Target != 0) fx.To = Standing(fx.Target, fx.To - fx.Above) + fx.Above;
                 fx.Pos = fx.From.Lerp(fx.To, Mathf.Min(1f, fx.Age / fx.Flight));
                 if (fx.Age >= fx.Flight)
                 {
