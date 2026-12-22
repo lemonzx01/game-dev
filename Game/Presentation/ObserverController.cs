@@ -58,8 +58,8 @@ public partial class ObserverController : Node2D
         if (camera.Zoom.X < 2f) camera.Zoom = new Vector2(2, 2); // close enough to see who it is
     }
 
-    /// <summary>The creature under a world position: the front-most one whose drawn sprite contains it, else the nearest
-    /// within the select radius (presentation-side pick).</summary>
+    /// <summary>The creature under a world position: the one drawn last (in front) of those whose sprite contains it, else
+    /// the nearest within the select radius (presentation-side pick).</summary>
     public long PickAt(Vector2 worldPosition)
     {
         long hit = 0, near = 0;
@@ -68,10 +68,11 @@ public partial class ObserverController : Node2D
             foreach (EntityRow row in chunk)
             {
                 var bounds = renderer?.DrawnBounds(row);
-                if (bounds is { } b && b.HasPoint(worldPosition) && (b.End.Y > hitFeet || (b.End.Y == hitFeet && row.Id.Value < hit)))
+                float feet = FeetOf(row).Y;
+                if (bounds is { } b && b.HasPoint(worldPosition) && (feet > hitFeet || (feet == hitFeet && row.Id.Value > hit)))
                 {
-                    hit = row.Id.Value; // lower feet are drawn in front
-                    hitFeet = b.End.Y;
+                    hit = row.Id.Value; // the renderer's order: lower feet in front, then the higher id
+                    hitFeet = feet;
                 }
                 var center = bounds?.GetCenter() ?? PickPoint(row.X, row.Y);
                 float d = center.DistanceTo(worldPosition);
@@ -84,12 +85,15 @@ public partial class ObserverController : Node2D
     public static Vector2 PickPoint(int x, int y) => Iso.Feet(x, y) + new Vector2(0, -6);
 
     /// <summary>Selected entity's row in the current snapshot, if it is still shown (dead rows show on their death tick only).</summary>
-    public EntityRow? SelectedRow()
+    public EntityRow? SelectedRow() => RowOf(SelectedId);
+
+    /// <summary>A creature's row in the current snapshot, if it is there.</summary>
+    public EntityRow? RowOf(long id)
     {
-        if (SelectedId == 0) return null;
+        if (id == 0) return null;
         foreach (var chunk in bridge.Snapshot.Chunks)
             foreach (EntityRow row in chunk)
-                if (row.Id.Value == SelectedId) return row;
+                if (row.Id.Value == id) return row;
         return null;
     }
 

@@ -10,7 +10,7 @@ public partial class TownsPanel : Label
     [Export] public NodePath BridgePath = "../../SimulationBridge";
 
     private SimulationBridge bridge = null!;
-    private long shownTick = -1;
+    private (long Tick, int World) shown = (-1, -1);
 
     public override void _Ready()
     {
@@ -20,8 +20,8 @@ public partial class TownsPanel : Label
 
     public override void _Process(double delta)
     {
-        if (shownTick == bridge.Snapshot.Tick) return;
-        shownTick = bridge.Snapshot.Tick;
+        if (shown == (bridge.Snapshot.Tick, bridge.WorldGeneration)) return;
+        shown = (bridge.Snapshot.Tick, bridge.WorldGeneration);
         Visible = bridge.Settlements().Count > 0;
         Text = string.Join("\n", bridge.Settlements().Select(t =>
             t.Abandoned ? $"{t.Name} (เมืองร้าง)"

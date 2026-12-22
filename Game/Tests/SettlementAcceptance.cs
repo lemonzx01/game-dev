@@ -58,6 +58,29 @@ public partial class SettlementAcceptance : Node
             Check(firstNames.Distinct().Count() == firstNames.Count, "no two settlers share a name");
             Check(houseLine, "the feed reports a finished house");
 
+            // UX1 review: every name in a list is used once a round and never twice in all, near the end of the id range too.
+            foreach (int species in new[] { SpeciesCatalog.Human, SpeciesCatalog.Demon })
+                foreach (var sex in new[] { Sex.Female, Sex.Male })
+                    foreach (ulong seed in new[] { 0UL, 1UL, ulong.MaxValue })
+                    {
+                        int total = Names.Pool(species, sex).Count;
+                        var given = Enumerable.Range(0, total * 3).Select(rank => Names.Person(seed, rank, species, sex)).ToList();
+                        Check(total >= 90 && given.Distinct().Count() == given.Count, $"names repeat ({species}, {sex}, {total})");
+                        Check(!given.Any(n => new[] { "นิกกอร์", "เลีย", "เกลา", "เทริน", "เกริน", "ดิน" }.Any(n.Contains)), "a name that reads badly in Thai");
+                    }
+            // Births of animals in between do not use names up: the settlers are the first ten of their people.
+            Check(bridge.Snapshot.Chunks.SelectMany(c => c).Where(r => Names.IsPerson(r.VisualKey)).Max(r => bridge.BirthRank(r.Id.Value)) < 10, "people are counted by birth, not by id");
+
+            // UX1 review: the feed names the towns in a payment and speaks plain Thai about healing and killing.
+            string Say(int kind, long actor, long target, int reason = 0) => feed.Format(new WorldEvent(0, 10, kind, 0, actor, target, 0, 0, reason, 8))!;
+            string paid = Say(EventKinds.TradePaid, 2, 1);
+            Check(paid.Contains(towns[0].Name) && paid.Contains(towns[1].Name) && !paid.Contains(Names.Of(bridge, 1)), $"payment line: {paid}");
+            long me = settler.Id.Value, animal = bridge.Snapshot.Chunks.SelectMany(c => c).First(r => !Names.IsPerson(r.VisualKey)).Id.Value;
+            Check(Say(EventKinds.SpellCast, me, me, (int)Spell.Heal).Contains("รักษาตัวเอง"), "healing oneself");
+            foreach (var cause in new[] { DeathCause.Predation, DeathCause.Combat })
+                Check(!Say(EventKinds.EntityDied, me, animal, (int)cause).Contains("โดย"), "a killing in plain Thai");
+            Check(Say(EventKinds.EntityDied, 0, animal, (int)DeathCause.OldAge).EndsWith("ตาย (ชราภาพ)"), "old age");
+
             var renderer = root.GetNode<MapRenderer>("MapRenderer");
             // UX2: an alert takes the view to a living person and follows them; a fight in one town stays one card.
             var alerts = root.GetNode<AlertsPanel>("UI/Alerts");

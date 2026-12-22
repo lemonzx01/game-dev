@@ -58,7 +58,7 @@ public partial class EffectsAcceptance : Node
                 return;
             }
 
-            // Phase A (night): a wolf at the store. With R1/R2 the town's guard keeps watch and fights a lone wolf alone, so a real
+            // Phase A (07:00, the opening): a wolf at the store. With R1/R2 the town's guard keeps watch and fights a lone wolf alone, so a real
             // hit happens; the impact effect must start on that frame. (A full-health dragon now makes guards raise the alarm and
             // retreat instead of fighting alone, and dragons sleep at night, so the dragon is checked separately below.)
             bridge.SpawnAt(town.X + 1, town.Y, SpeciesCatalog.Wolf);

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
 using FantasyWorld.Simulation;
@@ -286,6 +287,9 @@ public partial class SimulationBridge : Node
         var loaded = SaveFiles.Read(path); // throws SaveFormatException and leaves the current world untouched on failure
         simulation = loaded;
         playerCommands.Clear();
+        birthRanks.Clear();
+        birthCounts.Clear();
+        rankedThrough = 0;
         eventCursor = simulation.ReadEvents(0, 1).LatestSequence; // old events belong to the replaced timeline view
         PreviousSnapshot = Snapshot = simulation.ReadSnapshot();
         EventsThisFrame = [];
@@ -340,6 +344,27 @@ public partial class SimulationBridge : Node
     public System.Collections.Generic.IReadOnlyList<ResourceView> ResourceNodes() => simulation.ReadResourceNodes();
 
     public ulong WorldSeed => simulation.Options.Seed;
+
+    // How many of the same species and sex came into the world before each person. Ids count every creature, so rabbits
+    // born in between would make names picked by id repeat within days. The world never forgets the dead, so the count
+    // comes out the same after a load. Each id is looked at once.
+    private readonly System.Collections.Generic.Dictionary<long, int> birthRanks = new();
+    private readonly System.Collections.Generic.Dictionary<(int Species, Sex Sex), int> birthCounts = new();
+    private long rankedThrough;
+
+    /// <summary>Order of birth among this species and sex, from 0. Counted for humans and demons only; 0 for anyone else.</summary>
+    public int BirthRank(long id)
+    {
+        while (rankedThrough < id && Details(rankedThrough + 1) is { } d)
+        {
+            rankedThrough++;
+            if (d.SpeciesKey is not (SpeciesCatalog.Human or SpeciesCatalog.Demon)) continue;
+            int rank = birthCounts.GetValueOrDefault((d.SpeciesKey, d.Sex));
+            birthRanks[rankedThrough] = rank;
+            birthCounts[(d.SpeciesKey, d.Sex)] = rank + 1;
+        }
+        return birthRanks.GetValueOrDefault(id);
+    }
 
     public int TicksPerDay => simulation.Options.Calendar.TicksPerDay;
 

@@ -327,8 +327,22 @@ public partial class MapRenderer : Node2D
         return unchecked(h * 0x7feb352du) ^ (h >> 11);
     }
 
+    private int seenGeneration;
+
+    // A load replaces the world, perhaps at the very same tick: everything remembered about its creatures goes.
+    private void ForgetOldWorld()
+    {
+        if (seenGeneration == bridge.WorldGeneration) return;
+        seenGeneration = bridge.WorldGeneration;
+        motion.Clear();
+        guardCache.Clear();
+        nameTags.Clear();
+        motionTick = nodesTick = -1;
+    }
+
     public override void _Process(double delta)
     {
+        ForgetOldWorld();
         if (builtRevision != bridge.MapRevision) BuildTerrain();
         else UpdateMarks(force: false);
         farScenery.Visible = GetViewport().GetCamera2D() is { } eye && eye.Zoom.X < NearZoom;
@@ -528,7 +542,12 @@ public partial class MapRenderer : Node2D
 
     // UX1: a town is packed with houses and trees, so people awake carry their name overhead once the view is close;
     // it shows above whatever hides them. Names that would cover another are left out; the selected person's always shows.
-    private const float NameZoom = 2f;
+    private const float NameZoom = 1.95f; // a little under the opening zoom, so rounding while zooming never hides them
+    private const int NameSize = 13, NameOutline = 4;
+    private static readonly Color NameColor = new("f4f1e4"), SelectedName = new("ffe066"), LabelOutline = new(0.05f, 0.05f, 0.08f);
+    // Names by id, shaped once: a name never changes, and Godot remembers only a few dozen shaped strings itself, so with
+    // more names than that on screen it shaped every one again each frame (10 ms for 75 names).
+    private readonly Dictionary<long, TextLine> nameTags = [];
     private readonly List<Rect2> nameBoxes = [];
 
     private void DrawPeopleNames()
@@ -554,14 +573,21 @@ public partial class MapRenderer : Node2D
     private void DrawPersonName(EntityRow row, float zoom, bool selected)
     {
         if (DrawnBounds(row) is not { } body) return;
-        string name = Names.Of(bridge, row.Id.Value);
-        const int Size = 13;
-        var extent = ThemeDB.FallbackFont.GetStringSize(name, HorizontalAlignment.Left, -1, Size) / zoom;
+        if (!nameTags.TryGetValue(row.Id.Value, out var tag))
+        {
+            nameTags[row.Id.Value] = tag = new TextLine();
+            tag.AddString(Names.Of(bridge, row.Id.Value), ThemeDB.FallbackFont, NameSize);
+        }
+        var extent = tag.GetSize() / zoom;
         var box = new Rect2(body.GetCenter().X - extent.X / 2, body.Position.Y - 1 - extent.Y, extent);
+        var outlined = box.GrowIndividual(NameOutline / zoom, 0, NameOutline / zoom, 0); // the outline is drawn outside the text
         foreach (var other in nameBoxes)
-            if (other.Intersects(box)) return;
-        nameBoxes.Add(box);
-        DrawLabel(new Vector2(box.Position.X, body.Position.Y - 2), name, Size, 1f / zoom, selected ? new Color("ffe066") : new Color("f4f1e4"));
+            if (other.Intersects(outlined)) return;
+        nameBoxes.Add(outlined);
+        DrawSetTransform(box.Position, 0, Vector2.One / zoom);
+        tag.DrawOutline(GetCanvasItem(), Vector2.Zero, NameOutline, LabelOutline);
+        tag.Draw(GetCanvasItem(), Vector2.Zero, selected ? SelectedName : NameColor);
+        DrawSetTransform(Vector2.Zero, 0, Vector2.One);
     }
 
     /// <summary>Text at its real screen size, whatever the zoom: small world-size text would be magnified into blocks.</summary>
@@ -569,7 +595,7 @@ public partial class MapRenderer : Node2D
     {
         var font = ThemeDB.FallbackFont;
         DrawSetTransform(at, 0, Vector2.One * scale);
-        DrawStringOutline(font, Vector2.Zero, text, HorizontalAlignment.Left, -1, size, 4, new Color(0.05f, 0.05f, 0.08f));
+        DrawStringOutline(font, Vector2.Zero, text, HorizontalAlignment.Left, -1, size, NameOutline, LabelOutline);
         DrawString(font, Vector2.Zero, text, HorizontalAlignment.Left, -1, size, color);
         DrawSetTransform(Vector2.Zero, 0, Vector2.One);
     }
@@ -649,10 +675,9 @@ public partial class MapRenderer : Node2D
             {
                 var gone = new List<long>();
                 foreach (var (id, m) in motion) if (m.SeenTick != snapshot.Tick) gone.Add(id);
-                foreach (var id in gone) motion.Remove(id);
+                foreach (var id in gone) { motion.Remove(id); nameTags.Remove(id); }
             }
         }
-        if (bridge.Clock.Paused) return; // nobody finishes a step while time stands still
         foreach (var m in motion.Values) m.Pos = m.Pos.MoveToward(m.Goal, m.Speed * delta);
     }
 
@@ -689,7 +714,12 @@ public partial class MapRenderer : Node2D
         slotsTaken.Clear();
         foreach (var chunk in snapshot.Chunks)
             foreach (var row in chunk)
-                if (motion[row.Id.Value] is { Slot: >= 0 } m) slotsTaken[m.Cell] = slotsTaken.GetValueOrDefault(m.Cell) | 1 << m.Slot;
+                if (motion[row.Id.Value] is { Slot: >= 0 } m)
+                {
+                    int taken = slotsTaken.GetValueOrDefault(m.Cell);
+                    if ((taken & 1 << m.Slot) != 0) m.Slot = -1; // shared while the cell was crowded: look for a free one again
+                    else slotsTaken[m.Cell] = taken | 1 << m.Slot;
+                }
         foreach (var chunk in snapshot.Chunks)
             foreach (var row in chunk)
                 if (motion[row.Id.Value] is { Slot: < 0 } m)
@@ -704,7 +734,7 @@ public partial class MapRenderer : Node2D
     /// <summary>Which standing place of its cell a creature has (-1: not drawn yet).</summary>
     public int SlotOf(long id) => motion.TryGetValue(id, out var m) ? m.Slot : -1;
 
-/// <summary>World pixel of a creature's feet where it is drawn now.</summary>
+    /// <summary>World pixel of a creature's feet where it is drawn now.</summary>
     public Vector2 DrawnFeet(EntityRow row) => motion.TryGetValue(row.Id.Value, out var m) ? m.Pos : Iso.Feet(row.X, row.Y);
 
     private static int Hash(long id) => (int)(((ulong)id * 2654435761UL >> 7) & 0x7fffffff);
@@ -798,12 +828,15 @@ public partial class MapRenderer : Node2D
     /// <summary>How many times a creature asked for a frame the atlas lacks and got its idle frame instead.</summary>
     public int FallbackFrames { get; private set; }
 
-    /// <summary>World rectangle of a creature's upright sprite where it is drawn now (null: not drawn as a sprite).
+    /// <summary>World rectangle of a creature's sprite where it is drawn now, standing or lying (null: not drawn as a sprite).
     /// Clicks are tested against this, so they hit what the player sees.</summary>
     public Rect2? DrawnBounds(EntityRow row)
     {
         if (SpriteOf(row) is not { } sprite) return null;
         var feet = DrawnFeet(row);
-        return new Rect2(feet - sprite.Anchor * sprite.Scale, sprite.Region.Size * sprite.Scale);
+        var (size, anchor) = (sprite.Region.Size * sprite.Scale, sprite.Anchor * sprite.Scale);
+        if (!Lying(row, !Names.IsPerson(row.VisualKey))) return new Rect2(feet - anchor, size);
+        // Turned a quarter about the feet (DrawCreature): the head points right, or left when mirrored.
+        return new Rect2(feet + new Vector2(sprite.Mirrored ? -anchor.Y : anchor.Y - size.Y, -2 - anchor.X), new Vector2(size.Y, size.X));
     }
 }

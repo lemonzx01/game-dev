@@ -59,7 +59,7 @@ public partial class ObserverAcceptance : Node
             {
                 long picked = observer.PickAt(point);
                 Check(picked == target.Id.Value || a.Snapshot.Chunks.SelectMany(c => c).Any(r => r.Id.Value == picked && renderer.DrawnBounds(r) is { } other
-                    && other.HasPoint(point) && other.End.Y >= drawn.Value.End.Y), $"click at {point} picks the animal drawn there (or one drawn in front of it)");
+                    && other.HasPoint(point) && renderer.DrawnFeet(r).Y >= renderer.DrawnFeet(target).Y), $"click at {point} picks the animal drawn there (or one drawn in front of it)");
             }
             observer.Select(target.Id.Value);
             observer.SetFollow(true);
@@ -82,6 +82,28 @@ public partial class ObserverAcceptance : Node
             observer.StepOnce();
             a._Process(0.0);
             Check(a.Snapshot.Tick == t0 + 1, "single step advances exactly one tick");
+            // UX1 review: a step taken while paused is walked on screen too, and pressing F while paused shows at once.
+            renderer._Process(1.0);
+            Check(a.Snapshot.Chunks.SelectMany(c => c).All(r => renderer.DrawnFeet(r).DistanceTo(Iso.Feet(r.X, r.Y)) < 30), "everyone is drawn on their own cell after a paused step");
+            foreach (bool follow in new[] { false, true })
+            {
+                observer.SetFollow(follow);
+                inspector._Process(0);
+                Check(inspector.Text.Contains("[กำลังติดตาม]") == follow, "following shows while paused");
+            }
+            // One notch out and one in comes back to where it was, with the names still showing.
+            camera.Zoom = new Vector2(2, 2);
+            foreach (var wheel in new[] { MouseButton.WheelDown, MouseButton.WheelUp })
+                camera._UnhandledInput(new InputEventMouseButton { ButtonIndex = wheel, Pressed = true });
+            Check(Mathf.IsEqualApprox(camera.Zoom.X, 2f), $"the wheel undoes itself ({camera.Zoom.X})");
+            // What the panel says about one creature does not depend on which one is selected.
+            var other2 = a.Snapshot.Chunks.SelectMany(c => c).First(r => r.LifeState == LifeStates.Alive && r.Id.Value != observer.SelectedId);
+            string unselected = inspector.Describe(other2.Id.Value);
+            long chosen = observer.SelectedId;
+            observer.Select(other2.Id.Value);
+            observer.SetFollow(false);
+            Check(inspector.Describe(other2.Id.Value) == unselected, "the panel describes the creature asked for");
+            observer.Select(chosen);
             observer.TogglePause();
             observer.SetSpeed(4);
             a._Process(0.1);
@@ -99,11 +121,20 @@ public partial class ObserverAcceptance : Node
                     if (e.Kind == EventKinds.EntityDied) { deadId = e.Target; break; }
             }
             Check(deadId != 0, "an animal died within the run");
-            Check(feed.Lines.Any(l => l.Contains("ตาย (")), "feed reports the death");
+            Check(feed.Lines.Any(l => l.Contains("ตาย") || l.Contains("เสียชีวิต")), "feed reports the death");
             observer.Select(deadId);
             Frame(1.0);
             string dead = inspector.Describe(deadId);
             Check(dead.Contains("เสียชีวิตแล้ว") && a.Details(deadId)!.DeathTick is not null, "dead entity's history retained in the inspector");
+            // UX1 review: nobody's panel has a dangling separator, an empty line or the same line twice, dead or alive, and an
+            // animal that refused its first meal is not said to trust anyone.
+            for (long id = 1; a.Details(id) is not null; id++)
+            {
+                string panel = inspector.Describe(id).Replace("\r", "");
+                var panelLines = panel.Split('\n');
+                Check(panelLines.All(l => l.Trim().Length > 0 && !l.TrimEnd().EndsWith('·')) && panelLines.Distinct().Count() == panelLines.Length, $"clean panel for #{id}:\n{panel}");
+                Check(a.Adventure(id) is not { Trust: 0, TamedTo: 0 } || !panel.Contains("เริ่มไว้ใจ"), $"no trust yet for #{id}");
+            }
             Check(a.StateHash() == b.StateHash(), "observer actions over the whole run left the simulation identical");
 
             GD.Print($"T008_ACCEPTANCE_PASS tick={a.Snapshot.Tick} live={a.Snapshot.Chunks.Sum(c => c.Length)} dead=#{deadId}");
